@@ -9,6 +9,7 @@
 
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Testing;
 
 namespace AppHost;
@@ -30,6 +31,24 @@ public class AppHostResourceModelTests
 
 		// Assert
 		model.Resources.Select(static r => r.Name).Should().Contain(["RedisCache", "Server", "articlesdb", "web"]);
+	}
+
+	[Fact]
+	public async Task WebResourceStartsTheWebProject()
+	{
+		// Arrange
+		var expected = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Web", "Web.csproj"));
+
+		// Act
+		await using var app = await BuildAppAsync();
+		var model = app.Services.GetRequiredService<DistributedApplicationModel>();
+		var web = model.Resources.OfType<DotnetProjectResource>().Single(static r => r.Name == "web");
+		var projectPath = web.Annotations.OfType<IProjectMetadata>().Single().ProjectPath;
+
+		// Assert
+		// AppHost.cs names Web by a path string (AddDotnetProject), which the compiler doesn't check as it did Projects.Web.
+		File.Exists(expected).Should().BeTrue();
+		Path.GetFullPath(projectPath).Should().Be(expected);
 	}
 
 	[Fact]
@@ -56,7 +75,7 @@ public class AppHostResourceModelTests
 		// Act
 		await using var app = await BuildAppAsync();
 		var model = app.Services.GetRequiredService<DistributedApplicationModel>();
-		var web = model.Resources.OfType<ProjectResource>().Single(static r => r.Name == "web");
+		var web = model.Resources.OfType<DotnetProjectResource>().Single(static r => r.Name == "web");
 
 #pragma warning disable CS0618 // No non-obsolete replacement exists yet for resolving environment variables in tests.
 		var config = await web.GetEnvironmentVariableValuesAsync(DistributedApplicationOperation.Publish);
