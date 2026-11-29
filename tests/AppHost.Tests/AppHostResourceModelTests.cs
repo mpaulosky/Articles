@@ -9,6 +9,7 @@
 
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Testing;
 
 namespace AppHost;
@@ -56,7 +57,7 @@ public class AppHostResourceModelTests
 		// Act
 		await using var app = await BuildAppAsync();
 		var model = app.Services.GetRequiredService<DistributedApplicationModel>();
-		var web = model.Resources.OfType<ProjectResource>().Single(static r => r.Name == "web");
+		var web = model.Resources.OfType<DotnetProjectResource>().Single(static r => r.Name == "web");
 
 #pragma warning disable CS0618 // No non-obsolete replacement exists yet for resolving environment variables in tests.
 		var config = await web.GetEnvironmentVariableValuesAsync(DistributedApplicationOperation.Publish);

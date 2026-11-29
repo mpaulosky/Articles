@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
@@ -6,11 +6,13 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<UserSecretsId>9d23fd99-a98f-42ef-bc1f-6303b9907945</UserSecretsId>
-		<!-- The AppHost doesn't use the Aspire CLI bundle's features. -->
-		<NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+		<!-- The build needs the Aspire CLI bundle (the dashboard and DCP): it uses the `aspire` CLI on PATH, or sets the
+		     matching one up with `dnx aspire.cli` when `dnx` is on PATH. -->
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Aspire.Hosting.AppHost" />
+		<PackageReference Include="Aspire.Hosting.Dotnet" />
 		<PackageReference Include="Aspire.Hosting.MongoDB" />
 		<PackageReference Include="Aspire.Hosting.Redis" />
 		<!-- Lifts the MessagePack that Aspire brings in past GHSA-qhrr-8q5h-9q3h -->
@@ -22,7 +24,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Web\Web.csproj" />
+		<!-- Builds Web before the AppHost without linking it: AppHost.cs starts it by path (AddDotnetProject). The
+		     metadata is what Aspire.AppHost.Sdk set on every project resource before Aspire 17; without it the AppHost
+		     would compile against Web.dll and its packages (Web's Program would clash with the AppHost's). -->
+		<ProjectReference Include="..\Web\Web.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+			ExcludeAssets="all" Private="false" />
 	</ItemGroup>
 
 	<ItemGroup>

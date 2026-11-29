@@ -9,14 +9,17 @@
 
 using AppHost;
 
+using Aspire.Hosting.Dotnet;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 // Configure resources
 var redisCache = builder.AddRedisServices();
 var mongoDb = builder.AddMongoDbServices();
 
-// Web project with health check and resource dependencies
-builder.AddProject<Projects.Web>("web")
+// Web project with health check and resource dependencies. The path is relative to this project's folder: keep it in
+// step with AppHost.csproj's ProjectReference to Web, which builds Web before the AppHost.
+builder.AddDotnetProject("web", "../Web/Web.csproj")
 	// Ensure the app binds to HTTPS on port 5137 to match the secure local dev profile.
 	// Also, explicitly pass the Mongo connection string and database name to keep the Web app running
 	// even when the AppHost is launched in watch mode and .NET is not resolving the project reference
