@@ -54,6 +54,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.144](https://github.com/mpaulosky/Articles/releases/tag/v0.1.144) | 2026-11-29 | build(deps): Upgrade Aspire to 17.0.0 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-11-29-pr-384-build-deps-upgrade-aspire-to-17-0-0.md) |
 | [v0.1.143](https://github.com/mpaulosky/Articles/releases/tag/v0.1.143) | 2026-11-18 | chore(sandcastle): Rename the sandbox gate to sandbox-gate.sh | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-11-18-pr-376-chore-sandcastle-rename-the-sandbox-gate-to-sandbox-gate-sh.md) |
 | [v0.1.142](https://github.com/mpaulosky/Articles/releases/tag/v0.1.142) | 2026-11-01 | chore(web): Replace SVG favicon with PNG | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-11-01-pr-370-chore-web-replace-svg-favicon-with-png.md) |
 | [v0.1.141](https://github.com/mpaulosky/Articles/releases/tag/v0.1.141) | 2026-10-26 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-10-26-pr-365-chore-re-apply-the-repo-ci-baseline-template.md) |
@@ -63,7 +64,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.137](https://github.com/mpaulosky/Articles/releases/tag/v0.1.137) | 2026-10-25 | chore(sandcastle): Migrate to the Baseline Template's full pipeline | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-10-25-pr-358-chore-sandcastle-migrate-to-the-baseline-template-s-full-pipeline.md) |
 | [v0.1.136](https://github.com/mpaulosky/Articles/releases/tag/v0.1.136) | 2026-10-20 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-10-20-pr-351-chore-re-apply-the-repo-ci-baseline-template.md) |
 | [v0.1.135](https://github.com/mpaulosky/Articles/releases/tag/v0.1.135) | 2026-10-20 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-10-20-pr-349-chore-re-apply-the-repo-ci-baseline-template.md) |
-| [v0.1.134](https://github.com/mpaulosky/Articles/releases/tag/v0.1.134) | 2026-10-18 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-10-18-pr-347-chore-re-apply-the-repo-ci-baseline-template.md) |
 
 <!-- RELEASES_END -->
 
