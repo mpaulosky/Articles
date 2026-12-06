@@ -21,6 +21,7 @@
 		<PackageReference Include="MongoDB.Driver" />
 		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
 		<PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+		<PackageReference Include="Snappier" />
 	</ItemGroup>
 
 	<ItemGroup>
