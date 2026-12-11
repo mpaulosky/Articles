@@ -36,7 +36,7 @@ script, prompt and config file here is written from scratch, and none of its fil
    updated).
 8. **Review** (routed, in parallel). Code always; security when intake flags `security`; UX and UI when it flags `ui`.
 9. **Approve** (Opus). APPROVE merges `main` into the branch locally, runs the merge gate (fast and slow tiers) before
-   pushing it, waits for CI and squash-merges; ESCALATE leaves the PR a draft, which `pr-automerge.yml` won't merge, comments why on it and labels the issue
+   pushing it, waits for CI and squash-merges; ESCALATE marks the PR ready, comments why on it and labels the issue
    `workshop:needs-human`.
 
 A job gets three build rounds, counting the first: after the third, a failed gate, review or approval escalates it

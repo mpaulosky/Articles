@@ -24,9 +24,7 @@
   It fails a `.cs` or `.razor` line the branch adds that's wider than `gate.maxLineWidth` in `factory/config.json`
   (120 when unset, a tab counting as 2), with `Gate.LongLine` naming each file, line and width; lines already on `main`
   don't count. Articles sets it to 0, which turns the rule off, since it states no limit.
-  `--push` pushes through the pre-push hook unless `gate.pushWithoutHook` is set, as it is here: Articles' hook asks for
-  a `/pre-push-review` record no job has, so `gate.cs` runs `git push --no-verify`, and `checks.sh` runs the hook's
-  Markdown and YAML lints instead.
+  `--push` pushes through the pre-push hook, which runs `checks.sh` again.
   It lists the changed files that match `humanPaths` in `factory/config.json` as `humanPaths` in `gate.json`, without
   failing; `/workshop` then escalates the job at Approve instead of spawning the approver.
   It reads the job's `kind` from `intake.json`: refactor and test-fix jobs skip test-first, a refactor may not touch
@@ -48,12 +46,9 @@
   rules and shoot take that record, so their tests hand one in; only `GitBranchChangesTests` fakes git's commands.
 - The scripts in `factory/bin/` are C# file-based apps, which turn reflection-based JSON off: list every type the
   Workshop serializes in `factory/src/Workshop/WorkshopJson.cs`. `factory/` never references `src/`.
-- `job.cs next` skips a queued issue that also carries a label in `labels.exclusive` (`Sandcastle`, `Sandcastle:local`
-  and `needs-triage` here), in any case, read from the labels GitHub lists with the queue, so an issue another agent
-  builds, or one not yet triaged, never starts a job. `Queue.Empty` says how many it skipped.
+- `job.cs next` skips a queued issue that also carries a label in `labels.exclusive` (`needs-triage` here), in any
+  case, read from the labels GitHub lists with the queue, so an issue not yet triaged never starts a job. `Queue.Empty` says how many it skipped.
 - A protected or human path that starts with `**/` matches the root's file too, as in a `.gitignore`.
-- `job.cs merge` squash-merges through the API, so it doesn't wait for `pr-automerge.yml`'s Copilot review or
-  resolved-thread checks; the Workshop's reviewers and approver stand in for them.
 - Not used in Articles yet, which has no preview host: `shoot.cs` runs the job's preview host (`preview/UI.Preview`) on its UI port (`browser` in `factory/config.json`: each
   job gets `portBase + portStride * issue`, plus 0 for the builder, 1 for UX and 2 for UI) and shoots each changed page,
   each page that uses a changed component, and the pages of a feature whose other files changed (the home page when none

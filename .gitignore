@@ -67,9 +67,6 @@ Generated\ Files/
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 
-# Test results from a pre-Baseline scripts/gate.sh. A leftover folder would
-# otherwise trip the gate's clean-tree check on the first push after Apply.
-.tmp-test-results/
 
 # NUnit
 *.VisualState.xml
@@ -428,8 +425,7 @@ Thumbs.db
 .dotnet/
 .nuget/
 
-# pnpm's content-addressable store, which pnpm creates at the worktree root in
-# Sandcastle sandboxes
+# pnpm's content-addressable store, which pnpm may create at a worktree's root
 .pnpm-store/
 
 # Local dotCover reports

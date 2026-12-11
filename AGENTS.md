@@ -2,9 +2,8 @@
 
 ## Process
 
-Branches, worktrees, commits, PR titles and descriptions, merging and releases follow [`docs/PROCESS.md`](docs/PROCESS.md).
-Name every branch to its standard (`feature/{issue}-{slug}`, `fix/{issue}-{slug}`, `hotfix/{issue}-{slug}` or `chore/{slug}`),
-including in a cloud session: CI's **Branch name** check refuses any other name.
+Branches, commits, pull requests and the checks follow [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md): branches are
+`feature/{issue}-{slug}` or `fix/{issue}-{slug}`, and `factory/checks.sh` must pass before a push.
 
 ## Agent skills
 

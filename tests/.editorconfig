@@ -1,5 +1,6 @@
-# Analyzer settings for the test projects. The root .editorconfig is Owned by the
-# repo-ci-baseline Template, so suppressions only this repo needs live here.
+# Analyzer settings for the test projects. The root .editorconfig is
+# Auth0-Management's, kept the same as there, so suppressions only this
+# repo needs live here.
 
 # AnalysisMode=all opts into rules aimed at designing public library APIs (CA1034, CA1002,
 # CA1054, CA1716, CA1812) and at production-path correctness (CA2000, CA2012, CA1849, CA1861)

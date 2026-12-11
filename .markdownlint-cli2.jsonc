@@ -1,5 +1,5 @@
 // markdownlint-cli2 config shared by the Lint Markdown workflow and the
-// pre-commit and pre-push hooks. The rules are in .github/instructions/markdown.instructions.md.
+// pre-push hook, through factory/checks.sh. The rules are in .github/instructions/markdown.instructions.md.
 {
   "config": {
     "default": true,

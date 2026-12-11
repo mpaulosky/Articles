@@ -25,11 +25,6 @@ updates:
     # one is usually caught upstream before it reaches a PR here.
     cooldown:
       default-days: 7
-    # The Template pins claude-code-action to the version claude-review.yml's
-    # sandbox notes were checked against. It moves only through the Template,
-    # once they're checked again (mpaulosky/dotfiles#228).
-    ignore:
-      - dependency-name: "anthropics/claude-code-action"
     labels:
       - "github-actions"
       - "dependencies"
@@ -117,9 +112,12 @@ updates:
         patterns:
           - "*"
 
-  # Maintain the web project's pnpm packages (Tailwind CLI)
+  # Maintain the pnpm packages: the root's linters and the web project's
+  # Tailwind CLI.
   - package-ecosystem: "npm"
-    directory: "/src/Web"
+    directories:
+      - "/"
+      - "/src/Web"
     target-branch: "main"
     schedule:
       interval: "weekly"

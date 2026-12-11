@@ -106,18 +106,14 @@ the UX reviewer have nothing to run. Until the target has one, keep them out of 
    check on the pull request's head has passed, but without protection nothing stops a person's push.
 3. **Squash merging** allowed, since `job.cs merge` squash-merges.
 4. **The pre-push hook**: `git config core.hooksPath .github/hooks`. `gate.cs` pushes through it, so the hook must
-   pass a branch the Gate has just passed. When it can't, because it asks for something a job doesn't have, set
-   `gate.pushWithoutHook` in `factory/config.json` (below), and make sure `checks.sh` runs the hook's lints.
+   pass a branch the Gate has just passed: have it run `checks.sh`, as Auth0-Management's and Articles' do.
 
 ### The Gate's settings
 
-`gate` in `factory/config.json` is optional; without it the Gate holds added C# and Razor lines to 120 columns and
-pushes through the hook.
+`gate` in `factory/config.json` is optional; without it the Gate holds added C# and Razor lines to 120 columns.
 
 - `maxLineWidth`: the widest an added `.cs` or `.razor` line may be, a tab counting as 2. `0` turns the rule off, for a
   repository that states no limit.
-- `pushWithoutHook`: `gate.cs --push` runs `git push --no-verify`. Use it only when `checks.sh` covers what the hook
-  checks, and CI runs it all again.
 
 `labels.exclusive` lists labels that keep a queued issue from starting, such as another agent's queue or a triage label.
 
@@ -138,15 +134,12 @@ What Articles has in place of each part, as found on 2026-12-11:
 | Part | Articles | What the port needs |
 | --- | --- | --- |
 | Layout | `src/`, `tests/`, Microsoft.Testing.Platform, .NET 11 SDK | Nothing: the Gate's folders and test count fit. |
-| Checks | `scripts/gate.sh`: lints, the local-review check, build, and each test project `discover_tests.py` finds | Its own `factory/checks.sh`: `--in` and `--merge`, the Markdown and YAML lints, the build, each test project `discover_tests.py` lists (failing when it lists none), the Workshop's tests and `TestResults/coverage/Cobertura.xml`. It doesn't call `gate.sh`, whose review check a job can't pass. |
-| The pre-push hook | Runs `gate.sh`, which refuses a push whose diff has no passing `/pre-push-review` record, and strips `GATE_SKIP_REVIEW` first | `gate.pushWithoutHook`: `gate.cs` pushes with `--no-verify`, as the job's own reviewers stand in for the record. Every `git` the hook would run reaches the branch through CI. |
-| Auto-merge | `pr-automerge.yml` merges an open, non-draft, same-repo pull request unless it's labelled `sandcastle:needs-human` | Step 7.3 leaves an escalated job's pull request a draft; only `job.cs merge` marks it ready. If auto-merge wins the race, `job.cs sync` ends the job. |
-| Workshop's own CI | `ci.yml` builds the solution only | `.github/ci/prepare.sh` (CI's build job) and `.github/ci/gate-checks.sh` (the local gate) run `factory/tests` when `factory/` changes, and Dependabot has a `/factory` entry. |
-| Other agents | Sandcastle (`.sandcastle/`) builds the issues labelled `Sandcastle` (or `Sandcastle:local`) on its own | `labels.exclusive`: `job.cs next` skips an issue labelled `Sandcastle`, `Sandcastle:local` or `needs-triage`. |
+| Process and CI | The CI Baseline Template's: 14 workflows, three hooks, `scripts/gate.sh` and a `/pre-push-review` record per push, plus Sandcastle | Replaced with Auth0-Management's (#395): one `ci.yml` **Checks** job and one pre-push hook, both running `factory/checks.sh`; its `release.yml` and C# release scripts; its `.editorconfig`, which fails the build on a missing file header or a block-scoped namespace, with a header section per project (the Workshop's included, so `factory/` has no `.editorconfig` of its own); CodeQL kept. |
+| Checks | (as above) | `factory/checks.sh` from Auth0-Management's, with Articles' solution and slow tier (`AppHost.Tests`, `Web.E2E.Tests`). Docker runs in the fast tier too, for `Web.Integration.Tests`' MongoDB, `--merge` installs Playwright's Chromium, and restore isn't locked, since Articles has no lock files. The Workshop's projects are in `Articles.slnx`. |
 | Labels | Its own triage labels (`needs-triage`, `ready-for-agent`, ...), none of the Workshop's | Create the five in step 4. |
 | Branch protection | A ruleset on `main`: pull requests only, up to date, the required checks green, squash only | Nothing more. |
 | Line length | No stated limit; 71 `src/` lines are over 120 columns | `gate.maxLineWidth: 0`. |
-| Releases | The CI Baseline's Release workflow, whose blog pull request adds `docs/blogs/*-pr-<n>-*` | Step 7.4.4 waits for that file on `origin/main`, which finds it even when one blog post covers several pull requests. |
+| Releases | Auth0-Management's Release workflow, whose blog pull request merges itself | Nothing more: step 7.4.4 waits for it as upstream does. |
 | Security | Auth0 sign-in, an Admin who may Archive any Article, Authors who manage their own | The security reviewer's checklist is about Authors and Admins, and `humanPaths` holds the sign-in code, `Program.cs`, `ArticleAuthorizationService` and `CONTEXT.md`. |
 | UI | Blazor pages in `src/Web/Components/`, no preview host | Turn the browser reviews off (step 3). |
 | Glossary and rules | `CONTEXT.md` and `AGENTS.md`; coding rules under `.github/instructions/` | The agents read `CLAUDE.md`, `CONTEXT.md` and `.claude/rules/`. Add a `CLAUDE.md` that points at `AGENTS.md` and the instructions. |

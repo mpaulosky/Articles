@@ -13,10 +13,9 @@ Followed by `/triage` and by the Workshop when it files an issue.
   that lists a protected file, even when a person asks: intake must reject that Job, and an issue gets only one Job,
   so the issue would have to be filed again. Say so, and offer `manual-run` when every file is protected, or a split
   when only some are.
-- **One builder per issue:** `workshop` never goes on an issue that carries a label in `labels.exclusive` in
-  `factory/config.json` (`Sandcastle`, which Sandcastle builds, and `needs-triage`), and neither goes on a `workshop`
-  issue. Ask which builder the person wants, and remove `needs-triage` once the issue is triaged. `job.cs next` skips
-  such an issue anyway, so it would wait in the queue unnoticed.
+- **Triaged first:** `workshop` never goes on an issue that carries a label in `labels.exclusive` in
+  `factory/config.json` (`needs-triage`). Remove `needs-triage` once the issue is triaged: `job.cs next` skips such an
+  issue anyway, so it would wait in the queue unnoticed.
 
 ## Commands
 
