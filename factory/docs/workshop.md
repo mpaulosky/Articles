@@ -1,5 +1,9 @@
 # Plan: the Workshop
 
+> This is Auth0-Management's plan, copied with the Workshop. Where it names that app (its pages, Management API,
+> preview host and `summary.md`), read Articles' setup instead: `factory/ADOPTING.md`'s "The Articles port" table and
+> `factory/CLAUDE.md` say what differs here.
+
 The Workshop is the software factory in `factory/` that builds the Auth0 Management App from GitHub issues. This plan
 records what it does, the decisions behind it, and the order to build it in. Status: approved direction, nothing built yet.
 
@@ -200,10 +204,10 @@ More tests aren't better tests. Each test must prove a behavior no other test pr
 
 ## Protected paths
 
-A job fails the gate if it modifies or deletes any of: `factory/**`, `.claude/**`, `.github/**`, `global.json`,
-`.editorconfig`, `Directory.Build.props` and `NuGet.config`. Changes to the Workshop go through a normal hand-made PR.
-
-`Directory.Packages.props` stays open, but the approver escalates any new package.
+A job fails the gate if it modifies or deletes any path in `protectedPaths` in `factory/config.json`: the Workshop, the
+agents and skills, CI and scripts, the SDK, NuGet and package settings (`Directory.Packages.props` included), the lint
+and analyzer settings, and the files the agents read their rules from. Changes to them go through a normal hand-made PR,
+so a job that needs a new package escalates for a person to add it first.
 
 ## Visual snapshots
 

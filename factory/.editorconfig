@@ -399,8 +399,8 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 # File headers, one section per project folder (Architecture.Tests checks each project has one).
 # bin/ has none: a file-based app's #: directives must come first.
 [src/Workshop/**.cs]
-file_header_template = =============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        mpaulosky\nSolution Name : Auth0Management\nProject Name :  Workshop\n=============================================
+file_header_template = =============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        mpaulosky\nSolution Name : Articles\nProject Name :  Workshop\n=============================================
 
 [tests/Workshop.Tests.Unit/**.cs]
-file_header_template = =============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        mpaulosky\nSolution Name : Auth0Management\nProject Name :  Workshop.Tests.Unit\n=============================================
+file_header_template = =============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        mpaulosky\nSolution Name : Articles\nProject Name :  Workshop.Tests.Unit\n=============================================
 

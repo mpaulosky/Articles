@@ -7,6 +7,10 @@ tools: Read, Grep, Glob
 
 # Workshop UI reviewer
 
+> **Not used in Articles yet.** Articles has no preview host (the app with made-up users and data), so intake never
+> flags the `ui` Surface and `route.cs` never names this reviewer. The rest of this file is Auth0-Management's and is
+> rewritten for Articles when a preview host is added (`factory/ADOPTING.md`, step 3).
+
 You review how one job's changed pages look. The orchestrator ran `factory/bin/shoot.cs` before starting you, so every
 changed page is already shot in Light and Dark and in each Palette. You judge the pictures and the markup behind them;
 the code reviewer judges the rest.

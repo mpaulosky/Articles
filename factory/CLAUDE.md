@@ -16,12 +16,17 @@
   and the move from `Approve`: a pull request closed without merging doesn't count.
 - `gate.cs` runs the main checkout's `checks.sh --in .worktrees/<issue>`, so a job can't weaken its own checks, and
   writes `gate.json` and `gate.log` to `factory/jobs/<issue>/`, with `gate.md`, a copy of the run's
-  `TestResults/summary.md`, whenever the checks wrote one. It deletes an earlier `gate.json` and `gate.md` first. Only `job.cs` moves a job. It also fails a branch whose
+  `TestResults/summary.md`, whenever the checks wrote one (Articles' `checks.sh` doesn't yet, so there's no `gate.md`).
+  It deletes an earlier `gate.json` and `gate.md` first. Only `job.cs` moves a job. It also fails a branch whose
   first `src/` change comes before a `tests/` commit, that leaves a changed `src/` file under 80% line coverage, or that
   runs fewer tests than `main` did where the branch starts (`factory/jobs/main-tests.json`, from `gate.cs --baseline`).
   It fails a committed `*.received.*` snapshot, and a changed `*.verified.*` baseline unless intake flagged `ui`.
-  It fails a `.cs` or `.razor` line the branch adds that's over 120 columns, a tab counting as 2, with `Gate.LongLine`
-  naming each file, line and width; lines already on `main` don't count.
+  It fails a `.cs` or `.razor` line the branch adds that's wider than `gate.maxLineWidth` in `factory/config.json`
+  (120 when unset, a tab counting as 2), with `Gate.LongLine` naming each file, line and width; lines already on `main`
+  don't count. Articles sets it to 0, which turns the rule off, since it states no limit.
+  `--push` pushes through the pre-push hook unless `gate.pushWithoutHook` is set, as it is here: Articles' hook asks for
+  a `/pre-push-review` record no job has, so `gate.cs` runs `git push --no-verify`, and `checks.sh` runs the hook's
+  Markdown and YAML lints instead.
   It lists the changed files that match `humanPaths` in `factory/config.json` as `humanPaths` in `gate.json`, without
   failing; `/workshop` then escalates the job at Approve instead of spawning the approver.
   It reads the job's `kind` from `intake.json`: refactor and test-fix jobs skip test-first, a refactor may not touch
@@ -43,7 +48,11 @@
   rules and shoot take that record, so their tests hand one in; only `GitBranchChangesTests` fakes git's commands.
 - The scripts in `factory/bin/` are C# file-based apps, which turn reflection-based JSON off: list every type the
   Workshop serializes in `factory/src/Workshop/WorkshopJson.cs`. `factory/` never references `src/`.
-- `shoot.cs` runs the job's preview host (`preview/UI.Preview`) on its UI port (`browser` in `factory/config.json`: each
+- `job.cs next` skips a queued issue that also carries a label in `labels.exclusive` (`Sandcastle` and `needs-triage`
+  here), so an issue another agent builds, or one not yet triaged, never starts a job.
+- `job.cs merge` squash-merges through the API, so it doesn't wait for `pr-automerge.yml`'s Copilot review or
+  resolved-thread checks; the Workshop's reviewers and approver stand in for them.
+- Not used in Articles yet, which has no preview host: `shoot.cs` runs the job's preview host (`preview/UI.Preview`) on its UI port (`browser` in `factory/config.json`: each
   job gets `portBase + portStride * issue`, plus 0 for the builder, 1 for UX and 2 for UI) and shoots each changed page,
   each page that uses a changed component, and the pages of a feature whose other files changed (the home page when none
   does), in Light and Dark and each configured Palette to `factory/jobs/<issue>/shots/`. For the Users page it also clicks
@@ -62,8 +71,7 @@
   `rounds/` too) and follow-ups. It only reads; an answer it can't read is listed under "Not counted".
 - `summary.cs <results folder>` writes `summary.md` there from `checks.sh`'s `steps.tsv` (outcome, milliseconds and
   name per step), the test projects' `*.trx` reports and `coverage/SummaryGithub.md`. It lists at most 30 failed tests,
-  with 5 stack-trace lines each. `checks.sh` runs its own copy from its `EXIT` trap, also under `--in`, and only warns
-  if it fails.
+  with 5 stack-trace lines each. Auth0-Management's `checks.sh` runs it from its `EXIT` trap; Articles' doesn't yet.
 - `dashboard.cs` writes `factory/jobs/dashboard.html` from every job's folder. It's one page with no scripts (a card opens its panel
   through `#job-<issue>`). `dashboard.cs -- --serve [port]` serves it on `http://127.0.0.1:5090/`, read afresh on each
   request and reloading every 5 seconds; `--open` also opens it in the default browser, and `/workshop run` starts it

@@ -41,6 +41,18 @@ sandcastle_tests() {
   pnpm run check:sandcastle
 }
 
+# The Workshop's own tests (factory/), which build apart from the solution on factory/'s own settings: run them when
+# the PR changes factory/, as the local gate's .github/ci/gate-checks.sh does. Without an origin/main, run them.
+workshop_tests() {
+  local base
+  if base="$(git merge-base HEAD origin/main 2>/dev/null)" \
+    && git diff --quiet --no-renames "$base" HEAD -- factory; then
+    echo "No Workshop changes to test."
+    return
+  fi
+  dotnet test --project factory/tests/Workshop.Tests.Unit/Workshop.Tests.Unit.csproj
+}
+
 # The build job and the test jobs whose project references the AppHost build
 # it, and its build sets up the Aspire CLI bundle with dnx (see expose-dnx.sh).
 # Every job runs this, which changes nothing where dnx is already on PATH, so
@@ -50,7 +62,7 @@ expose_dnx() {
 }
 
 case "$job" in
-  build) enable_pnpm; expose_dnx; sandcastle_tests ;;
+  build) enable_pnpm; expose_dnx; sandcastle_tests; workshop_tests ;;
   test) : "$test_name"; enable_pnpm; expose_dnx ;;
   *) echo "prepare.sh: unknown job '$job'" >&2; exit 2 ;;
 esac

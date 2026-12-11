@@ -3,7 +3,7 @@
 // File Name :     WorkshopConfig.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Auth0Management
+// Solution Name : Articles
 // Project Name :  Workshop
 // =============================================
 
@@ -25,6 +25,7 @@ namespace Workshop.Config;
 /// </param>
 /// <param name="Routing">Which model each reviewer and the spec-writer run on.</param>
 /// <param name="Browser">Each job's ports and the Palettes of its screenshots.</param>
+/// <param name="Gate">The Gate's line limit and push; left out, <see cref="GateSettings.Default" />.</param>
 public sealed record WorkshopConfig(
 	int Concurrency,
 	int MaxBuildRounds,
@@ -32,8 +33,12 @@ public sealed record WorkshopConfig(
 	IReadOnlyList<string> ProtectedPaths,
 	IReadOnlyList<string> HumanPaths,
 	ReviewRouting Routing,
-	BrowserSettings Browser)
+	BrowserSettings Browser,
+	GateSettings? Gate = null)
 {
+	/// <summary>The Gate's settings: <see cref="Gate" />, or <see cref="GateSettings.Default" /> when it's left out.</summary>
+	public GateSettings GateRules => Gate ?? GateSettings.Default;
+
 	// The aliases the agent runner accepts for a model.
 	private static readonly string[] ModelAliases = ["haiku", "sonnet", "opus", "fable"];
 
@@ -87,7 +92,17 @@ public sealed record WorkshopConfig(
 			|| string.IsNullOrWhiteSpace(config.Labels.NeedsInfo)
 			|| string.IsNullOrWhiteSpace(config.Labels.NeedsHuman))
 		{
-			return "labels needs queue, needsInfo and needsHuman";
+			return "labels needs queue, inProgress, needsInfo and needsHuman";
+		}
+
+		if (config.Labels.Exclusive is not null && config.Labels.Exclusive.Any(string.IsNullOrWhiteSpace))
+		{
+			return "labels.exclusive needs a list of non-empty labels";
+		}
+
+		if (config.Gate is not null && config.Gate.MaxLineWidth < 0)
+		{
+			return "gate.maxLineWidth must be 0 (off) or more";
 		}
 
 		if (config.ProtectedPaths is null)

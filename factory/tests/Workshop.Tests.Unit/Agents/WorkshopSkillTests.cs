@@ -3,7 +3,7 @@
 // File Name :     WorkshopSkillTests.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Auth0Management
+// Solution Name : Articles
 // Project Name :  Workshop.Tests.Unit
 // =============================================
 
@@ -28,6 +28,7 @@ public sealed class WorkshopSkillTests
 	}
 
 	// The person and the reviewers check a job's pull request against its spec, so the template keeps the criteria in it.
+	// Articles' release notes are built from its pull requests' Why, What changed and Verification sections.
 	[Fact]
 	public void Body_OpeningAPullRequest_WritesThePrTemplateWithTheSpecsCriteria()
 	{
@@ -38,8 +39,21 @@ public sealed class WorkshopSkillTests
 		string skill = File.ReadAllText(path);
 
 		// Assert
-		skill.Should().Contain("mattpocock-skills:pr")
-			.And.Contain("## Summary").And.Contain("## Evidence").And.Contain("## Merge Danger")
-			.And.Contain("acceptance criterion").And.Contain("Closes #<n>");
+		skill.Should().Contain("## Why").And.Contain("## What changed").And.Contain("## Verification")
+			.And.Contain("acceptance criterion").And.Contain("Fixes #<n>");
+	}
+
+	// pr-automerge.yml merges every pull request that isn't a draft, so an escalated job's must stay one.
+	[Fact]
+	public void Body_EscalatingAJob_LeavesThePullRequestADraft()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), ".claude", "skills", "workshop", "SKILL.md");
+
+		// Act
+		string skill = File.ReadAllText(path);
+
+		// Assert
+		skill.Should().Contain("Leave\n   it a draft").And.NotContain("gh pr ready");
 	}
 }

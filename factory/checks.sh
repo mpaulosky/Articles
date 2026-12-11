@@ -6,8 +6,10 @@
 #   factory/checks.sh --in DIR checks the tree at DIR (a job's worktree) with this copy of the checks
 #
 # gate.cs reads three things from it: the exit code, the test count (each test run's "total: <n>" line) and the merged
-# line coverage in TestResults/coverage/Cobertura.xml. The lints and the review check stay with scripts/gate.sh, which
-# the pre-push hook runs when gate.cs pushes. Web.Integration.Tests start MongoDB in Docker, so Docker must be running.
+# line coverage in TestResults/coverage/Cobertura.xml. It lints the Markdown and YAML the branch changes, as
+# scripts/gate.sh does; a job can't change the workflows, scripts or hooks gate.sh's other lints cover. gate.cs pushes
+# past the pre-push hook (gate.pushWithoutHook in config.json), so these are the checks a job's push gets before CI.
+# Web.Integration.Tests start MongoDB in Docker, so Docker must be running; --merge installs Playwright's Chromium.
 set -euo pipefail
 factory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tree="$factory/.."
@@ -37,6 +39,28 @@ results="$PWD/TestResults"
 rm -rf "$results"
 mkdir -p "$results"
 
+failed=()
+
+# The Markdown and YAML the branch changes since it left origin/main, linted with the repository's settings.
+echo "== lint"
+if base="$(git merge-base HEAD origin/main 2>/dev/null)"; then
+	changed="$(git diff --name-only --diff-filter=ACMR "$base" HEAD)"
+else
+	changed="$(git ls-files)"
+fi
+mapfile -t markdown < <(grep -E '\.md$' <<<"$changed" | grep -Ev '^docs/blogs/' || true)
+mapfile -t yaml < <(grep -E '\.ya?ml$' <<<"$changed" | grep -Ev '(^|/)pnpm-lock\.yaml$' || true)
+if ((${#markdown[@]} > 0)); then
+	if command -v markdownlint-cli2 >/dev/null; then
+		markdownlint-cli2 "${markdown[@]}" || failed+=("markdownlint")
+	else
+		pnpm dlx markdownlint-cli2@0.23.3 "${markdown[@]}" || failed+=("markdownlint")
+	fi
+fi
+if ((${#yaml[@]} > 0)); then
+	yamllint -c .yamllint.yml "${yaml[@]}" || failed+=("yamllint")
+fi
+
 echo "== restore and build"
 dotnet restore "$SOLUTION"
 dotnet build "$SOLUTION" --configuration Release --no-restore -warnaserror
@@ -49,7 +73,22 @@ is_slow() {
 	return 1
 }
 
-failed=()
+# Discovery's failure, or an empty list, fails the checks: otherwise no test project would run and they'd pass.
+if ! projects="$(python3 .github/scripts/discover_tests.py --list)" || [[ -z "$projects" ]]; then
+	echo "checks.sh: test discovery failed or found no test project" >&2
+	exit 1
+fi
+
+if $merge; then
+	echo "== Playwright Chromium for Web.E2E.Tests"
+	playwright="$(find tests/Web.E2E.Tests/bin/Release -name playwright.ps1 -print -quit)"
+	if [[ -z "$playwright" ]]; then
+		echo "checks.sh: no playwright.ps1 under tests/Web.E2E.Tests/bin/Release" >&2
+		exit 1
+	fi
+	pwsh "$playwright" install chromium
+fi
+
 while IFS= read -r project; do
 	name="$(basename "$project" .csproj)"
 	if is_slow "$name" && ! $merge; then
@@ -62,7 +101,7 @@ while IFS= read -r project; do
 		--coverage --coverage-output-format cobertura --coverage-output "$name.cobertura.xml"; then
 		failed+=("$name")
 	fi
-done < <(python3 .github/scripts/discover_tests.py --list)
+done <<<"$projects"
 
 # The Workshop's own tests, apart from the solution: factory/ builds on its own settings.
 echo "== Workshop.Tests.Unit"
@@ -70,9 +109,12 @@ if ! dotnet test --project factory/tests/Workshop.Tests.Unit/Workshop.Tests.Unit
 	failed+=("Workshop.Tests.Unit")
 fi
 
+# A coverage failure is listed with the others, not the end of the run, so the failed test projects still get named.
 echo "== coverage"
-(cd "$factory" && dotnet tool restore >/dev/null && dotnet tool run reportgenerator -- \
-	"-reports:$results/*.cobertura.xml" "-targetdir:$results/coverage" "-reporttypes:Cobertura;TextSummary")
+if ! (cd "$factory" && dotnet tool restore && dotnet tool run reportgenerator -- \
+	"-reports:$results/*.cobertura.xml" "-targetdir:$results/coverage" "-reporttypes:Cobertura;TextSummary"); then
+	failed+=("coverage")
+fi
 sed -n '1,12p' "$results/coverage/Summary.txt" 2>/dev/null || true
 
 if ((${#failed[@]} > 0)); then

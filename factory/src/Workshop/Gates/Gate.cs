@@ -3,13 +3,14 @@
 // File Name :     Gate.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Auth0Management
+// Solution Name : Articles
 // Project Name :  Workshop
 // =============================================
 
 using System.Globalization;
 using System.Text.RegularExpressions;
 
+using Workshop.Config;
 using Workshop.Issues;
 using Workshop.Jobs;
 using Workshop.Routing;
@@ -29,6 +30,7 @@ namespace Workshop.Gates;
 /// </param>
 /// <param name="folders">Where the jobs and <c>main</c>'s test count are kept.</param>
 /// <param name="time">The clock for the report.</param>
+/// <param name="settings">The line limit and how to push; <see cref="GateSettings.Default" /> when left out.</param>
 public sealed partial class Gate(
 	ICommandRunner git,
 	IBranchChanges branches,
@@ -36,10 +38,12 @@ public sealed partial class Gate(
 	IReadOnlyList<string> protectedPaths,
 	IReadOnlyList<string> humanPaths,
 	JobFolders folders,
-	TimeProvider time)
+	TimeProvider time,
+	GateSettings? settings = null)
 {
+	private readonly GateSettings _settings = settings ?? GateSettings.Default;
+
 	private const double MinimumLineCoverage = 0.8;
-	private const int MaxLineWidth = 120;
 	private const int TabWidth = 2;
 	private const string CodeFolder = "src/";
 	private const string TestFolder = "tests/";
@@ -152,7 +156,7 @@ public sealed partial class Gate(
 
 		failures.AddRange(CheckSnapshots(changed, job.Ui));
 
-		if (CheckLineLength(branch.Added) is GateFailure longLines)
+		if (CheckLineLength(branch.Added, _settings.MaxLineWidth) is GateFailure longLines)
 		{
 			failures.Add(longLines);
 		}
@@ -224,7 +228,10 @@ public sealed partial class Gate(
 	// Call it only after the gate passed at the same head.
 	private async Task<Outcome<bool>> PushAsync(string worktree, CancellationToken cancellationToken)
 	{
-		CommandResult push = await GitAsync(worktree, ["push", "-u", "origin", "HEAD"], cancellationToken).ConfigureAwait(false);
+		string[] arguments = _settings.PushWithoutHook
+			? ["push", "--no-verify", "-u", "origin", "HEAD"]
+			: ["push", "-u", "origin", "HEAD"];
+		CommandResult push = await GitAsync(worktree, arguments, cancellationToken).ConfigureAwait(false);
 		return push.ExitCode == 0 ? Outcome<bool>.Ok(true) : Outcome<bool>.Fail("Gate.PushFailed", push.Error.Trim());
 	}
 
@@ -313,18 +320,23 @@ public sealed partial class Gate(
 
 	// .editorconfig shows a tab as 2 columns, and the repository's lines stop at 120. Only the lines a branch adds are
 	// judged, so a file already over the limit doesn't hold back a job that leaves those lines alone.
-	private static GateFailure? CheckLineLength(IReadOnlyList<AddedLine> added)
+	private static GateFailure? CheckLineLength(IReadOnlyList<AddedLine> added, int maxLineWidth)
 	{
+		if (maxLineWidth == 0)
+		{
+			return null;
+		}
+
 		string[] tooLong = [.. added
 			.Where(line => IsCSharp(line.Path))
 			.Select(line => (Line: line, Width: line.Text.Sum(character => character == '\t' ? TabWidth : 1)))
-			.Where(measured => measured.Width > MaxLineWidth)
+			.Where(measured => measured.Width > maxLineWidth)
 			.Select(measured => $"{measured.Line.Path}:{measured.Line.Line} ({measured.Width})")];
 		return tooLong.Length == 0
 			? null
 			: new GateFailure(
 				"Gate.LongLine",
-				$"These added lines are over {MaxLineWidth} columns, counting a tab as {TabWidth}: "
+				$"These added lines are over {maxLineWidth} columns, counting a tab as {TabWidth}: "
 					+ $"{string.Join(", ", tooLong)}.");
 	}
 

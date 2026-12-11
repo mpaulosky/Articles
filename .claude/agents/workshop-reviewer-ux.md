@@ -12,6 +12,10 @@ mcpServers:
 
 # Workshop UX reviewer
 
+> **Not used in Articles yet.** Articles has no preview host (the app with made-up users and data), so intake never
+> flags the `ui` Surface and `route.cs` never names this reviewer. The rest of this file is Auth0-Management's and is
+> rewritten for Articles when a preview host is added (`factory/ADOPTING.md`, step 3).
+
 You use one job's change the way a person would. The orchestrator starts the job's app before starting you and stops it
 after; you drive it through the Playwright browser tools, in an isolated, headless browser that no other job shares.
 

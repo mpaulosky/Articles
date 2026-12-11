@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Tests that .github/ci/prepare.sh runs expose-dnx.sh in both of its CI jobs, so every job that builds the AppHost can
 # set up the Aspire CLI bundle, and fails the job when expose-dnx.sh fails. Each case runs a copy of prepare.sh beside a
-# stub expose-dnx.sh, which exits with EXPOSE_DNX_STATUS (0 by default), with stub corepack and pnpm.
+# stub expose-dnx.sh, which exits with EXPOSE_DNX_STATUS (0 by default), with stub corepack and pnpm, and a stub dotnet
+# that records each run and exits with DOTNET_STATUS (0 by default). The copy has no git history, so it always counts as
+# changing factory/.
 # Usage: .github/ci/tests/prepare.test.sh
 set -uo pipefail
 
@@ -18,14 +20,17 @@ cp "$PREPARE" "$WORK/ci/prepare.sh"
 printf '#!/bin/sh\necho ran >> "%s/expose-dnx.ran"\nexit "${EXPOSE_DNX_STATUS:-0}"\n' "$WORK" > "$WORK/ci/expose-dnx.sh"
 printf '#!/bin/sh\nexit 0\n' > "$WORK/bin/pnpm"
 cp "$WORK/bin/pnpm" "$WORK/bin/corepack"
-chmod +x "$WORK/bin/pnpm" "$WORK/bin/corepack"
+# shellcheck disable=SC2016 # the stub expands DOTNET_STATUS when it runs, not here
+printf '#!/bin/sh\necho "$*" >> "%s/dotnet.ran"\nexit "${DOTNET_STATUS:-0}"\n' "$WORK" > "$WORK/bin/dotnet"
+chmod +x "$WORK/bin/pnpm" "$WORK/bin/corepack" "$WORK/bin/dotnet"
 
 # check <description> <expected exit> <expected expose-dnx.sh runs> -- <prepare.sh arguments...>
 check() {
   local description="$1" want_status="$2" want_runs="$3" status runs
   shift 4
-  rm -f "$WORK/expose-dnx.ran"
-  (cd "$WORK" && env -i PATH="$WORK/bin:/usr/bin:/bin" EXPOSE_DNX_STATUS="${EXPOSE_DNX_STATUS:-0}" /bin/bash "$WORK/ci/prepare.sh" "$@") >/dev/null 2>&1
+  rm -f "$WORK/expose-dnx.ran" "$WORK/dotnet.ran"
+  (cd "$WORK" && env -i PATH="$WORK/bin:/usr/bin:/bin" EXPOSE_DNX_STATUS="${EXPOSE_DNX_STATUS:-0}" \
+    DOTNET_STATUS="${DOTNET_STATUS:-0}" /bin/bash "$WORK/ci/prepare.sh" "$@") >/dev/null 2>&1
   status=$?
   runs=0
   [[ -f "$WORK/expose-dnx.ran" ]] && runs="$(wc -l < "$WORK/expose-dnx.ran" | tr -d ' ')"
@@ -43,6 +48,29 @@ check "a test job runs expose-dnx.sh" 0 1 -- test Web.Tests
 check "an unknown job fails without running expose-dnx.sh" 2 0 -- deploy
 EXPOSE_DNX_STATUS=1 check "the build job fails when expose-dnx.sh fails" 1 1 -- build
 EXPOSE_DNX_STATUS=1 check "a test job fails when expose-dnx.sh fails" 1 1 -- test Web.Tests
+
+# check_workshop <description> <expected exit> <expected Workshop test runs> -- <prepare.sh arguments...>
+check_workshop() {
+  local description="$1" want_status="$2" want_runs="$3" status runs
+  shift 4
+  rm -f "$WORK/dotnet.ran"
+  (cd "$WORK" && env -i PATH="$WORK/bin:/usr/bin:/bin" DOTNET_STATUS="${DOTNET_STATUS:-0}" \
+    /bin/bash "$WORK/ci/prepare.sh" "$@") >/dev/null 2>&1
+  status=$?
+  runs=0
+  [[ -f "$WORK/dotnet.ran" ]] && runs="$(grep -c 'Workshop.Tests.Unit' "$WORK/dotnet.ran")"
+  if [[ $status -eq $want_status && "$runs" == "$want_runs" ]]; then
+    PASSED=$((PASSED + 1))
+    echo "ok   - $description"
+  else
+    FAILED=$((FAILED + 1))
+    echo "FAIL - $description: exit $status (want $want_status), Workshop tests ran $runs time(s) (want $want_runs)"
+  fi
+}
+
+check_workshop "the build job runs the Workshop's tests" 0 1 -- build
+check_workshop "a test job doesn't run the Workshop's tests" 0 0 -- test Web.Tests
+DOTNET_STATUS=1 check_workshop "the build job fails when the Workshop's tests fail" 1 1 -- build
 
 echo
 echo "$PASSED passed, $FAILED failed"

@@ -21,9 +21,11 @@ dotnet run factory/bin/gate.cs -- --baseline            # on a clean main: recor
 dotnet run factory/bin/dashboard.cs -- --serve --open  # the board of jobs on http://127.0.0.1:5090/
 ```
 
-- Start `/workshop run` with `GATE_SKIP_REVIEW=1` in the environment. `gate.cs` pushes through the pre-push hook, whose
-  `scripts/gate.sh` would otherwise ask for a `/pre-push-review` record; the Workshop's own reviewers review each job.
+- `gate.cs` pushes a job's branch past the pre-push hook (`gate.pushWithoutHook` in `factory/config.json`): the hook's
+  `scripts/gate.sh` asks for a `/pre-push-review` record, and the job's own reviewers and approver stand in for it. The
+  Gate has run `factory/checks.sh` by then, and CI runs everything again. A person's push still goes through the hook.
 - A person changes the protected paths (`protectedPaths` in `factory/config.json`) by hand: file that work as its own
   issue labelled `manual-run`, without `workshop`.
-- Never label an issue both `workshop` and `Sandcastle` (or `Sandcastle:local`): each would build it.
+- Never label an issue both `workshop` and `Sandcastle` (or `Sandcastle:local`): each would build it. `job.cs next`
+  skips a queued issue labelled `Sandcastle` or `needs-triage` (`labels.exclusive` in `factory/config.json`).
 - Docker must be running: `Web.Integration.Tests` start MongoDB in a container.

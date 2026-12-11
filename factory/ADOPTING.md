@@ -77,7 +77,8 @@ reads four things from it:
 3. It writes the merged line coverage to `<dir>/TestResults/coverage/Cobertura.xml` (ReportGenerator's `Cobertura`
    report type). The Gate fails a changed `src/` file under 80% and a run that writes no report.
 4. Optionally, `<dir>/TestResults/summary.md`, which the Gate copies to `gate.md`. `summary.cs` writes one from
-   `steps.tsv` and the `.trx` reports; see how this repository's `checks.sh` calls it from its `EXIT` trap.
+   `steps.tsv` and the `.trx` reports; Auth0-Management's `checks.sh` calls it from its `EXIT` trap. Articles' doesn't
+   yet, so its jobs get no `gate.md`.
 
 A target with a gate script of its own can keep it: make `checks.sh` set up `--in` and coverage, then call it.
 
@@ -105,7 +106,20 @@ the UX reviewer have nothing to run. Until the target has one, keep them out of 
    check on the pull request's head has passed, but without protection nothing stops a person's push.
 3. **Squash merging** allowed, since `job.cs merge` squash-merges.
 4. **The pre-push hook**: `git config core.hooksPath .github/hooks`. `gate.cs` pushes through it, so the hook must
-   pass a branch the Gate has just passed.
+   pass a branch the Gate has just passed. When it can't, because it asks for something a job doesn't have, set
+   `gate.pushWithoutHook` in `factory/config.json` (below), and make sure `checks.sh` runs the hook's lints.
+
+### The Gate's settings
+
+`gate` in `factory/config.json` is optional; without it the Gate holds added C# and Razor lines to 120 columns and
+pushes through the hook.
+
+- `maxLineWidth`: the widest an added `.cs` or `.razor` line may be, a tab counting as 2. `0` turns the rule off, for a
+  repository that states no limit.
+- `pushWithoutHook`: `gate.cs --push` runs `git push --no-verify`. Use it only when `checks.sh` covers what the hook
+  checks, and CI runs it all again.
+
+`labels.exclusive` lists labels that keep a queued issue from starting, such as another agent's queue or a triage label.
 
 ## 5. Check the port
 
@@ -124,12 +138,15 @@ What Articles has in place of each part, as found on 2026-12-11:
 | Part | Articles | What the port needs |
 | --- | --- | --- |
 | Layout | `src/`, `tests/`, Microsoft.Testing.Platform, .NET 11 SDK | Nothing: the Gate's folders and test count fit. |
-| Checks | `scripts/gate.sh`: lints, the local-review check, build, and each test project `discover_tests.py` finds | A `factory/checks.sh` that takes `--in` and `--merge`, calls `gate.sh`, and writes `TestResults/coverage/Cobertura.xml`, which `gate.sh` doesn't. |
-| The pre-push hook | Runs `gate.sh`, which refuses a push whose diff has no passing `/pre-push-review` record | `gate.cs`'s push goes through it, and no such record exists for a job. Sandcastle's sandboxes set `GATE_SKIP_REVIEW=1` because their reviewer stands in; the Workshop's reviewers do the same, so start `/workshop run` from a shell with `GATE_SKIP_REVIEW=1` set. |
-| Other agents | Sandcastle (`.sandcastle/`) builds the issues labelled `Sandcastle` (or `Sandcastle:local`) on its own | Give an issue to one of them, never both: never label an issue both `workshop` and `Sandcastle`. |
+| Checks | `scripts/gate.sh`: lints, the local-review check, build, and each test project `discover_tests.py` finds | Its own `factory/checks.sh`: `--in` and `--merge`, the Markdown and YAML lints, the build, each test project `discover_tests.py` lists (failing when it lists none), the Workshop's tests and `TestResults/coverage/Cobertura.xml`. It doesn't call `gate.sh`, whose review check a job can't pass. |
+| The pre-push hook | Runs `gate.sh`, which refuses a push whose diff has no passing `/pre-push-review` record, and strips `GATE_SKIP_REVIEW` first | `gate.pushWithoutHook`: `gate.cs` pushes with `--no-verify`, as the job's own reviewers stand in for the record. Every `git` the hook would run reaches the branch through CI. |
+| Auto-merge | `pr-automerge.yml` merges an open, non-draft, same-repo pull request unless it's labelled `sandcastle:needs-human` | Step 7.3 leaves an escalated job's pull request a draft; only `job.cs merge` marks it ready. If auto-merge wins the race, `job.cs sync` ends the job. |
+| Workshop's own CI | `ci.yml` builds the solution only | `.github/ci/prepare.sh` (CI's build job) and `.github/ci/gate-checks.sh` (the local gate) run `factory/tests` when `factory/` changes, and Dependabot has a `/factory` entry. |
+| Other agents | Sandcastle (`.sandcastle/`) builds the issues labelled `Sandcastle` (or `Sandcastle:local`) on its own | `labels.exclusive`: `job.cs next` skips an issue labelled `Sandcastle` or `needs-triage`. |
 | Labels | Its own triage labels (`needs-triage`, `ready-for-agent`, ...), none of the Workshop's | Create the five in step 4. |
-| Branch protection | None on `main` | Turn it on (step 4). |
-| Releases | The CI Baseline's Release workflow, whose blog pull request is titled `docs: Add release blog for PR #<n> [skip-release]` | Keep step 7.4.4. When one run releases several pull requests, the title reads `blogs for PR #a, #b` and step 7.4.4's search misses it; check the release workflow's run by hand when its wait times out. |
-| Security | Auth0 sign-in, an Admin who may Archive any Article, Authors who manage their own | Rewrite the security reviewer's checklist around Authors and Admins, and set `humanPaths` to `src/Web/Security/**` and `src/Web/Auth0StartupExtensions.cs`. |
+| Branch protection | A ruleset on `main`: pull requests only, up to date, the required checks green, squash only | Nothing more. |
+| Line length | No stated limit; 71 `src/` lines are over 120 columns | `gate.maxLineWidth: 0`. |
+| Releases | The CI Baseline's Release workflow, whose blog pull request adds `docs/blogs/*-pr-<n>-*` | Step 7.4.4 waits for that file on `origin/main`, which finds it even when one blog post covers several pull requests. |
+| Security | Auth0 sign-in, an Admin who may Archive any Article, Authors who manage their own | The security reviewer's checklist is about Authors and Admins, and `humanPaths` holds the sign-in code, `Program.cs`, `ArticleAuthorizationService` and `CONTEXT.md`. |
 | UI | Blazor pages in `src/Web/Components/`, no preview host | Turn the browser reviews off (step 3). |
 | Glossary and rules | `CONTEXT.md` and `AGENTS.md`; coding rules under `.github/instructions/` | The agents read `CLAUDE.md`, `CONTEXT.md` and `.claude/rules/`. Add a `CLAUDE.md` that points at `AGENTS.md` and the instructions. |

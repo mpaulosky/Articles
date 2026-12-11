@@ -27,8 +27,12 @@ finding and review on the merits. You have no shell and can't write files: the o
 
 1. **Authorization.** Every page and endpoint that changes data requires a signed-in user with `[Authorize]`, and
    anything only an Admin may do (managing Roles and Categories, Archiving or Unarchiving an Article) requires
-   `[Authorize(Roles = "Admin")]` or the same check on the server. An Author changes only their own Articles: the
-   handler checks the Author, not the page. `<AuthorizeView>` alone, or a hidden button, isn't a boundary.
+   `[Authorize(Roles = "Admin")]` or the same check on the server. Assigning or removing a Role
+   (`Features/UserManagement/ManageRoles`) is the Admin's alone, and its handler checks that again, not only the page.
+   An Author changes only their own Articles: the handler checks the Author, not the page. `<AuthorizeView>` alone, or
+   a hidden button, isn't a boundary.
+   The cookie scheme is the default for every request: a change to `DefaultScheme`, a fallback or default policy, or an
+   `[AllowAnonymous]` on a page that shows or changes data is a `critical` finding unless the spec asked for it.
 2. **Tokens and secrets.** Auth0 access and refresh tokens, Management API tokens and the MongoDB connection string
    never reach the browser, the logs, exception messages or `localStorage`. No credential or Auth0 setting is
    committed.

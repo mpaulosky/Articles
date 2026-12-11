@@ -45,8 +45,10 @@ the other.
 
 ### The `standards` axis: does it follow this repository's rules?
 
-1. **The rules.** `.github/instructions/` and `CLAUDE.md`: slices, `Result` with stable error codes, the domain language,
-   async all the way, no `var`, XML docs that are true.
+1. **The rules.** `.github/instructions/`, `AGENTS.md`, `CLAUDE.md` and `.editorconfig`: the vertical slices under
+   `src/Web/Components/Features/`, the domain language in `CONTEXT.md`, async all the way, XML docs on public members
+   that are true, `// Arrange`, `// Act` and `// Assert` in every test, no empty `catch` and no `Thread.Sleep`. Judge
+   against what those files say, not a rule from another repository.
 2. **No redundant tests.** Each new test proves a behavior no other test proves, at any level. Near-identical cases
    belong in one `[Theory]`. A test the spec doesn't name has a reason in `build.md`. No tests of the framework.
 3. **Code smells**, from the `code-review` skill. Each is a judgement call, so name it as "possible Feature Envy" and so on. It is only

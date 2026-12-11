@@ -5,26 +5,41 @@
 		"queue": "workshop",
 		"inProgress": "workshop:in-progress",
 		"needsInfo": "workshop:needs-info",
-		"needsHuman": "workshop:needs-human"
+		"needsHuman": "workshop:needs-human",
+		"exclusive": ["Sandcastle", "needs-triage"]
 	},
 	"protectedPaths": [
 		"factory/**",
 		".claude/**",
 		".github/**",
 		".sandcastle/**",
+		".copilot/**",
 		"scripts/**",
+		"AGENTS.md",
+		"CLAUDE.md",
 		"global.json",
-		".editorconfig",
-		"Directory.Build.props",
-		"Directory.Packages.props",
-		"nuget.config"
+		"nuget.config",
+		"Articles.slnx",
+		"GitVersion.yml",
+		"codecov.yml",
+		"package.json",
+		"**/pnpm-*.yaml",
+		".markdownlint-cli2.jsonc",
+		".yamllint.yml",
+		"**/.editorconfig",
+		"**/*.globalconfig",
+		"**/Directory.*.props",
+		"**/Directory.*.targets"
 	],
 	"humanPaths": [
+		"CONTEXT.md",
+		"src/Web/Program.cs",
 		"src/Web/Security/**",
 		"src/Web/Auth0StartupExtensions.cs",
 		"src/Web/Services/Auth0AuthenticationStateProvider.cs",
 		"src/Web/Services/AuthenticationServiceExtensions.cs",
-		"src/Web/Components/Features/UserManagement/Auth0/**"
+		"src/Web/Components/Features/UserManagement/Auth0/**",
+		"src/Web/Components/Features/Articles/Authorization/**"
 	],
 	"routing": {
 		"code": {
@@ -42,6 +57,10 @@
 				{ "kind": "refactor", "risk": "low", "model": "sonnet" }
 			]
 		}
+	},
+	"gate": {
+		"maxLineWidth": 0,
+		"pushWithoutHook": true
 	},
 	"browser": {
 		"portBase": 5100,

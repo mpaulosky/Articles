@@ -37,6 +37,15 @@ else
   echo "No Sandcastle or root package changes to check."
 fi
 
+# The Workshop's own tests (factory/), which build apart from the solution. CI's Build Solution job runs the same
+# through .github/ci/prepare.sh.
+if changed factory; then
+  echo "Workshop tests"
+  dotnet test --project factory/tests/Workshop.Tests.Unit/Workshop.Tests.Unit.csproj
+else
+  echo "No Workshop changes to test."
+fi
+
 # expose-dnx.sh, which prepare.sh runs in CI so the AppHost's build finds the
 # Aspire CLI bundle: its tests and prepare.sh's, when any of them changed.
 if changed .github/ci/expose-dnx.sh .github/ci/prepare.sh .github/ci/tests/expose-dnx.test.sh .github/ci/tests/prepare.test.sh; then

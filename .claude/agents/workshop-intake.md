@@ -52,7 +52,7 @@ End with exactly one fenced `json` block and nothing after it:
   "reason": "One or two sentences on why.",
   "questions": [],
   "risk": "medium",
-  "surfaces": ["ui"],
+  "surfaces": ["security"],
   "kind": "feature",
   "scope": "What this job delivers, in a few sentences, narrowed if you rescoped it.",
   "followUps": []

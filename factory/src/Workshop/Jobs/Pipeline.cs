@@ -3,7 +3,7 @@
 // File Name :     Pipeline.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Auth0Management
+// Solution Name : Articles
 // Project Name :  Workshop
 // =============================================
 
@@ -181,8 +181,22 @@ public sealed class Pipeline(
 			return Fail<Job>(queued.ErrorCode, queued.Message);
 		}
 
+		HashSet<int> excluded = [];
+		foreach (string label in config.Labels.ExcludedLabels)
+		{
+			Outcome<IReadOnlyList<QueuedIssue>> labelled =
+				await issues.ListQueuedAsync(label, cancellationToken).ConfigureAwait(false);
+			if (labelled.Value is not IReadOnlyList<QueuedIssue> withLabel)
+			{
+				return Fail<Job>(labelled.ErrorCode, labelled.Message);
+			}
+
+			excluded.UnionWith(withLabel.Select(issue => issue.Number));
+		}
+
 		Dictionary<int, Job> started = jobs.ToDictionary(job => job.Issue);
-		List<QueuedIssue> unstarted = [.. queue.Where(issue => !started.ContainsKey(issue.Number))];
+		List<QueuedIssue> unstarted =
+			[.. queue.Where(issue => !started.ContainsKey(issue.Number) && !excluded.Contains(issue.Number))];
 		if (unstarted.FirstOrDefault(issue => !issue.IsBlocked) is not QueuedIssue oldest)
 		{
 			return Outcome<Job>.Fail("Queue.Empty", EmptyQueueMessage(queue, started, unstarted.Count));
