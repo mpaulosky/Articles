@@ -2,8 +2,8 @@
 # Tests that .github/ci/prepare.sh runs expose-dnx.sh in both of its CI jobs, so every job that builds the AppHost can
 # set up the Aspire CLI bundle, and fails the job when expose-dnx.sh fails. Each case runs a copy of prepare.sh beside a
 # stub expose-dnx.sh, which exits with EXPOSE_DNX_STATUS (0 by default), with stub corepack and pnpm, and a stub dotnet
-# that records each run and exits with DOTNET_STATUS (0 by default). The copy has no git history, so it always counts as
-# changing factory/.
+# that records each run and exits with DOTNET_STATUS (0 by default). The copy has no git history at first, so it counts
+# as changing factory/; the last cases give it a history whose origin/main is its first commit.
 # Usage: .github/ci/tests/prepare.test.sh
 set -uo pipefail
 
@@ -71,6 +71,20 @@ check_workshop() {
 check_workshop "the build job runs the Workshop's tests" 0 1 -- build
 check_workshop "a test job doesn't run the Workshop's tests" 0 0 -- test Web.Tests
 DOTNET_STATUS=1 check_workshop "the build job fails when the Workshop's tests fail" 1 1 -- build
+
+git -C "$WORK" init -q -b main
+git -C "$WORK" add -A
+git -C "$WORK" -c user.name=t -c user.email=t@example.com commit -qm base
+git -C "$WORK" update-ref refs/remotes/origin/main HEAD
+echo "# Readme" > "$WORK/README.md"
+git -C "$WORK" add -A
+git -C "$WORK" -c user.name=t -c user.email=t@example.com commit -qm docs
+check_workshop "the build job skips the Workshop's tests when factory/ didn't change" 0 0 -- build
+mkdir -p "$WORK/factory"
+echo "x" > "$WORK/factory/checks.sh"
+git -C "$WORK" add -A
+git -C "$WORK" -c user.name=t -c user.email=t@example.com commit -qm factory
+check_workshop "the build job runs the Workshop's tests when factory/ changed" 0 1 -- build
 
 echo
 echo "$PASSED passed, $FAILED failed"

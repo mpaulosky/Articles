@@ -276,11 +276,10 @@ public sealed class WorkshopConfigTests : IDisposable
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.Labels.ExcludedLabels.Should().BeEquivalentTo(["Sandcastle", "needs-triage"]);
+		outcome.Value!.Labels.ExcludedLabels.Should().BeEquivalentTo(["Sandcastle", "Sandcastle:local", "needs-triage"]);
 	}
 
-	// A pattern that matches no file protects nothing, which a typo or a moved folder would do silently. A pattern that
-	// starts with **/ guards files a job might add anywhere, so it needn't match one yet.
+	// A pattern that matches no file protects nothing, which a typo or a moved folder would do silently.
 	[Fact]
 	public void Load_TheRepositorysConfig_EveryProtectedAndHumanPathMatchesAFile()
 	{
@@ -297,10 +296,70 @@ public sealed class WorkshopConfigTests : IDisposable
 		WorkshopConfig config = WorkshopConfig.Load(Path.Combine(root, "factory", "config.json")).Value!;
 
 		// Assert
-		foreach (string pattern in config.ProtectedPaths.Concat(config.HumanPaths).Where(pattern => !pattern.StartsWith("**/", StringComparison.Ordinal)))
+		foreach (string pattern in config.ProtectedPaths.Concat(config.HumanPaths))
 		{
 			ProtectedPaths.Touched([pattern], files).Should().NotBeEmpty($"{pattern} should match a file");
 		}
+	}
+
+	// The build settings and package files a job could change to run its own code, wherever they sit.
+	[Theory]
+	[InlineData("Directory.Build.props")]
+	[InlineData("Directory.Packages.props")]
+	[InlineData(".editorconfig")]
+	[InlineData("package.json")]
+	[InlineData("pnpm-workspace.yaml")]
+	[InlineData("pnpm-lock.yaml")]
+	[InlineData("src/Web/package.json")]
+	[InlineData("src/Web/pnpm-lock.yaml")]
+	[InlineData("src/Web/.npmrc")]
+	[InlineData("src/Web/Directory.Build.props")]
+	public void Load_TheRepositorysConfig_ProtectsBuildAndPackageSettings(string path)
+	{
+		// Arrange
+		WorkshopConfig config =
+			WorkshopConfig.Load(Path.Combine(RepositoryRoot.Find(), "factory", "config.json")).Value!;
+
+		// Act
+		IReadOnlyList<string> touched = ProtectedPaths.Touched(config.ProtectedPaths, [path]);
+
+		// Assert
+		touched.Should().Equal(path);
+	}
+
+	[Theory]
+	[InlineData("\"\"")]
+	[InlineData("\" \"")]
+	[InlineData("null")]
+	public void Load_BlankExclusiveLabel_FailsWithConfigInvalid(string label)
+	{
+		// Arrange
+		string path = Write(ValidJson.Replace(
+			"\"needsHuman\": \"workshop:needs-human\" }",
+			$"\"needsHuman\": \"workshop:needs-human\", \"exclusive\": [\"Sandcastle\", {label}] }}",
+			StringComparison.Ordinal));
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.ErrorCode.Should().Be("Config.Invalid");
+		outcome.Message.Should().Contain("labels.exclusive");
+	}
+
+	// A repository that sets only one of the gate's settings keeps the other's default, not 0 or false.
+	[Fact]
+	public void Load_GateWithoutMaxLineWidth_KeepsTheDefaultWidth()
+	{
+		// Arrange
+		string path = Write(ValidJson.Replace(
+			"\"browser\":", "\"gate\": { \"pushWithoutHook\": true },\n\t\"browser\":", StringComparison.Ordinal));
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 120, PushWithoutHook: true));
 	}
 
 	private string Write(string json)
