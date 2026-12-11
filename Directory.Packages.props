@@ -10,45 +10,45 @@
   <ItemGroup>
     <!-- Aspire -->
     <PackageVersion Include="Aspire.Hosting" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.MongoDB" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.0" />
-    <PackageVersion Include="Aspire.MongoDB.Driver" Version="17.0.0" />
-    <PackageVersion Include="Aspire.StackExchange.Redis.DistributedCaching" Version="17.0.0" />
-    <PackageVersion Include="Aspire.StackExchange.Redis.OutputCaching" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.MongoDB" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
+    <PackageVersion Include="Aspire.MongoDB.Driver" Version="17.0.1" />
+    <PackageVersion Include="Aspire.StackExchange.Redis.DistributedCaching" Version="17.0.1" />
+    <PackageVersion Include="Aspire.StackExchange.Redis.OutputCaching" Version="17.0.1" />
     <PackageVersion Include="AspNetCore.HealthChecks.MongoDb" Version="9.0.0" />
     <PackageVersion Include="Blazored.LocalStorage" Version="4.5.0" />
     <PackageVersion Include="StackExchange.Redis" Version="2.13.17" />
     <!-- Authentication -->
     <PackageVersion Include="Auth0.AspNetCore.Authentication" Version="1.12.0" />
-    <PackageVersion Include="Auth0.ManagementApi" Version="10.6.0" />
+    <PackageVersion Include="Auth0.ManagementApi" Version="10.7.0" />
     <!-- Core Libraries -->
     <PackageVersion Include="Bogus" Version="35.6.5" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.26" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.75" />
     <PackageVersion Include="Mapster" Version="10.0.13" />
     <!-- 10.0.16 or later: it brings Microsoft.Extensions.Validation past GHSA-rqwp-67g9-2w53 (#391) -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.15" />
-    <PackageVersion Include="MongoDB.Bson" Version="3.14.0" />
-    <PackageVersion Include="MongoDB.Driver" Version="3.14.0" />
-    <PackageVersion Include="MongoDB.EntityFrameworkCore" Version="10.0.5" />
-    <PackageVersion Include="PSC.Blazor.Components.MarkdownEditor" Version="10.0.18" />
-    <PackageVersion Include="SkiaSharp" Version="4.156.1" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.156.1" />
+    <PackageVersion Include="MongoDB.Bson" Version="3.14.1" />
+    <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageVersion Include="MongoDB.EntityFrameworkCore" Version="10.0.6" />
+    <PackageVersion Include="PSC.Blazor.Components.MarkdownEditor" Version="10.0.21" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
     <PackageVersion Include="WaffleGenerator.Bogus" Version="4.3.1" />
-    <PackageVersion Include="Snappier" Version="1.3.1" />
+    <PackageVersion Include="Snappier" Version="1.3.3" />
     <!-- Microsoft Extensions -->
     <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.13" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.1" />
     <!-- OpenTelemetry -->
     <PackageVersion Include="OpenTelemetry" Version="1.20.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.20.0" />
@@ -75,23 +75,23 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.13" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.64.1" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
     <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.63.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="NSubstitute.Analyzers.CSharp" Version="1.0.17" />
     <PackageVersion Include="Testcontainers" Version="4.16.0" />
-    <PackageVersion Include="Testcontainers.MongoDb" Version="4.16.0" />
-    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
+    <PackageVersion Include="Testcontainers.MongoDb" Version="4.17.0" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
     <PackageVersion Include="Xunit.SkippableFact" Version="1.5.85" />
     <PackageVersion Include="Polly" Version="8.8.0" />
     <PackageVersion Include="Polly.Extensions.Http" Version="3.0.0" />
     <!-- Transitive override for a security advisory: Aspire brings in MessagePack 2.5.302 (GHSA-qhrr-8q5h-9q3h) -->
-    <PackageVersion Include="MessagePack" Version="3.1.12" />
+    <PackageVersion Include="MessagePack" Version="4.0.0" />
     <!-- Transitive override for a security advisory: Auth0.AspNetCore.Authentication's Microsoft.IdentityModel brings in
          Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg, #391). Web references it directly to lift it; drop both
          once Microsoft.IdentityModel resolves 10.0.3 or later. -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.0" />
   </ItemGroup>
 </Project>
