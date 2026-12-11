@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-11 | [fix(deps): Lift the two transitive packages NuGet's audit now fails](2026-12-11-pr-392-fix-deps-lift-the-two-transitive-packages-nuget-s-audit-now-fails.md) | release,automation |
 | 2026-11-29 | [build(deps): Upgrade Aspire to 17.0.0](2026-11-29-pr-384-build-deps-upgrade-aspire-to-17-0-0.md) | release,automation |
 | 2026-11-18 | [chore(sandcastle): Rename the sandbox gate to sandbox-gate.sh](2026-11-18-pr-376-chore-sandcastle-rename-the-sandbox-gate-to-sandbox-gate-sh.md) | release,automation |
 | 2026-11-01 | [chore(web): Replace SVG favicon with PNG](2026-11-01-pr-370-chore-web-replace-svg-favicon-with-png.md) | release,automation |
