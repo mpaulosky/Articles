@@ -1,8 +1,8 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     Extensions.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  ServiceDefaults
 // =============================================
@@ -101,8 +101,8 @@ public static class ServiceDefaultsExtensions
 		where TBuilder : IHostApplicationBuilder
 	{
 		var otlpEndpoint = builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]
-		                   ?? builder.Configuration["DOTNET_DASHBOARD_OTLP_ENDPOINT_URL"]
-		                   ?? builder.Configuration["ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL"];
+											 ?? builder.Configuration["DOTNET_DASHBOARD_OTLP_ENDPOINT_URL"]
+											 ?? builder.Configuration["ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL"];
 		var useOtlpExporter = !string.IsNullOrWhiteSpace(otlpEndpoint);
 
 		if (useOtlpExporter)

@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     TextEditorTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
+
 using Bunit;
 
 using FluentAssertions;

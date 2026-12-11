@@ -1,3 +1,14 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     NavMenuTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
+
+using System.Security.Claims;
+
 using Bunit;
 
 using FluentAssertions;
@@ -8,8 +19,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using NSubstitute;
-
-using System.Security.Claims;
 
 using Web.Components.Layout;
 
@@ -205,7 +214,8 @@ public sealed class NavMenuTests : BunitContext
 		var configuration = new ConfigurationBuilder()
 			.AddInMemoryCollection(new Dictionary<string, string?>
 			{
-				["Auth0:Domain"] = "test.auth0.com", ["Auth0:ClientId"] = "test-client-id"
+				["Auth0:Domain"] = "test.auth0.com",
+				["Auth0:ClientId"] = "test-client-id"
 			})
 			.Build();
 

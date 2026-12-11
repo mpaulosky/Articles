@@ -1,8 +1,8 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     ArticleListFilterTests.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web.Tests
 // =============================================
@@ -222,7 +222,9 @@ public class ArticleListFilterTests
 			Author: new AuthorDto(authorId, authorName),
 			Category: category ?? new CategoryDto
 			{
-				CategoryName = "Test Category", Slug = "test-category", Description = "Test description"
+				CategoryName = "Test Category",
+				Slug = "test-category",
+				Description = "Test description"
 			},
 			CreatedAt: DateTime.UtcNow,
 			UpdatedAt: DateTime.UtcNow,

@@ -1,11 +1,11 @@
-// =======================================================
-// Copyright (c) 2025. All rights reserved.
+// =============================================
+// Copyright (c) 2026. All rights reserved.
 // File Name :     Auth0AuthenticationStateProvider.cs
 // Company :       mpaulosky
-// Author :        Matthew Paulosky
-// Solution Name : ArticlesSite
+// Author :        mpaulosky
+// Solution Name : Articles
 // Project Name :  Web
-// =======================================================
+// =============================================
 
 using System.Security.Claims;
 

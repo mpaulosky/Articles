@@ -1,20 +1,23 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     Article.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
-// Project Name :  Domain
+// Project Name :  Web
 // =============================================
 
 using System.Diagnostics.CodeAnalysis;
+
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
-using static Domain.Helpers.DomainHelpers;
-using Web.Components.Features.AuthInfo.Entities;
+
 using Web.Components.Features.Articles.Models;
 using Web.Components.Features.Articles.Services;
+using Web.Components.Features.AuthInfo.Entities;
 using Web.Components.Features.Categories.Models;
+
+using static Domain.Helpers.DomainHelpers;
 
 namespace Web.Components.Features.Articles.Entities;
 

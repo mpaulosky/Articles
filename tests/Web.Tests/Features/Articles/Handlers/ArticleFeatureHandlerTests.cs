@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     ArticleFeatureHandlerTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.Tests
+// =============================================
+
 using Domain.Abstractions;
 
 using FluentAssertions;
@@ -9,8 +18,8 @@ using MongoDB.Bson;
 using Web.Components.Features.Articles.Commands;
 using Web.Components.Features.Articles.Handlers;
 using Web.Components.Features.Articles.Queries;
-using Web.Components.Features.Articles.Validators;
 using Web.Components.Features.Articles.Services;
+using Web.Components.Features.Articles.Validators;
 using Web.Components.Features.Categories.Models;
 using Web.Data;
 using Web.TestData;

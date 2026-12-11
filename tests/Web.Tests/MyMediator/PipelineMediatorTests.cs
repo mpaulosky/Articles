@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     PipelineMediatorTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.Tests
+// =============================================
+
 using FluentAssertions;
 
 using Microsoft.Extensions.DependencyInjection;

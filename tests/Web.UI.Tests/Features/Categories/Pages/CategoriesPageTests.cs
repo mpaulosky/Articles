@@ -1,10 +1,17 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     CategoriesPageTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
+
 using Bunit;
 
 using Domain.Abstractions;
 
 using FluentAssertions;
-
-using Web.MyMediator;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +23,7 @@ using Web.Components.Features.Categories.Commands;
 using Web.Components.Features.Categories.Models;
 using Web.Components.Features.Categories.Pages;
 using Web.Components.Features.Categories.Queries;
+using Web.MyMediator;
 
 namespace Web.UI.Tests.Features.Categories.Pages;
 

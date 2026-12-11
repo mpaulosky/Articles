@@ -1,11 +1,13 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     ArticleActionsCellTests.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web.UI.Tests
 // =============================================
+
+using System.Security.Claims;
 
 using Bunit;
 
@@ -14,8 +16,6 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Components;
 
 using MongoDB.Bson;
-
-using System.Security.Claims;
 
 using Web.Components.Features.Articles.Components;
 using Web.Components.Features.Articles.Models;
@@ -205,7 +205,9 @@ public class ArticleActionsCellTests : BunitContext
 			Author: new AuthorDto(authorId, "Test Author"),
 			Category: new CategoryDto
 			{
-				CategoryName = "Test Category", Slug = "test-category", Description = "Test description"
+				CategoryName = "Test Category",
+				Slug = "test-category",
+				Description = "Test description"
 			},
 			CreatedAt: DateTime.UtcNow,
 			UpdatedAt: DateTime.UtcNow,

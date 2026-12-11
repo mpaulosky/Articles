@@ -1,8 +1,8 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     ArticleBehaviorTests.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web.Tests
 // =============================================
@@ -253,7 +253,9 @@ public class ArticleBehaviorTests
 			new AuthorDto("author-1", "Ada", "ada@example.com"));
 		var firstCategory = new CategoryDto
 		{
-			Id = ObjectId.GenerateNewId(), CategoryName = "Technology", Slug = "technology"
+			Id = ObjectId.GenerateNewId(),
+			CategoryName = "Technology",
+			Slug = "technology"
 		};
 		var secondCategory = new CategoryDto { Id = ObjectId.GenerateNewId(), CategoryName = "Science", Slug = "science" };
 
@@ -368,7 +370,9 @@ public class ArticleBehaviorTests
 			new AuthorDto("author-1", "Ada", "ada@example.com"));
 		var firstCategory = new CategoryDto
 		{
-			Id = ObjectId.GenerateNewId(), CategoryName = "Technology", Slug = "technology"
+			Id = ObjectId.GenerateNewId(),
+			CategoryName = "Technology",
+			Slug = "technology"
 		};
 		var secondCategory = new CategoryDto { Id = ObjectId.GenerateNewId(), CategoryName = "Science", Slug = "science" };
 		article.AssignCategory(firstCategory);

@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     ArticleAuthorizationServiceTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.Tests
+// =============================================
+
 using System.Security.Claims;
 
 using FluentAssertions;

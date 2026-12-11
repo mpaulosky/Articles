@@ -1,11 +1,11 @@
-//=======================================================
-//Copyright (c) 2026. All rights reserved.
-//File Name :     UserManagementCacheService.cs
-//Company :       mpaulosky
-//Author :        Matthew Paulosky
-//Solution Name : MyBlog
-//Project Name :  Web
-//=======================================================
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     UserManagementCacheService.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web
+// =============================================
 
 using System.Text.Json;
 
@@ -35,7 +35,7 @@ internal sealed class UserManagementCacheService(
 	{
 		// L1 hit (synchronous — no heap allocation)
 		if (localCache.TryGetValue(UserManagementCacheKeys.AllUsers, out List<UserWithRolesDto>? cached) &&
-		    cached is not null)
+				cached is not null)
 			return cached;
 
 		// L2 hit

@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     MainLayoutThemeTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
+
 using System.Net;
 using System.Net.Http;
 using System.Security.Claims;
@@ -5,14 +14,14 @@ using System.Text;
 
 using Bunit;
 
-using Web.Services;
-
 using FluentAssertions;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+
+using Web.Services;
 
 namespace Web.UI.Tests.Layout;
 
@@ -67,7 +76,9 @@ public class MainLayoutThemeTests : BunitContext
 		Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
 			.AddInMemoryCollection(new Dictionary<string, string?>
 			{
-				["Auth0:Domain"] = "", ["Auth0:ClientId"] = "", ["Auth0:ClientSecret"] = ""
+				["Auth0:Domain"] = "",
+				["Auth0:ClientId"] = "",
+				["Auth0:ClientSecret"] = ""
 			})
 			.Build());
 	}
@@ -256,7 +267,7 @@ public class MainLayoutThemeTests : BunitContext
 			}
 
 			if (request.RequestUri?.AbsoluteUri.Contains("/repos/mpaulosky/Articles", StringComparison.OrdinalIgnoreCase) ==
-			    true)
+					true)
 			{
 				return new HttpResponseMessage(HttpStatusCode.OK)
 				{

@@ -1,23 +1,31 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     ArticleViewPageTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
+
+using System.Security.Claims;
+
 using Bunit;
 
 using Domain.Abstractions;
 
 using FluentAssertions;
 
-using Web.MyMediator;
-
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
 using NSubstitute;
-
-using System.Security.Claims;
 
 using Web.Components.Features.Articles.Models;
 using Web.Components.Features.Articles.Pages;
 using Web.Components.Features.Articles.Queries;
 using Web.Components.Features.AuthInfo.Entities;
 using Web.Components.Features.Categories.Models;
+using Web.MyMediator;
 
 namespace Web.UI.Tests.Features.Articles.Pages;
 
@@ -242,7 +250,9 @@ public class ArticleViewPageTests : BunitContext
 			Author: new AuthorDto(authorId, "Test Author"),
 			Category: new CategoryDto
 			{
-				CategoryName = "Test Category", Slug = "test-category", Description = "Test description"
+				CategoryName = "Test Category",
+				Slug = "test-category",
+				Description = "Test description"
 			},
 			CreatedAt: DateTime.UtcNow,
 			UpdatedAt: DateTime.UtcNow,

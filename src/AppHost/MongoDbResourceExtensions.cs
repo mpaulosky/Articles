@@ -1,8 +1,8 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     MongoDbResourceExtensions.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  AppHost
 // =============================================
@@ -567,7 +567,9 @@ internal static partial class MongoDbResourceExtensions
 							$"{userCollections.Count} collection(s) found in '{DatabaseName}'",
 							new CommandResultData
 							{
-								Value = markdownTable, Format = CommandResultFormat.Markdown, DisplayImmediately = true
+								Value = markdownTable,
+								Format = CommandResultFormat.Markdown,
+								DisplayImmediately = true
 							});
 					}
 					finally

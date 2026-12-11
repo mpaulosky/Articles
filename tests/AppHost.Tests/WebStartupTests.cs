@@ -1,8 +1,8 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     WebStartupTests.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  AppHost.Tests
 // =============================================
@@ -23,7 +23,8 @@ public class WebStartupTests
 
 		var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 		{
-			EnvironmentName = Environments.Development, ApplicationName = "Web"
+			EnvironmentName = Environments.Development,
+			ApplicationName = "Web"
 		});
 		builder.Configuration.Sources.Clear();
 		builder.Configuration.AddConfiguration(configuration);
@@ -58,7 +59,8 @@ public class WebStartupTests
 
 		var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 		{
-			EnvironmentName = Environments.Development, ApplicationName = "Web"
+			EnvironmentName = Environments.Development,
+			ApplicationName = "Web"
 		});
 		builder.Configuration.Sources.Clear();
 		builder.Configuration.AddConfiguration(configuration);
@@ -91,7 +93,8 @@ public class WebStartupTests
 		// Arrange
 		var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 		{
-			EnvironmentName = Environments.Development, ApplicationName = "Web"
+			EnvironmentName = Environments.Development,
+			ApplicationName = "Web"
 		});
 
 		// Act

@@ -1,13 +1,14 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     ArticleImage.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web
 // =============================================
 
 using System.Diagnostics.CodeAnalysis;
+
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
