@@ -438,3 +438,8 @@ docs/coverage/
 # Personal screenshots and JetBrains Junie agent files
 .images/
 .junie/
+
+# The Workshop: its jobs, worktrees and test results
+/factory/jobs/
+/.worktrees/
+/TestResults/

@@ -1,0 +1,77 @@
+# The Workshop's scripts
+
+- `job.cs queue`, `next`, `merge`, `sync` and the moves that change an issue's label (to or from NeedsInfo and Escalated,
+  and to Rejected or Merged) call GitHub through `gh api`, which
+  fills `{owner}/{repo}` from the repository it runs in. `clean.cs` asks for a branch's pull requests through
+  `IPullRequests` too, and both `gh` adapters turn a failed call into `GitHub.Failed` or `GitHub.BadResponse` through
+  `GhCalls`. Tests substitute `ICommandRunner`, `IIssueTracker` or `IPullRequests`; none calls gh.
+- `Pipeline` (`factory/src/Workshop/Jobs/`) makes every decision behind `job.cs` (start, move, queue, next, merge,
+  sync) and answers with an `Outcome` and its stable code; `JobCli` only parses the arguments and prints. Test the rules
+  through `Pipeline`, and only parsing and output through `JobCli`.
+- `job.cs merge <issue>` merges only an approved job's one open PR (branch `feature/<issue>-*` or `fix/<issue>-*`), only
+  once the pull request shows its branch's head and every check run on it finished green, marks a draft ready first,
+  and squash-merges pinned to that head.
+- `job.cs sync` ends a job whose pull request was merged without `job.cs merge`: a pull request into `main` on the
+  job's branch, merged after the job started, with none still open on it. It's the only way to `Merged` besides `merge`
+  and the move from `Approve`: a pull request closed without merging doesn't count.
+- `gate.cs` runs the main checkout's `checks.sh --in .worktrees/<issue>`, so a job can't weaken its own checks, and
+  writes `gate.json` and `gate.log` to `factory/jobs/<issue>/`, with `gate.md`, a copy of the run's
+  `TestResults/summary.md`, whenever the checks wrote one. It deletes an earlier `gate.json` and `gate.md` first. Only `job.cs` moves a job. It also fails a branch whose
+  first `src/` change comes before a `tests/` commit, that leaves a changed `src/` file under 80% line coverage, or that
+  runs fewer tests than `main` did where the branch starts (`factory/jobs/main-tests.json`, from `gate.cs --baseline`).
+  It fails a committed `*.received.*` snapshot, and a changed `*.verified.*` baseline unless intake flagged `ui`.
+  It fails a `.cs` or `.razor` line the branch adds that's over 120 columns, a tab counting as 2, with `Gate.LongLine`
+  naming each file, line and width; lines already on `main` don't count.
+  It lists the changed files that match `humanPaths` in `factory/config.json` as `humanPaths` in `gate.json`, without
+  failing; `/workshop` then escalates the job at Approve instead of spawning the approver.
+  It reads the job's `kind` from `intake.json`: refactor and test-fix jobs skip test-first, a refactor may not touch
+  `tests/` and a test-fix may not touch `src/`. With no `intake.json` the kind is unknown; one that isn't JSON is refused
+  with `JobFile.Unreadable`.
+- `Gate` (`factory/src/Workshop/Gates/`) makes every decision behind `gate.cs`: it reads the intake and the baseline,
+  judges the commits, writes the report through `JobFolder` and pushes only after a pass, answering with an `Outcome`
+  and its stable code. `GateCli` only parses the arguments and prints. Test the rules through `Gate`, and only parsing
+  and output through `GateCli`.
+- `JobFolders` (`factory/src/Workshop/Jobs/`) owns every path and file of a job: `factory/jobs/<issue>/`, `.worktrees/<issue>`
+  and each JSON file the scripts read back, which comes back as `JobFile.Missing` or `JobFile.Unreadable` naming it,
+  shoot's `shots/` and `shots.json` included. No script builds a job's path itself.
+- `job.cs move <issue> build` from a later Round moves the ending Round's `review-*.json` and `approval.json` into
+  `factory/jobs/<issue>/rounds/<round>/` (`JobFolder.ArchiveRound`), replacing earlier copies. The approver, the
+  dashboard and `ReadReviews` see only the current Round; the earlier ones are kept for the record.
+- `gate.cs` and `shoot.cs` read a job's branch once, through `IBranchChanges` (`GitBranchChanges`,
+  `factory/src/Workshop/Gates/`): its head, where it leaves `origin/main`, whether the worktree is clean, the changed
+  files, each commit's files, oldest first, and the lines it adds to C# and Razor files (`git diff -U0`). The Gate's
+  rules and shoot take that record, so their tests hand one in; only `GitBranchChangesTests` fakes git's commands.
+- The scripts in `factory/bin/` are C# file-based apps, which turn reflection-based JSON off: list every type the
+  Workshop serializes in `factory/src/Workshop/WorkshopJson.cs`. `factory/` never references `src/`.
+- `shoot.cs` runs the job's preview host (`preview/UI.Preview`) on its UI port (`browser` in `factory/config.json`: each
+  job gets `portBase + portStride * issue`, plus 0 for the builder, 1 for UX and 2 for UI) and shoots each changed page,
+  each page that uses a changed component, and the pages of a feature whose other files changed (the home page when none
+  does), in Light and Dark and each configured Palette to `factory/jobs/<issue>/shots/`. For the Users page it also clicks
+  through to the failed-change and reload-failure alerts and shoots each wide and narrow. Playwright installs its own
+  Chromium on first use; where it can't download one, set `WORKSHOP_CHROMIUM` to a Chromium on the machine. Playwright
+  for .NET needs reflection-based JSON, so `shoot.cs` turns it back on; the Workshop library stays source-generated.
+- `cost.cs` prices the transcripts of the agent runs `/workshop` named `#<issue> <role>`, found under Claude Code's
+  `projects/<repo path with every non-alphanumeric as ->/*/subagents/` (in `CLAUDE_CONFIG_DIR`, or `~/.claude`), with
+  `prices` in `factory/config.json`. A model with no price counts as $0 and is listed as `UNPRICED`; add it there.
+  `cost.cs --run <session id>` prices a session's own transcript (`projects/<repo>/<session>.jsonl`), the orchestrator
+  of a `/workshop run`, and only prints it: it never reads the session's `subagents/` and leaves out any reply marked
+  `isSidechain`, so no agent run is counted twice.
+- `retro.cs [--since <issue> | --since <yyyy-mm-dd>]` counts what happened to the jobs (every one, or those from an
+  issue on, or started on a day or later) from their folders and prints Markdown for `/workshop retro`: how they ended,
+  Rounds and send-backs, escalations, cost by role and Kind, every Round's findings (`JobFolder.ReadAnswers` reads
+  `rounds/` too) and follow-ups. It only reads; an answer it can't read is listed under "Not counted".
+- `summary.cs <results folder>` writes `summary.md` there from `checks.sh`'s `steps.tsv` (outcome, milliseconds and
+  name per step), the test projects' `*.trx` reports and `coverage/SummaryGithub.md`. It lists at most 30 failed tests,
+  with 5 stack-trace lines each. `checks.sh` runs its own copy from its `EXIT` trap, also under `--in`, and only warns
+  if it fails.
+- `dashboard.cs` writes `factory/jobs/dashboard.html` from every job's folder. It's one page with no scripts (a card opens its panel
+  through `#job-<issue>`). `dashboard.cs -- --serve [port]` serves it on `http://127.0.0.1:5090/`, read afresh on each
+  request and reloading every 5 seconds; `--open` also opens it in the default browser, and `/workshop run` starts it
+  that way. With `--open`, a port another dashboard already serves isn't an error, and its page is opened only if no tab
+  has loaded it in the last 90 seconds. Run `cost.cs` first for a job's cost to show. `DashboardJobs` reads what the board
+  shows through `JobFolder`, and `DashboardTabs` holds the 90-second rule on a `TimeProvider`, so only `DashboardCli`'s
+  tests need a port.
+- `route.cs <issue>` reads intake's `kind`, `risk` and `surfaces` and writes `route.json`: the spec-writer's model
+  (`specWriter`, from `routing.spec` in `factory/config.json`, the first override matching the kind and risk or else the
+  default) and the reviewers with theirs. `Router` makes both choices; `RouteCli` refuses an intake without all three
+  with `Route.BadIntake`.

@@ -1,0 +1,79 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     RouterTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Auth0Management
+// Project Name :  Workshop.Tests.Unit
+// =============================================
+
+using Workshop.Config;
+using Workshop.Jobs;
+using Workshop.Routing;
+
+namespace Workshop.Tests.Unit.Routing;
+
+public sealed class RouterTests
+{
+	private static readonly ReviewRouting Routing =
+		new(
+			new CodeReviewModels("haiku", "sonnet", "opus"),
+			"fable",
+			"sonnet",
+			"haiku",
+			new SpecRouting(
+				"opus",
+				[new SpecOverride("test-fix", "low", "sonnet"), new SpecOverride("refactor", "low", "haiku")]));
+
+	[Theory]
+	[InlineData(Risk.Low, "haiku")]
+	[InlineData(Risk.Medium, "sonnet")]
+	[InlineData(Risk.High, "opus")]
+	public void Assign_NoSurfaces_RoutesOnlyCodeReviewByRisk(Risk risk, string model)
+	{
+		// Arrange
+		Triage triage = new(JobKind.Feature, risk, []);
+
+		// Act
+		IReadOnlyList<ReviewerAssignment> reviewers = Router.Assign(triage, Routing);
+
+		// Assert
+		reviewers.Should().Equal(new ReviewerAssignment(Reviewer.Code, model));
+	}
+
+	[Fact]
+	public void Assign_EverySurface_AddsSecurityUxAndUiInThatOrder()
+	{
+		// Arrange
+		Triage triage = new(JobKind.Feature, Risk.Low, [Surface.Ui, Surface.Security, Surface.Ui]);
+
+		// Act
+		IReadOnlyList<ReviewerAssignment> reviewers = Router.Assign(triage, Routing);
+
+		// Assert
+		reviewers.Should().Equal(
+			new ReviewerAssignment(Reviewer.Code, "haiku"),
+			new ReviewerAssignment(Reviewer.Security, "fable"),
+			new ReviewerAssignment(Reviewer.Ux, "sonnet"),
+			new ReviewerAssignment(Reviewer.Ui, "haiku"));
+	}
+
+	[Theory]
+	[InlineData(JobKind.TestFix, Risk.Low, "sonnet")]
+	[InlineData(JobKind.Refactor, Risk.Low, "haiku")]
+	[InlineData(JobKind.TestFix, Risk.Medium, "opus")]
+	[InlineData(JobKind.Refactor, Risk.High, "opus")]
+	[InlineData(JobKind.Feature, Risk.Low, "opus")]
+	[InlineData(JobKind.Fix, Risk.Low, "opus")]
+	public void SpecWriter_KindAndRisk_TakesTheMatchingOverrideOrTheDefault(JobKind kind, Risk risk, string model)
+	{
+		// Arrange
+		Triage triage = new(kind, risk, []);
+
+		// Act
+		string specWriter = Router.SpecWriter(triage, Routing);
+
+		// Assert
+		specWriter.Should().Be(model);
+	}
+}
