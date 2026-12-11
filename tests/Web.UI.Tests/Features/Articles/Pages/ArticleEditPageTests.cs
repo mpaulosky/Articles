@@ -1,29 +1,37 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     ArticleEditPageTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
+
+using System.Security.Claims;
+
 using Bunit;
 
 using Domain.Abstractions;
 
 using FluentAssertions;
 
-using MongoDB.Bson;
-
-using Web.MyMediator;
-
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
+using MongoDB.Bson;
+
 using NSubstitute;
 
-using System.Security.Claims;
-
 using Web.Components.Features.Articles.Commands;
+using Web.Components.Features.Articles.Components;
 using Web.Components.Features.Articles.Models;
 using Web.Components.Features.Articles.Pages;
 using Web.Components.Features.Articles.Queries;
-using Web.Components.Features.AuthInfo.Entities;
-using Web.Components.Features.Articles.Components;
 using Web.Components.Features.Articles.Services;
+using Web.Components.Features.AuthInfo.Entities;
 using Web.Components.Features.Categories.Models;
 using Web.Components.Features.Categories.Queries;
+using Web.MyMediator;
 
 namespace Web.UI.Tests.Features.Articles.Pages;
 
@@ -41,7 +49,9 @@ public class ArticleEditPageTests : BunitContext
 		_authStateProvider = Substitute.For<AuthenticationStateProvider>();
 		_category = new CategoryDto
 		{
-			Id = ObjectId.GenerateNewId(), CategoryName = "Test Category", Slug = "test-category",
+			Id = ObjectId.GenerateNewId(),
+			CategoryName = "Test Category",
+			Slug = "test-category",
 			Description = "Test description"
 		};
 

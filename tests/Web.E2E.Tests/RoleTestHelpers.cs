@@ -1,8 +1,8 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     RoleTestHelpers.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web.E2E.Tests
 // =============================================

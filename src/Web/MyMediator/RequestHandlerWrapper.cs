@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     RequestHandlerWrapper.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web
+// =============================================
+
 namespace Web.MyMediator;
 
 /// <summary>

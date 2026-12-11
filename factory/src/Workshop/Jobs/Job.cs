@@ -1,0 +1,102 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     Job.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Workshop
+// =============================================
+
+using System.Collections.Frozen;
+using System.Text.Json.Serialization;
+
+namespace Workshop.Jobs;
+
+/// <summary>
+///   The Workshop's work on one GitHub issue.
+/// </summary>
+/// <param name="Issue">The issue number, which is also the job's id.</param>
+/// <param name="Title">The issue's title.</param>
+/// <param name="Stage">Where the job is.</param>
+/// <param name="Round">The build round: 0 before the first build, then 1, 2 and so on.</param>
+/// <param name="History">Every move so far, oldest first.</param>
+public sealed record Job(int Issue, string Title, JobStage Stage, int Round, IReadOnlyList<JobEvent> History)
+{
+	private static readonly FrozenDictionary<JobStage, JobStage[]> s_legalMoves = new Dictionary<JobStage, JobStage[]>
+	{
+		[JobStage.Intake] = [JobStage.Spec, JobStage.NeedsInfo, JobStage.Rejected],
+		[JobStage.NeedsInfo] = [JobStage.Intake],
+		[JobStage.Spec] = [JobStage.Build, JobStage.Escalated],
+		[JobStage.Build] = [JobStage.Gate, JobStage.Escalated],
+		[JobStage.Gate] = [JobStage.Review, JobStage.Build, JobStage.Escalated],
+		[JobStage.Review] = [JobStage.Approve, JobStage.Build, JobStage.Escalated],
+		[JobStage.Approve] = [JobStage.Merged, JobStage.Escalated, JobStage.Build],
+		[JobStage.Escalated] = [JobStage.Build, JobStage.Approve],
+	}.ToFrozenDictionary();
+
+	/// <summary>
+	///   Gets a value indicating whether the job is active, counting against <c>concurrency</c>: everything but a job
+	///   waiting on its issue's author (which has no branch yet) or a finished one. An escalated job stays active, since
+	///   its branch is still open.
+	/// </summary>
+	[JsonIgnore]
+	public bool IsActive => Stage is not (JobStage.NeedsInfo or JobStage.Rejected or JobStage.Merged);
+
+	/// <summary>
+	///   Starts a job for an issue, at intake.
+	/// </summary>
+	/// <param name="issue">The issue number.</param>
+	/// <param name="title">The issue's title.</param>
+	/// <returns>The new job.</returns>
+	public static Job Start(int issue, string title)
+	{
+		return new Job(issue, title, JobStage.Intake, 0, []);
+	}
+
+	/// <summary>
+	///   Ends the job because its pull request is already merged, whatever stage it was at. Only <c>job.cs sync</c> calls
+	///   this, on GitHub's word; <see cref="MoveTo" /> still reaches <see cref="JobStage.Merged" /> only from
+	///   <see cref="JobStage.Approve" />.
+	/// </summary>
+	/// <param name="at">When the Workshop found out.</param>
+	/// <param name="note">Which pull request, for the history.</param>
+	/// <returns>The merged job.</returns>
+	public Job RecordMerge(DateTimeOffset at, string note)
+	{
+		return this with { Stage = JobStage.Merged, History = [.. History, new JobEvent(Stage, JobStage.Merged, at, note)] };
+	}
+
+	/// <summary>
+	///   Moves the job to <paramref name="to" /> when that's a legal move, starting a new build round on each move to
+	///   <see cref="JobStage.Build" />.
+	/// </summary>
+	/// <param name="to">The stage to move to.</param>
+	/// <param name="maxBuildRounds">The rounds a job gets before a person is asked.</param>
+	/// <param name="at">When the move happens.</param>
+	/// <param name="note">Why, for the history.</param>
+	/// <returns>The moved job, or <c>Job.IllegalMove</c> or <c>Job.RoundsExhausted</c>.</returns>
+	public Outcome<Job> MoveTo(JobStage to, int maxBuildRounds, DateTimeOffset at, string? note)
+	{
+		if (!s_legalMoves.TryGetValue(Stage, out JobStage[]? moves) || !moves.Contains(to))
+		{
+			return Outcome<Job>.Fail("Job.IllegalMove", $"Job {Issue} can't move from {Stage} to {to}.");
+		}
+
+		// A gate, reviewer or approver sending the job back is an automatic round, and those are capped; a person
+		// returning an escalated job to the builder (or the first build after the spec) isn't.
+		bool automaticReturn = to == JobStage.Build && Stage is JobStage.Gate or JobStage.Review or JobStage.Approve;
+		if (automaticReturn && Round >= maxBuildRounds)
+		{
+			return Outcome<Job>.Fail(
+				"Job.RoundsExhausted",
+				$"Job {Issue} has had its {maxBuildRounds} build rounds; escalate it to a person.");
+		}
+
+		return Outcome<Job>.Ok(this with
+		{
+			Stage = to,
+			Round = to == JobStage.Build ? Round + 1 : Round,
+			History = [.. History, new JobEvent(Stage, to, at, note)],
+		});
+	}
+}

@@ -1,8 +1,8 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     ArticlesMongoDbContextFactory.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web
 // =============================================
@@ -31,8 +31,8 @@ public sealed class ArticlesMongoDbContextFactory : IDbContextFactory<ArticlesMo
 	public ArticlesMongoDbContext CreateDbContext()
 	{
 		var connectionString = _configuration.GetConnectionString("articlesdb")
-		                       ?? _configuration["MONGODB_CONNECTION_STRING"]
-		                       ?? "mongodb://localhost:27017";
+													 ?? _configuration["MONGODB_CONNECTION_STRING"]
+													 ?? "mongodb://localhost:27017";
 		var databaseName = _configuration["MONGODB_DATABASE_NAME"] ?? "articlesdb";
 
 		var options = new DbContextOptionsBuilder<ArticlesMongoDbContext>()

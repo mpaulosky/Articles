@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     LocalAuthenticationStateProviders.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web
+// =============================================
+
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 

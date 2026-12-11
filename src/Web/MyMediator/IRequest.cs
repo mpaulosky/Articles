@@ -1,4 +1,13 @@
-﻿using System.Diagnostics.CodeAnalysis;
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     IRequest.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web
+// =============================================
+
+using System.Diagnostics.CodeAnalysis;
 
 namespace Web.MyMediator;
 

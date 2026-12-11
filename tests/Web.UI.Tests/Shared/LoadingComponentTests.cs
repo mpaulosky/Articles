@@ -1,5 +1,16 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     LoadingComponentTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
+
 using Bunit;
+
 using FluentAssertions;
+
 using Web.Components.Shared;
 
 namespace Web.UI.Tests.Shared;

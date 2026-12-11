@@ -1,11 +1,11 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     Auth0StartupExtensions.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web
-// ============================================
+// =============================================
 
 using Auth0.AspNetCore.Authentication;
 

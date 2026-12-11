@@ -19,6 +19,13 @@ client-credentials flow (machine to machine), so it is independent of the user-l
 
 The repo no longer uses the squad-team framework. Its `.squad/` state, coordinator agent, `squad-*` workflows, skill
 catalogs, MCP server and `squad*` labels were removed, and the repo moved to the shared CI, release and git-hook
-Baseline, whose process is described in [`PROCESS.md`](PROCESS.md). Branches follow that standard (`feature/`, `fix/`,
-`hotfix/`, `chore/`); `squad/` and `sprint/` are retired. The squad decision log's release and blog rules are replaced
+Baseline. Branches followed its standard (`feature/`, `fix/`, `hotfix/`, `chore/`); `squad/` and `sprint/` are retired. The squad decision log's release and blog rules are replaced
 by the Baseline's release pipeline, and its session logs and agent history were dropped rather than migrated.
+
+## Auth0-Management's process replaces the Baseline (2026-12)
+
+The Baseline's 14 workflows, three git hooks, `scripts/gate.sh`, `/pre-push-review` and Sandcastle are replaced by
+Auth0-Management's process (#395): one CI **Checks** job and one pre-push hook, both running `factory/checks.sh`, its
+release and blog-post workflows, and its `.editorconfig`. CodeQL and Dependabot stay. Branches are
+`feature/{issue}-{slug}` or `fix/{issue}-{slug}`, and the Workshop (`factory/`, #390) builds issues labelled `workshop`.
+`docs/CONTRIBUTING.md` describes the process.

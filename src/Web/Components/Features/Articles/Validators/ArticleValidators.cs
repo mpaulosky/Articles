@@ -1,14 +1,15 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     ArticleValidators.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web
 // =============================================
 
-using MongoDB.Bson;
 using FluentValidation;
+
+using MongoDB.Bson;
 
 using Web.Components.Features.Articles.Commands;
 

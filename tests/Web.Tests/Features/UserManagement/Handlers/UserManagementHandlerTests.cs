@@ -1,8 +1,8 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     UserManagementHandlerTests.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web.Tests
 // =============================================
@@ -22,9 +22,9 @@ using Web.Components.Features.UserManagement.Caching.Interfaces;
 using Web.Components.Features.UserManagement.ManageRoles;
 using Web.Components.Features.UserManagement.Models;
 
-using UserRolesClient = Auth0.ManagementApi.Users.IRolesClient;
-using TopLevelRolesClient = Auth0.ManagementApi.IRolesClient;
 using RawResponse = Auth0.ManagementApi.RawResponse;
+using TopLevelRolesClient = Auth0.ManagementApi.IRolesClient;
+using UserRolesClient = Auth0.ManagementApi.Users.IRolesClient;
 
 namespace Web.Tests.Features.UserManagement.Handlers;
 

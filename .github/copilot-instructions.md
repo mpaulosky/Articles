@@ -55,8 +55,8 @@
   ```
 
 - For a focused .NET test, use `dotnet test --filter FullyQualifiedName~{Namespace}.{ClassName}.{MethodName}` or filter to the test class.
-- Before a push or PR-ready handoff, run the repository's full required validation. The local pre-push hook checks branch naming and refuses a dirty working tree, then runs `scripts/gate.sh`:
-  it lints the changed Markdown, YAML, workflow (actionlint, zizmor) and shell (shellcheck) files, builds the solution, and runs every test project.
+- Before a push or PR-ready handoff, run the repository's full required validation. The local pre-push hook runs `factory/checks.sh`, as CI does:
+  it lints the Markdown, HTML, YAML, workflow (actionlint, zizmor) and shell (shellcheck, shfmt) files, builds the solution, checks its format, and runs the fast test tier.
 - Report exactly which validation commands ran and whether they passed. Do not claim tests or builds that were not run.
 
 ## Documentation and automation

@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     ArticleAuthorizationService.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web
+// =============================================
+
 using System.Security.Claims;
 
 using Web.Components.Features.Articles.Models;
@@ -115,9 +124,9 @@ public static class ArticleAuthorizationService
 		}
 
 		return user.FindFirst(ClaimTypes.NameIdentifier)?.Value
-		       ?? user.FindFirst("sub")?.Value
-		       ?? user.FindFirst("user_id")?.Value
-		       ?? user.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+					 ?? user.FindFirst("sub")?.Value
+					 ?? user.FindFirst("user_id")?.Value
+					 ?? user.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
 	}
 
 	/// <summary>

@@ -1,6 +1,18 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     ErrorPageTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
+
 using System.Diagnostics;
+
 using Bunit;
+
 using FluentAssertions;
+
 using Web.Components.Pages;
 
 namespace Web.UI.Tests.Pages;

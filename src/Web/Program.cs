@@ -1,8 +1,8 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     Program.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web
 // =============================================
@@ -11,9 +11,6 @@ using Auth0.AspNetCore.Authentication;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-
-using static Domain.Constants.ApplicationConstants;
-
 using Microsoft.EntityFrameworkCore;
 
 using Web;
@@ -24,6 +21,8 @@ using Web.Components.Features.UserManagement.Caching.Extensions;
 using Web.Data;
 using Web.Security;
 using Web.Services;
+
+using static Domain.Constants.ApplicationConstants;
 
 var builder = WebApplication.CreateBuilder(args);
 DevelopmentStaticWebAssets.EnableForDevelopment(builder);
@@ -57,8 +56,8 @@ builder.Services.AddMyMediator(typeof(Program).Assembly);
 builder.Services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
 
 var mongoConnectionString = configuration.GetConnectionString("articlesdb")
-                            ?? configuration["MONGODB_CONNECTION_STRING"]
-                            ?? "mongodb://localhost:27017";
+														?? configuration["MONGODB_CONNECTION_STRING"]
+														?? "mongodb://localhost:27017";
 var mongoDatabaseName = configuration["MONGODB_DATABASE_NAME"] ?? "articlesdb";
 
 builder.Services.AddDbContextFactory<ArticlesMongoDbContext>(options =>

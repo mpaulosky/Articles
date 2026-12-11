@@ -1,9 +1,9 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     ObjectIdJsonConverter.cs
 // Company :       mpaulosky
-// Author :        Matthew Paulosky
-// Solution Name : MyBlog
+// Author :        mpaulosky
+// Solution Name : Articles
 // Project Name :  Web
 // =============================================
 

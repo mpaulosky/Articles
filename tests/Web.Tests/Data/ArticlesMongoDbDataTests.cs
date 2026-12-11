@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     ArticlesMongoDbDataTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.Tests
+// =============================================
+
 using FluentAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +31,8 @@ public class ArticlesMongoDbDataTests
 		var configuration = new ConfigurationBuilder()
 			.AddInMemoryCollection(new Dictionary<string, string?>
 			{
-				["ConnectionStrings:articlesdb"] = "mongodb://localhost:27017", ["MONGODB_DATABASE_NAME"] = "articlesdb-test"
+				["ConnectionStrings:articlesdb"] = "mongodb://localhost:27017",
+				["MONGODB_DATABASE_NAME"] = "articlesdb-test"
 			})
 			.Build();
 

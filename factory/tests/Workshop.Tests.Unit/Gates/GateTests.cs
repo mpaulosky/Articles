@@ -1,0 +1,885 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     GateTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Workshop.Tests.Unit
+// =============================================
+
+using Workshop.Config;
+using Workshop.Gates;
+using Workshop.Issues;
+using Workshop.Jobs;
+
+namespace Workshop.Tests.Unit.Gates;
+
+public sealed class GateTests : IDisposable
+{
+	private const string Head = "c7695bfe075a996eb6059c6d2713d42fcef2bf2e";
+	private const string Base = "3a45be5d1c0e8f6a1b2c3d4e5f60718293a4b5c6";
+
+	private const int Issue = 42;
+
+	private readonly TempDirectory _root = new();
+	private readonly ICommandRunner _git = Substitute.For<ICommandRunner>();
+	private readonly ICommandRunner _checks = Substitute.For<ICommandRunner>();
+	private readonly IBranchChanges _branches = Substitute.For<IBranchChanges>();
+	private BranchChanges _changes = new(
+		Head,
+		Base,
+		Clean: true,
+		GitDiff.ParseNameStatus("M\0src/UI/Program.cs\0A\0tests/UI.Tests.Unit/ProgramTests.cs\0"),
+		[
+			new BranchCommit("t1", ["tests/UI.Tests.Unit/ProgramTests.cs"]),
+			new BranchCommit("c1", ["src/UI/Program.cs", "tests/UI.Tests.Unit/ProgramTests.cs"]),
+		],
+		[]);
+	private readonly JobFolders _folders;
+	private readonly Gate _sut;
+
+	public GateTests()
+	{
+		_folders = new JobFolders(_root.Path);
+		_sut = new Gate(_git, _branches, _checks, ["factory/**", "global.json"], ["src/UI/Security/**"], _folders, new FixedTime(FixedTime.Noon));
+		Directory.CreateDirectory(Worktree);
+		Baseline(new TestBaseline(Base, 10));
+		Git("status", new CommandResult(0, string.Empty, string.Empty));
+		_branches.ReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+			.Returns(_ => Outcome<BranchChanges>.Ok(_changes));
+		Coverage(("src/UI/Program.cs", [1, 1, 1, 1, 0]));
+		_checks.RunAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+			.Returns(new CommandResult(0, PassingChecks(6, 4), string.Empty));
+	}
+
+	private JobFolder Folder => _folders.For(Issue);
+
+	private string Worktree => Folder.Worktree;
+
+	public void Dispose()
+	{
+		_root.Dispose();
+	}
+
+	[Fact]
+	public async Task GateJobAsync_CleanBranchWithPassingChecks_PassesAtTheHead()
+	{
+		// Arrange
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(new { Head, Passed = true, Failures = Array.Empty<GateFailure>() });
+	}
+
+	[Fact]
+	public async Task GateJobAsync_Checks_RunsTheMainCopyInTheWorktreeAndKeepsItsOutput()
+	{
+		// Arrange
+		_checks.RunAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+			.Returns(new CommandResult(0, "out\n", "err\n"));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		await _checks.Received(1).RunAsync(
+			Arg.Is<IReadOnlyList<string>>(args => args.SequenceEqual(new[] { "--in", Worktree })),
+			Arg.Any<CancellationToken>());
+		outcome.ErrorCode.Should().BeNull();
+		(await File.ReadAllTextAsync(Folder.GateLogPath, TestContext.Current.CancellationToken))
+			.Should().Be("out\n\n==> standard error\nerr\n");
+	}
+
+	[Fact]
+	public async Task GateJobAsync_Worktree_ReadsItsBranchOnceAndCallsNoGit()
+	{
+		// Arrange
+
+		// Act
+		await GateAsync();
+
+		// Assert
+		await _branches.Received(1).ReadAsync(Worktree, Arg.Any<CancellationToken>());
+		await _git.DidNotReceiveWithAnyArgs().RunAsync(default!, TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task GateJobAsync_ProtectedPathsChanged_FailsNamingThemAndStillRunsTheChecks()
+	{
+		// Arrange
+		Diff("M\0factory/checks.sh\0D\0global.json\0M\0src/UI/Program.cs\0");
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(
+			new GateFailure("Gate.ProtectedPath", "The job changed protected paths: factory/checks.sh, global.json."));
+		await _checks.ReceivedWithAnyArgs(1).RunAsync(default!, TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task GateJobAsync_HumanPathsChanged_ListsThemInTheReportWithoutFailing()
+	{
+		// Arrange
+		Diff("M\0src/UI/Program.cs\0A\0src/UI/Security/LocalReturnUrl.cs\0A\0tests/UI.Tests.Unit/ProgramTests.cs\0");
+		Commit("c1", "src/UI/Program.cs\0src/UI/Security/LocalReturnUrl.cs");
+		Coverage(("src/UI/Program.cs", [1, 1, 1, 1, 0]), ("src/UI/Security/LocalReturnUrl.cs", [1, 1]));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().BeEmpty();
+		Folder.ReadGate().Value!.HumanPaths.Should().Equal("src/UI/Security/LocalReturnUrl.cs");
+	}
+
+	[Fact]
+	public async Task GateJobAsync_NoHumanPathsChanged_ListsNoneInTheReport()
+	{
+		// Arrange
+
+		// Act
+		await GateAsync();
+
+		// Assert
+		Folder.ReadGate().Value!.HumanPaths.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task GateJobAsync_ChecksFail_FailsWithTheirExitCode()
+	{
+		// Arrange
+		_checks.RunAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+			.Returns(new CommandResult(1, "error CS1002\n", string.Empty));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(
+			new GateFailure("Gate.ChecksFailed", "factory/checks.sh exited with 1; see gate.log."));
+		outcome.Value.Passed.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task GateJobAsync_UncommittedChanges_IsRefusedWithoutRunningTheChecks()
+	{
+		// Arrange
+		_changes = _changes with { Clean = false };
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.ErrorCode.Should().Be("Gate.DirtyWorktree");
+		await _checks.DidNotReceiveWithAnyArgs().RunAsync(default!, TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task GateJobAsync_BranchCannotBeRead_IsRefusedAsGitFailedWithItsError()
+	{
+		// Arrange
+		_branches.ReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+			.Returns(Outcome<BranchChanges>.Fail("Git.Failed", "fatal: bad revision 'origin/main...HEAD'"));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Should().BeEquivalentTo(new
+		{
+			ErrorCode = "Gate.GitFailed",
+			Message = "fatal: bad revision 'origin/main...HEAD'",
+		});
+		await _checks.DidNotReceiveWithAnyArgs().RunAsync(default!, TestContext.Current.CancellationToken);
+	}
+
+	[Theory]
+	[InlineData("src/UI/Program.cs\0", "tests/UI.Tests.Unit/ProgramTests.cs\0")]
+	[InlineData("src/UI/Program.cs\0tests/UI.Tests.Unit/ProgramTests.cs\0", "docs/notes.md\0")]
+	public async Task GateJobAsync_CodeChangedBeforeATestCommit_FailsAsNotTestFirst(string first, string second)
+	{
+		// Arrange
+		Commit("t1", first);
+		Commit("c1", second);
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(new GateFailure(
+			"Gate.NotTestFirst", "Commit t1 changes src/ before any commit changes tests/; commit the tests first."));
+	}
+
+	[Fact]
+	public async Task GateJobAsync_NoCodeChange_NeedsNoTestCommitOrCoverage()
+	{
+		// Arrange
+		Diff("M\0docs/notes.md\0");
+		Commits(("d1", "docs/notes.md\0"));
+		File.Delete(CoveragePath);
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Passed.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task GateJobAsync_ChangedFileUnderCovered_FailsNamingItsCoverage()
+	{
+		// Arrange
+		Diff("M\0src/UI/Program.cs\0A\0src/UI/Other.cs\0");
+		Coverage(("src/UI/Program.cs", [1, 0, 0, 0]), ("src/UI/Other.cs", [1, 1, 1, 1, 0]), ("src/UI/Untouched.cs", [0]));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(new GateFailure(
+			"Gate.LowCoverage", "Line coverage of these changed files is under 80%: src/UI/Program.cs (25%)."));
+	}
+
+	[Fact]
+	public async Task GateJobAsync_FileUnderSeveralClasses_CountsEachLineOnce()
+	{
+		// Arrange
+		Coverage(("src/UI/Program.cs", [1, 1, 1, 1, 0]), ("src/UI/Program.cs", [1, 1, 1, 1, 0]));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Passed.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task GateJobAsync_DeletedCodeFile_IsNotJudgedForCoverage()
+	{
+		// Arrange
+		Diff("D\0src/UI/Old.cs\0M\0src/UI/Program.cs\0");
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Passed.Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task GateJobAsync_NoCoverageReportAfterPassingChecks_FailsAsNoCoverage()
+	{
+		// Arrange
+		File.Delete(CoveragePath);
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(new GateFailure(
+			"Gate.NoCoverage", "checks.sh passed but wrote no TestResults/coverage/Cobertura.xml."));
+	}
+
+	[Fact]
+	public async Task GateJobAsync_ChecksFailed_DoesNotJudgeCoverage()
+	{
+		// Arrange
+		File.Delete(CoveragePath);
+		_checks.RunAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+			.Returns(new CommandResult(1, string.Empty, string.Empty));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Select(failure => failure.Code).Should().Equal("Gate.ChecksFailed");
+	}
+
+	[Fact]
+	public async Task GateJobAsync_FewerTestsThanMain_FailsAsFewerTests()
+	{
+		// Arrange
+		Baseline(new TestBaseline(Base, 11));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(new GateFailure(
+			"Gate.FewerTests", $"10 tests ran, but main ran 11 at {Base}; a job never removes tests."));
+	}
+
+	[Fact]
+	public async Task GateJobAsync_TestCount_SumsEveryProjectsTotal()
+	{
+		// Arrange
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Tests.Should().Be(10);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task GateJobAsync_NoBaselineForTheBranchsBase_FailsAsNoBaseline(bool atAnotherCommit)
+	{
+		// Arrange
+		Baseline(atAnotherCommit ? new TestBaseline("0123456789abcdef0123456789abcdef01234567", 10) : null);
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(new GateFailure(
+			"Gate.NoBaseline",
+			$"No test count for main at {Base}, where the branch starts; run gate.cs --baseline on main there."));
+	}
+
+	[Fact]
+	public async Task GateJobAsync_ChecksFailed_DoesNotJudgeTheTestCount()
+	{
+		// Arrange
+		Baseline(null);
+		_checks.RunAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+			.Returns(new CommandResult(1, string.Empty, string.Empty));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Select(failure => failure.Code).Should().Equal("Gate.ChecksFailed");
+	}
+
+	[Fact]
+	public async Task BaselineAsync_CleanMain_CountsItsTestsAtItsHead()
+	{
+		// Arrange
+		Git("rev-parse", new CommandResult(0, Head + "\n" + Head + "\n", string.Empty));
+
+		// Act
+		Outcome<TestBaseline> outcome = await _sut.BaselineAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value.Should().Be(new TestBaseline(Head, 10));
+		_folders.ReadBaseline().Value.Should().Be(new TestBaseline(Head, 10));
+		await _git.Received(1).RunAsync(
+			Arg.Is<IReadOnlyList<string>>(args => args.SequenceEqual(new[] { "-C", _root.Path, "rev-parse", "HEAD", "origin/main" })),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public async Task BaselineAsync_CheckoutNotAtOriginMain_IsRefused()
+	{
+		// Arrange
+		Git("rev-parse", new CommandResult(0, Head + "\n" + Base + "\n", string.Empty));
+
+		// Act
+		Outcome<TestBaseline> outcome = await _sut.BaselineAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.ErrorCode.Should().Be("Gate.NotOnMain");
+	}
+
+	[Theory]
+	[InlineData(" M README.md\n", 0, "Gate.DirtyWorktree")]
+	[InlineData("", 1, "Gate.ChecksFailed")]
+	public async Task BaselineAsync_DirtyOrFailing_IsRefused(string status, int checksExitCode, string errorCode)
+	{
+		// Arrange
+		Git("status", new CommandResult(0, status, string.Empty));
+		Git("rev-parse", new CommandResult(0, Head + "\n" + Head + "\n", string.Empty));
+		_checks.RunAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+			.Returns(new CommandResult(checksExitCode, PassingChecks(6, 4), string.Empty));
+
+		// Act
+		Outcome<TestBaseline> outcome = await _sut.BaselineAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.ErrorCode.Should().Be(errorCode);
+		_folders.ReadBaseline().Value.Should().Be(new TestBaseline(Base, 10), "a refused baseline keeps the earlier one");
+	}
+
+	[Fact]
+	public async Task GateJobAsync_PushAfterAPass_PushesTheBranchToOrigin()
+	{
+		// Arrange
+		Git("push", new CommandResult(0, string.Empty, string.Empty));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync(push: true);
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(new { Passed = true, Pushed = true, ErrorCode = (string?)null });
+		await _git.Received(1).RunAsync(
+			Arg.Is<IReadOnlyList<string>>(args => args.SequenceEqual(new[] { "-C", Worktree, "push", "-u", "origin", "HEAD" })),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public async Task GateJobAsync_PushAfterAFailure_PushesNothing()
+	{
+		// Arrange
+		Baseline(null);
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync(push: true);
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(new { Passed = false, Pushed = false });
+		await _git.DidNotReceiveWithAnyArgs().RunAsync(default!, TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task GateJobAsync_PushRejected_KeepsThePassAndGivesGitsError()
+	{
+		// Arrange
+		Git("push", new CommandResult(1, string.Empty, "! [rejected] HEAD -> feature/42-x (fetch first)\n"));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync(push: true);
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(new
+		{
+			Passed = true,
+			Pushed = false,
+			ErrorCode = "Gate.PushFailed",
+			Message = "! [rejected] HEAD -> feature/42-x (fetch first)",
+		});
+	}
+
+	[Fact]
+	public async Task GateJobAsync_Judged_WritesTheReportAtTheClocksTime()
+	{
+		// Arrange
+		_checks.RunAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+			.Returns(new CommandResult(2, string.Empty, string.Empty));
+
+		// Act
+		await GateAsync();
+
+		// Assert
+		Folder.ReadGate().Value.Should().BeEquivalentTo(new
+		{
+			Issue,
+			Head,
+			Passed = false,
+			At = FixedTime.Noon,
+			Failures = new[] { new GateFailure("Gate.ChecksFailed", "factory/checks.sh exited with 2; see gate.log.") },
+		});
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(2)]
+	public async Task GateJobAsync_ChecksWroteASummary_CopiesItToGateMd(int checksExitCode)
+	{
+		// Arrange
+		Directory.CreateDirectory(Path.Combine(Worktree, "TestResults"));
+		await File.WriteAllTextAsync(
+			Path.Combine(Worktree, "TestResults", "summary.md"), "## Checks\n", TestContext.Current.CancellationToken);
+		_checks.RunAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+			.Returns(new CommandResult(checksExitCode, PassingChecks(6, 4), string.Empty));
+
+		// Act
+		await GateAsync();
+
+		// Assert
+		(await File.ReadAllTextAsync(Folder.GateSummaryPath, TestContext.Current.CancellationToken)).Should().Be("## Checks\n");
+	}
+
+	[Fact]
+	public async Task GateJobAsync_ChecksWroteNoSummary_LeavesNoGateMd()
+	{
+		// Arrange
+		await EarlierReportAsync();
+
+		// Act
+		await GateAsync();
+
+		// Assert
+		File.Exists(Folder.GateSummaryPath).Should().BeFalse();
+	}
+
+	[Theory]
+	[InlineData("no worktree", "Gate.NoWorktree")]
+	[InlineData("dirty", "Gate.DirtyWorktree")]
+	[InlineData("unreadable intake", "JobFile.Unreadable")]
+	public async Task GateJobAsync_Refused_RemovesTheEarlierReport(string why, string errorCode)
+	{
+		// Arrange
+		await EarlierReportAsync();
+		switch (why)
+		{
+			case "no worktree":
+				Directory.Delete(Worktree, recursive: true);
+				break;
+			case "dirty":
+				_changes = _changes with { Clean = false };
+				break;
+			default:
+				await File.WriteAllTextAsync(
+					Path.Combine(Folder.Path, "intake.json"), "not json", TestContext.Current.CancellationToken);
+				break;
+		}
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.ErrorCode.Should().Be(errorCode);
+		File.Exists(Path.Combine(Folder.Path, "gate.json")).Should().BeFalse();
+		File.Exists(Folder.GateSummaryPath).Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task GateJobAsync_NoWorktree_IsRefusedNamingIt()
+	{
+		// Arrange
+		Directory.Delete(Worktree, recursive: true);
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Should().BeEquivalentTo(new { ErrorCode = "Gate.NoWorktree", Message = $"There's no worktree at {Worktree}." });
+	}
+
+	[Fact]
+	public async Task GateJobAsync_IntakeThatIsntJson_IsRefusedNamingIt()
+	{
+		// Arrange
+		Directory.CreateDirectory(Folder.Path);
+		await File.WriteAllTextAsync(Path.Combine(Folder.Path, "intake.json"), "not json", TestContext.Current.CancellationToken);
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.ErrorCode.Should().Be("JobFile.Unreadable");
+		outcome.Message.Should().Contain("intake.json");
+		await _checks.DidNotReceiveWithAnyArgs().RunAsync(default!, TestContext.Current.CancellationToken);
+	}
+
+	[Theory]
+	[InlineData("""{ "kind": "feature", "surfaces": ["ui"] }""", false)]
+	[InlineData("""{ "kind": "feature", "surfaces": ["security"] }""", true)]
+	[InlineData("""{ "kind": "feature" }""", true)]
+	[InlineData("""{ "kind": "feature", "surfaces": ["ui", "uj"] }""", true)]
+	public async Task GateJobAsync_IntakeSurfaces_DecideWhetherABaselineMayChange(string intake, bool snapshotChanged)
+	{
+		// Arrange
+		Diff("M\0src/UI/Program.cs\0M\0tests/UI.Tests.E2E/HomeTests.Home_Dark.verified.png\0");
+		await IntakeAsync(intake);
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Any(failure => failure.Code == "Gate.SnapshotChanged").Should().Be(snapshotChanged);
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData(JobKind.Feature)]
+	[InlineData(JobKind.Change)]
+	[InlineData(JobKind.Fix)]
+	public async Task GateJobAsync_KindThatAddsTests_MustCommitThemFirst(JobKind? kind)
+	{
+		// Arrange
+		await IntakeAsync(kind);
+		Commit("t1", "src/UI/Program.cs\0");
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Select(failure => failure.Code).Should().Equal("Gate.NotTestFirst");
+	}
+
+	[Fact]
+	public async Task GateJobAsync_RefactorWithoutTestChanges_NeedsNoTestCommit()
+	{
+		// Arrange
+		await IntakeAsync(JobKind.Refactor);
+		Diff("M\0src/UI/Program.cs\0");
+		Commits(("c1", "src/UI/Program.cs\0"));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Passed.Should().BeTrue();
+	}
+
+	[Theory]
+	[InlineData(JobKind.Refactor, "M\0src/UI/Program.cs\0A\0tests/UI.Tests.Unit/NewTests.cs\0",
+		"A refactor job changes no tests, but this one changed: tests/UI.Tests.Unit/NewTests.cs.")]
+	[InlineData(JobKind.TestFix, "M\0tests/UI.Tests.Unit/ProgramTests.cs\0D\0src/UI/Old.cs\0",
+		"A test-fix job changes no app code, but this one changed: src/UI/Old.cs.")]
+	public async Task GateJobAsync_ChangeTheKindForbids_FailsAsKindViolation(JobKind kind, string diff, string message)
+	{
+		// Arrange
+		await IntakeAsync(kind);
+		Diff(diff);
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().ContainSingle(failure => failure.Code == "Gate.KindViolation")
+			.Which.Message.Should().Be(message);
+	}
+
+	[Fact]
+	public async Task GateJobAsync_Merge_RunsTheSlowTierToo()
+	{
+		// Arrange
+
+		// Act
+		await GateAsync(merge: true);
+
+		// Assert
+		await _checks.Received(1).RunAsync(
+			Arg.Is<IReadOnlyList<string>>(args => args.SequenceEqual(new[] { "--merge", "--in", Worktree })),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public async Task GateJobAsync_AddedCSharpOrRazorLinesOver120Columns_FailsNamingEachLineAndItsWidth()
+	{
+		// Arrange
+		Added(
+			new AddedLine("src/UI/A.cs", 7, new string('x', 121)),
+			new AddedLine("src/UI/A.cs", 8, new string('x', 120)),
+			new AddedLine("src/UI/Pages/B.razor", 3, new string('x', 125)));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(new GateFailure(
+			"Gate.LongLine",
+			"These added lines are over 120 columns, counting a tab as 2: src/UI/A.cs:7 (121), src/UI/Pages/B.razor:3 (125)."));
+	}
+
+	[Theory]
+	[InlineData(118, false)]
+	[InlineData(119, true)]
+	public async Task GateJobAsync_AddedLineWithATab_CountsTheTabAsTwoColumns(int characters, bool fails)
+	{
+		// Arrange
+		Added(new AddedLine("src/UI/A.cs", 1, "\t" + new string('x', characters)));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Any(failure => failure.Code == "Gate.LongLine").Should().Be(fails);
+	}
+
+	[Theory]
+	[InlineData("docs/plan.md")]
+	[InlineData("src/UI/appsettings.json")]
+	[InlineData("tests/UI.Tests.Unit/A.cs.snap")]
+	public async Task GateJobAsync_LongAddedLineOutsideCSharpAndRazor_PassesTheLineRule(string path)
+	{
+		// Arrange
+		Added(new AddedLine(path, 1, new string('x', 200)));
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task GateJobAsync_ReceivedSnapshotCommitted_FailsWhateverTheSurfaces(bool ui)
+	{
+		// Arrange
+		await IntakeAsync($$"""{ "kind": "feature", "surfaces": [{{(ui ? "\"ui\"" : string.Empty)}}] }""");
+		Diff("M\0src/UI/Program.cs\0A\0tests/UI.Tests.E2E/HomeTests.Home_Light.received.png\0");
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Should().ContainSingle(failure => failure.Code == "Gate.ReceivedSnapshot")
+			.Which.Message.Should().Contain("tests/UI.Tests.E2E/HomeTests.Home_Light.received.png");
+	}
+
+	[Theory]
+	[InlineData("M", false, true)]
+	[InlineData("A", false, true)]
+	[InlineData("D", false, true)]
+	[InlineData("M", true, false)]
+	public async Task GateJobAsync_SnapshotBaselineChanged_FailsUnlessIntakeFlaggedUi(string status, bool ui, bool fails)
+	{
+		// Arrange
+		await IntakeAsync($$"""{ "kind": "feature", "surfaces": [{{(ui ? "\"ui\"" : string.Empty)}}] }""");
+		Diff($"M\0src/UI/Program.cs\0{status}\0tests/UI.Tests.E2E/HomeTests.Home_Dark.verified.png\0");
+
+		// Act
+		Outcome<GateRun> outcome = await GateAsync();
+
+		// Assert
+		outcome.Value!.Failures.Any(failure => failure.Code == "Gate.SnapshotChanged").Should().Be(fails);
+	}
+
+	// What checks.sh prints for each test project Microsoft.Testing.Platform runs.
+	private static string PassingChecks(params int[] totals)
+	{
+		return string.Concat(totals.Select(total => $"Test run summary: Passed!\n  total: {total}\n  failed: 0\n"));
+	}
+
+	private string CoveragePath => Path.Combine(Worktree, "TestResults", "coverage", "Cobertura.xml");
+
+	// Writes a merged Cobertura report as ReportGenerator does: absolute file names, one class per entry, and a hit
+	// count per line numbered from 1.
+	private void Coverage(params (string File, int[] Hits)[] classes)
+	{
+		IEnumerable<string> entries = classes.Select((entry, index) =>
+		{
+			IEnumerable<string> lines = entry.Hits.Select((hits, line) => $"<line number=\"{line + 1}\" hits=\"{hits}\" />");
+			string file = Path.Combine(Worktree, entry.File);
+			return $"<class name=\"C{index}\" filename=\"{file}\"><methods /><lines>{string.Concat(lines)}</lines></class>";
+		});
+		Directory.CreateDirectory(Path.GetDirectoryName(CoveragePath)!);
+		File.WriteAllText(CoveragePath, $"""
+			<?xml version="1.0" encoding="utf-8"?>
+			<!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
+			<coverage><sources /><packages><package name="UI"><classes>{string.Concat(entries)}</classes></package></packages></coverage>
+			""");
+	}
+
+	[Fact]
+	public async Task GateJobAsync_LineRuleOff_PassesLongAddedLines()
+	{
+		// Arrange
+		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 0));
+		Added(new AddedLine("src/UI/A.cs", 7, new string('x', 300)));
+
+		// Act
+		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: false, TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value!.Failures.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task GateJobAsync_LineWidthSetting_FailsPastItAndNamesIt()
+	{
+		// Arrange
+		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 100));
+		Added(new AddedLine("src/UI/A.cs", 7, new string('x', 101)), new AddedLine("src/UI/A.cs", 8, new string('x', 100)));
+
+		// Act
+		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: false, TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(new GateFailure(
+			"Gate.LongLine", "These added lines are over 100 columns, counting a tab as 2: src/UI/A.cs:7 (101)."));
+	}
+
+	private Gate WithSettings(GateSettings settings)
+	{
+		return new Gate(
+			_git, _branches, _checks, ["factory/**", "global.json"], ["src/UI/Security/**"], _folders, new FixedTime(FixedTime.Noon), settings);
+	}
+
+	private Task<Outcome<GateRun>> GateAsync(bool merge = false, bool push = false)
+	{
+		return _sut.GateJobAsync(Issue, merge, push, TestContext.Current.CancellationToken);
+	}
+
+	// Records main's test count, or removes it to leave none.
+	private void Baseline(TestBaseline? baseline)
+	{
+		if (baseline is null)
+		{
+			File.Delete(_folders.BaselinePath);
+			return;
+		}
+
+		_folders.WriteBaseline(baseline);
+	}
+
+	private Task IntakeAsync(JobKind? kind)
+	{
+		string? name = kind switch
+		{
+			JobKind.Feature => "feature",
+			JobKind.Change => "change",
+			JobKind.Fix => "fix",
+			JobKind.Refactor => "refactor",
+			JobKind.TestFix => "test-fix",
+			_ => null,
+		};
+		return name is null ? Task.CompletedTask : IntakeAsync($$"""{ "kind": "{{name}}" }""");
+	}
+
+	private async Task IntakeAsync(string json)
+	{
+		Directory.CreateDirectory(Folder.Path);
+		await File.WriteAllTextAsync(Path.Combine(Folder.Path, "intake.json"), json, TestContext.Current.CancellationToken);
+	}
+
+	// A report and a summary from an earlier run, which a new run must never leave behind.
+	private async Task EarlierReportAsync()
+	{
+		Directory.CreateDirectory(Folder.Path);
+		await File.WriteAllTextAsync(Path.Combine(Folder.Path, "gate.json"), "{}", TestContext.Current.CancellationToken);
+		await File.WriteAllTextAsync(Folder.GateSummaryPath, "## Checks\n", TestContext.Current.CancellationToken);
+	}
+
+	// The branch's changed files, written as git diff -z --name-status prints them.
+	private void Diff(string nameStatus)
+	{
+		_changes = _changes with { Changed = GitDiff.ParseNameStatus(nameStatus) };
+	}
+
+	// The lines the branch adds, as git diff -U0 reads them.
+	private void Added(params AddedLine[] lines)
+	{
+		_changes = _changes with { Added = lines };
+	}
+
+	// The branch's commits oldest first, each with its files NUL-separated.
+	private void Commits(params (string Sha, string Files)[] commits)
+	{
+		_changes = _changes with
+		{
+			Commits = [.. commits.Select(commit => new BranchCommit(commit.Sha, ToPaths(commit.Files)))],
+		};
+	}
+
+	// Changes the files of one of the branch's commits, keeping its place.
+	private void Commit(string sha, string files)
+	{
+		_changes = _changes with
+		{
+			Commits = [.. _changes.Commits.Select(commit => commit.Sha == sha ? new BranchCommit(sha, ToPaths(files)) : commit)],
+		};
+	}
+
+	private static string[] ToPaths(string files)
+	{
+		return files.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+	}
+
+	private void Git(string command, CommandResult result)
+	{
+		_git.RunAsync(Arg.Is<IReadOnlyList<string>>(args => args.Count > 2 && args[2] == command), Arg.Any<CancellationToken>())
+			.Returns(result);
+	}
+}

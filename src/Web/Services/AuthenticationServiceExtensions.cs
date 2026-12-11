@@ -1,11 +1,11 @@
-// =======================================================
-// Copyright (c) 2025. All rights reserved.
-// File Name :     AuthenticationExtensions.cs
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     AuthenticationServiceExtensions.cs
 // Company :       mpaulosky
-// Author :        Matthew Paulosky
-// Solution Name : ArticlesSite
+// Author :        mpaulosky
+// Solution Name : Articles
 // Project Name :  Web
-// =======================================================
+// =============================================
 
 using Auth0.AspNetCore.Authentication;
 

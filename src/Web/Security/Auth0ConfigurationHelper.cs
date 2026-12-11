@@ -1,11 +1,11 @@
-//=======================================================
-//Copyright (c) 2026. All rights reserved.
-//File Name :     Auth0ConfigurationHelper.cs
-//Company :       mpaulosky
-//Author :        Matthew Paulosky
-//Solution Name : Articles
-//Project Name :  Web
-//=======================================================
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     Auth0ConfigurationHelper.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web
+// =============================================
 
 namespace Web.Security;
 

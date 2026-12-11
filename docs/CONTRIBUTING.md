@@ -16,8 +16,10 @@ and how a change travels from an issue to `main`.
 - Node.js and pnpm (`corepack enable`), for the Tailwind CSS build and Markdown lint
 - The Aspire CLI (`aspire` on `PATH`), or the .NET SDK's folder, which holds `dnx`, on `PATH`: building the AppHost
   needs the Aspire CLI bundle and sets it up with `dnx aspire.cli` when there's no `aspire`, so without either it fails
-  with ASPIRE009. CI puts the SDK folder on `PATH` in `.github/ci/expose-dnx.sh`.
-- Optional: `yamllint` (the pre-push hook falls back to Docker when it's missing)
+  with ASPIRE009. `factory/checks.sh` puts the SDK folder on `PATH` for you.
+- The linters `factory/checks.sh` runs: `yamllint`, `actionlint`, `zizmor`, `shellcheck` and `shfmt`. It names any that
+  are missing.
+- PowerShell (`pwsh`), for `factory/checks.sh --merge` to install Playwright's Chromium
 
 ### 2. Clone, restore, and enable the hooks
 
@@ -28,8 +30,7 @@ git config core.hooksPath .github/hooks
 dotnet restore Articles.slnx
 ```
 
-After the first checkout, the `post-checkout` hook keeps `core.hooksPath` set
-and makes sure the hooks are executable.
+The pre-push hook refuses a push to `main` and runs `factory/checks.sh` before any other push.
 
 ### 3. Run the app
 
@@ -54,14 +55,24 @@ dotnet run --project src/AppHost
 | [docs/adr](adr) | Architecture decision records |
 | [docs/decisions.md](decisions.md) | Smaller lasting decisions |
 | [.github/instructions](../.github/instructions) | Coding, commit, and documentation conventions |
-| [.github/hooks](../.github/hooks) | Local git hooks (`pre-commit`, `pre-push`, `post-checkout`) |
-| [.github/workflows](../.github/workflows) | CI, lint, auto-merge, and release automation |
+| [factory](../factory) | The Workshop: the checks, scripts and agents that take an issue to a merged change |
+| [.github/hooks](../.github/hooks) | The pre-push hook |
+| [.github/workflows](../.github/workflows) | CI (`ci.yml`), CodeQL, and the release and blog-post workflows |
 
 ## How a change gets to `main`
 
-The process is written once, in [PROCESS.md](PROCESS.md): branch names and worktrees, commits and PR titles, the
-PR description, the checks, review and merging, and releases. The pre-push hook runs `scripts/gate.sh`, which lints,
-builds and tests the change the way CI does. What follows is specific to Articles.
+Every change starts from an issue and reaches `main` through a pull request:
+
+1. Branch from `main` as `feature/{issue}-{slug}` or `fix/{issue}-{slug}`.
+2. Commit with subjects in the form `<type>(<scope>): <Summary>`, such as `feat(articles): Add article search`.
+3. Run `factory/checks.sh`: every lint, the build and the fast tests, the same as CI's **Checks** job. The pre-push
+   hook runs it too. `factory/checks.sh --merge` adds the slow tier (the AppHost and E2E tests).
+4. Open a pull request into `main` that closes the issue. It merges once **Checks** passes, as a squash.
+5. Each merge publishes a Release and a blog post. Label a pull request `semver:minor` or `semver:major` to bump more
+   than the patch number.
+
+The Workshop (`/workshop run` in Claude Code) takes issues labelled `workshop` through the same steps; `CLAUDE.md` and
+`factory/CLAUDE.md` describe it.
 
 ### Start from an issue
 
@@ -103,7 +114,6 @@ record it as a new ADR in [docs/adr](adr).
 ## Resources
 
 - [README.md](../README.md): project purpose and overview
-- [PROCESS.md](PROCESS.md): the development process
 - [decisions.md](decisions.md): smaller lasting decisions
 - [CONTEXT.md](../CONTEXT.md): domain glossary
 - [docs/adr](adr): architecture decision records

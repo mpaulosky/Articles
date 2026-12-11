@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     GitHubMetadataProvider.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web
+// =============================================
+
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
@@ -33,10 +42,10 @@ public static class GitHubMetadataProvider
 
 		var repoDetails = await GetRepositoryDetailsAsync(httpClient, owner, repo, cancellationToken).ConfigureAwait(false);
 		var releaseTag = await GetLatestReleaseTagAsync(httpClient, owner, repo, cancellationToken).ConfigureAwait(false)
-		                 ?? await GetLocalReleaseTagAsync().ConfigureAwait(false);
+										 ?? await GetLocalReleaseTagAsync().ConfigureAwait(false);
 		var defaultBranch = repoDetails?.DefaultBranch ?? "main";
 		var lastCommit = await GetLastCommitAsync(httpClient, owner, repo, defaultBranch, cancellationToken).ConfigureAwait(false)
-		                 ?? await GetLocalLastCommitAsync().ConfigureAwait(false);
+										 ?? await GetLocalLastCommitAsync().ConfigureAwait(false);
 
 		return new GitHubMetadata(
 			releaseTag ?? "no release",
@@ -97,7 +106,7 @@ public static class GitHubMetadataProvider
 	private static async Task<string?> GetOriginUrlAsync()
 	{
 		var configuredRepositoryUrl = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY_URL")
-		                              ?? Environment.GetEnvironmentVariable("REPOSITORY_URL");
+																	?? Environment.GetEnvironmentVariable("REPOSITORY_URL");
 		if (!string.IsNullOrWhiteSpace(configuredRepositoryUrl))
 		{
 			return configuredRepositoryUrl.Trim();

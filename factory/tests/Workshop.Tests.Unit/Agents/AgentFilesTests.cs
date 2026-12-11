@@ -1,0 +1,87 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     AgentFilesTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Workshop.Tests.Unit
+// =============================================
+
+namespace Workshop.Tests.Unit.Agents;
+
+// The agents are prompts, so their wording isn't tested; their privileges are. Intake reads untrusted issue text, and the
+// reviewers and approver read a diff built from it, so none of them may gain a shell or a way to write files.
+public sealed class AgentFilesTests
+{
+	[Theory]
+	[InlineData("workshop-intake", "opus", "Read, Grep, Glob")]
+	[InlineData("workshop-spec-writer", "opus", "Read, Grep, Glob, Write")]
+	[InlineData("workshop-builder", "opus", "Read, Grep, Glob, Edit, Write, Bash")]
+	[InlineData("workshop-reviewer-code", "sonnet", "Read, Grep, Glob")]
+	[InlineData("workshop-reviewer-security", "opus", "Read, Grep, Glob")]
+	[InlineData("workshop-reviewer-ui", "haiku", "Read, Grep, Glob")]
+	[InlineData("workshop-approver", "opus", "Read, Grep, Glob")]
+	public void Frontmatter_Agent_HasItsModelAndOnlyItsTools(string name, string model, string tools)
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), ".claude", "agents", $"{name}.md");
+
+		// Act
+		Dictionary<string, string> frontmatter = Frontmatter.Read(path);
+
+		// Assert
+		frontmatter.Should().Contain("name", name).And.Contain("model", model).And.Contain("tools", tools);
+		frontmatter.Should().ContainKey("description").And.NotContainKey("disallowedTools").And.NotContainKey("mcpServers");
+	}
+
+	// The one piece of wording that is tested: shoot.cs writes its report beside the screenshots, and a UI reviewer sent
+	// anywhere else reviews without knowing which routes were skipped.
+	[Fact]
+	public void Instructions_UiReviewer_ReadsTheShotReportFromTheShotsFolder()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), ".claude", "agents", "workshop-reviewer-ui.md");
+
+		// Act
+		string text = File.ReadAllText(path);
+
+		// Assert
+		text.Should().Contain("`factory/jobs/<issue>/shots/shots.json`");
+	}
+
+	// Articles has no preview host for the browser reviews, so intake never flags ui, and its example mustn't either.
+	[Fact]
+	public void Instructions_Intake_ExampleFlagsNoUiSurface()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), ".claude", "agents", "workshop-intake.md");
+
+		// Act
+		string text = File.ReadAllText(path);
+
+		// Assert
+		text.Should().NotContain("\"surfaces\": [\"ui\"").And.Contain("\"surfaces\": [\"security\"]");
+	}
+
+	// The UX reviewer clicks through the job's app, so it gets a browser and nothing else: its own pinned Playwright MCP
+	// server, in an isolated profile so jobs never share cookies or storage.
+	[Fact]
+	public void Frontmatter_UxReviewer_HasOnlyAnIsolatedPinnedPlaywrightServer()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), ".claude", "agents", "workshop-reviewer-ux.md");
+
+		// Act
+		Dictionary<string, string> frontmatter = Frontmatter.Read(path);
+		string text = File.ReadAllText(path);
+
+		// Assert
+		frontmatter.Should().Contain("name", "workshop-reviewer-ux").And.Contain("model", "sonnet")
+			.And.Contain("tools", "Read, Grep, Glob, mcp__playwright__*");
+		frontmatter.Should().ContainKey("description").And.ContainKey("mcpServers").And.NotContainKey("disallowedTools");
+		text.Should().Contain("\"@playwright/mcp@0.0.86\"").And.Contain("\"--isolated\"").And.Contain("\"--headless\"");
+
+		// Its default is Google Chrome, which a machine may not have; Chromium is the browser Playwright installs itself.
+		text.Should().Contain("\"--browser\", \"chromium\"");
+	}
+}

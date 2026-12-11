@@ -1,10 +1,10 @@
-// ============================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     Category.cs
 // Company :       mpaulosky
-// Author :        Teqslamer
+// Author :        mpaulosky
 // Solution Name : Articles
-// Project Name :  Domain
+// Project Name :  Web
 // =============================================
 
 using Domain.Helpers;

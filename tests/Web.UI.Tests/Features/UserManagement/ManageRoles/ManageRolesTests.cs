@@ -1,6 +1,13 @@
-using System.Security.Claims;
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     ManageRolesTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
 
-using Microsoft.AspNetCore.Components.Web;
+using System.Security.Claims;
 
 using Bunit;
 
@@ -10,6 +17,7 @@ using FluentAssertions;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 using NSubstitute;

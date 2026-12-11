@@ -1,11 +1,11 @@
-//=======================================================
-//Copyright (c) 2026. All rights reserved.
-//File Name :     Auth0ManagementApiClientFactory.cs
-//Company :       mpaulosky
-//Author :        Teqslamer
-//Solution Name : Articles
-//Project Name :  Web
-//=======================================================
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     Auth0ManagementApiClientFactory.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web
+// =============================================
 
 using Auth0.ManagementApi;
 

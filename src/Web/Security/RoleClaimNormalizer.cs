@@ -1,14 +1,15 @@
-// =======================================================
+// =============================================
 // Copyright (c) 2026. All rights reserved.
 // File Name :     RoleClaimNormalizer.cs
 // Company :       mpaulosky
-// Author :        Matthew Paulosky
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  Web
-// =======================================================
+// =============================================
 
 using System.Security.Claims;
 using System.Text.Json;
+
 using Microsoft.AspNetCore.Authentication;
 
 namespace Web.Security;

@@ -1,11 +1,11 @@
-// =======================================================
-// Copyright (c) 2025. All rights reserved.
-// File Name :     RedisServices.cs
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     RedisService.cs
 // Company :       mpaulosky
-// Author :        Matthew Paulosky
+// Author :        mpaulosky
 // Solution Name : Articles
 // Project Name :  AppHost
-// =======================================================
+// =============================================
 
 using StackExchange.Redis;
 

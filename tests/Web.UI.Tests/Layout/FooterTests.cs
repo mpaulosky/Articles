@@ -1,3 +1,15 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     FooterTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.UI.Tests
+// =============================================
+
+using System.Globalization;
+using System.Net;
+
 using Bunit;
 
 using FluentAssertions;
@@ -5,9 +17,6 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
 using NSubstitute;
-
-using System.Globalization;
-using System.Net;
 
 using Web.Components.Layout;
 using Web.Services;

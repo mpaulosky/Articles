@@ -1,3 +1,12 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     AuthWiringExtensionsTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Articles
+// Project Name :  Web.Tests
+// =============================================
+
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 
@@ -57,7 +66,9 @@ public class AuthWiringExtensionsTests
 		// sets Auth0__Domain/ClientId/ClientSecret globally, which would otherwise leak through.
 		builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
 		{
-			["Auth0:Domain"] = null, ["Auth0:ClientId"] = null, ["Auth0:ClientSecret"] = null
+			["Auth0:Domain"] = null,
+			["Auth0:ClientId"] = null,
+			["Auth0:ClientSecret"] = null
 		});
 
 		// Act
@@ -245,7 +256,8 @@ public class AuthWiringExtensionsTests
 
 		return WebApplication.CreateBuilder(new WebApplicationOptions
 		{
-			EnvironmentName = environmentName, ContentRootPath = contentRootPath
+			EnvironmentName = environmentName,
+			ContentRootPath = contentRootPath
 		});
 	}
 
