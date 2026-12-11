@@ -94,7 +94,9 @@ RUN mkdir -p /home/agent/.claude/skills
 # markdownlint-cli2, which the gate runs from PATH, at the version gate.sh
 # pins, installed globally with pnpm (never npm) into the agent's home.
 ENV PNPM_HOME="/home/agent/.local/share/pnpm"
-ENV PATH="/home/agent/.local/bin:${PNPM_HOME}/bin:$PATH"
+# /usr/share/dotnet holds dnx, which the AppHost's build runs to set up the Aspire CLI bundle (Aspire 17 fails with
+# ASPIRE009 without it); only dotnet itself is linked into /usr/local/bin.
+ENV PATH="/home/agent/.local/bin:${PNPM_HOME}/bin:/usr/share/dotnet:$PATH"
 ARG MARKDOWNLINT_CLI2_VERSION=0.23.3
 RUN cd /tmp && pnpm add -g "markdownlint-cli2@${MARKDOWNLINT_CLI2_VERSION}" && command -v markdownlint-cli2
 

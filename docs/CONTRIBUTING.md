@@ -14,6 +14,9 @@ and how a change travels from an issue to `main`.
 - Docker, for the integration and E2E tests (TestContainers) and for running the
   AppHost
 - Node.js and pnpm (`corepack enable`), for the Tailwind CSS build and Markdown lint
+- The Aspire CLI (`aspire` on `PATH`), or the .NET SDK's folder, which holds `dnx`, on `PATH`: building the AppHost
+  needs the Aspire CLI bundle and sets it up with `dnx aspire.cli` when there's no `aspire`, so without either it fails
+  with ASPIRE009. CI puts the SDK folder on `PATH` in `.github/ci/expose-dnx.sh`.
 - Optional: `yamllint` (the pre-push hook falls back to Docker when it's missing)
 
 ### 2. Clone, restore, and enable the hooks
