@@ -25,8 +25,7 @@ The request: $ARGUMENTS
 - Up to `concurrency` jobs (`factory/config.json`) are active at once. Run their agents side by side, spawning each
   job's next agent in the same turn. Run the scripts one at a time, and take one job at a time through step 7.4, so
   only one is merging: another job that reaches step 7.4 waits there until the first's step 7.4 is done.
-- Step 7.4's waits run in the background (Bash with `run_in_background`), and only ever call `gh`, `git fetch` or
-  `git ls-tree`, never a script.
+- Step 7.4's waits run in the background (Bash with `run_in_background`), and only ever call `gh`, never a script.
   Claude Code tells you when one exits. Meanwhile keep working the other jobs up to their own step 7.4. Don't end the
   run while a wait is running: with nothing else to do, wait for it to exit.
 - Where a job's steps say to stop, that job stops and the others carry on. "Stop and tell the person" stops the run.
@@ -108,14 +107,15 @@ The request: $ARGUMENTS
 4. `PASS` then `PUSHED`: open a draft pull request unless the branch already has one (an open pull request whose
    `head.ref` is the branch, from `gh api -X GET repos/{owner}/{repo}/pulls -f state=open`):
    `gh api repos/{owner}/{repo}/pulls -f title="<type>(<scope>): <Summary>" -f head=<branch> -f base=main -F draft=true
-   -f body=...`. Write the body in this repository's pull request format, keeping the spec's criteria in it, since
-   the reviewers and the person check against them:
-   - `## Why`: the problem the issue states, in a line or two, from the spec's Summary.
-   - `## What changed`: the change in a few bullets, or the smallest sketch that shows it (a `diff` of a call tree,
-     file tree or pseudocode), drawn from the branch's diff.
-   - `## Verification`: the gate's `PASS` at the pushed head, then every acceptance criterion from the spec with the
-     test that proves it. End with the intake's `risk` and `surfaces` and a line on how hard the change is to undo.
-   - `Fixes #<n>`.
+   -f body=...`. Write the body in the `mattpocock-skills:pr` skill's template, keeping the spec's criteria in it,
+   since the reviewers and the person check against them:
+   - `## Summary`: the smallest sketch that shows the change (a `diff` of a call tree, file tree or pseudocode), drawn
+     from the spec's Summary and the branch's diff, with a line or two of prose.
+   - `## Evidence`: the gate's `PASS` at the pushed head, then every acceptance criterion from the spec with the test
+     that proves it.
+   - `## Merge Danger`: `**Door:**` one-way or two-way, and `**Blast Radius:**` in a word, from the spec's kind and the
+     intake's `risk` and `surfaces`, each with a line on why.
+   - `Closes #<n>`.
 5. `job.cs move <n> review`.
 
 ### 6. Review (stage Review)
@@ -151,10 +151,9 @@ The request: $ARGUMENTS
    `factory/jobs/<n>/approval.json`.
 2. `changes`: `job.cs move <n> build --note "approver: changes"` and go to step 4 with `mustFix` (escalate on
    `Job.RoundsExhausted`, as above).
-3. `escalate`: `job.cs move <n> escalated --note "<reason>"` and comment the reason on the pull request. Stop. Leave
-   it a draft: `pr-automerge.yml` merges every pull request that isn't one, so marking it ready would merge it before
-   the person has looked. A go-ahead runs step 7.4, where `job.cs merge` marks it ready; if a person marks it ready and
-   it auto-merges, `job.cs sync` ends the job at step 1.
+3. `escalate`: `job.cs move <n> escalated --note "<reason>"`, mark the pull request ready and comment the reason on
+   it. Stop. To mark it ready, run `gh pr ready <pr>`; in a cloud session, where GitHub's GraphQL is out of reach, run
+   `gh api -X POST repos/{owner}/{repo}/pulls/<pr>/ccr/ready_for_review` instead (`job.cs merge` does the same).
 4. `approve`:
    1. Bring the branch up to date: `git fetch origin main`, refresh the baseline as in step 0, then
       `git -C .worktrees/<n> merge --no-edit origin/main`. A conflict: `git -C .worktrees/<n> merge --abort`, then
@@ -174,14 +173,14 @@ The request: $ARGUMENTS
       naming the base branch): go back to step 7.4.1 and bring the branch up again, at most 3 times for the job. A
       fourth such refusal: `job.cs move <n> escalated --note "main keeps moving"` and stop. Any other refusal: stop and
       tell the person.
-   4. `MERGED`: the merge starts the Release workflow, which opens a blog pull request that merges itself and adds
-      `docs/blogs/<date>-pr-<pr>-<slug>.md` (one run that releases several pull requests writes a post for each). Wait
-      in the background for that post to reach `main`, since `main` takes only up-to-date branches; the wait exits 0
-      once it has, and 1 after 30 minutes:
+   4. `MERGED`: the merge starts the Release workflow, which opens a blog pull request from `docs/release-notes` that
+      merges itself. Wait in the background for it to merge, since `main` takes only up-to-date branches; the wait
+      exits 0 once it has, and 1 after 30 minutes:
 
       ```bash
       for i in $(seq 30); do
-        git fetch -q origin main && git ls-tree --name-only origin/main docs/blogs/ | grep -q -- '-pr-<pr>-' && exit 0
+        gh pr list --state merged --search 'Add release blog for PR #<pr> in:title' --json number --jq '.[].number' \
+          | grep -q . && exit 0
         sleep 60
       done; exit 1
       ```

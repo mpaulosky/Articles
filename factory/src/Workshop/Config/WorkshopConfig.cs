@@ -25,7 +25,7 @@ namespace Workshop.Config;
 /// </param>
 /// <param name="Routing">Which model each reviewer and the spec-writer run on.</param>
 /// <param name="Browser">Each job's ports and the Palettes of its screenshots.</param>
-/// <param name="Gate">The Gate's line limit and push; left out, <see cref="GateSettings.Default" />.</param>
+/// <param name="Gate">The Gate's line limit; left out, <see cref="GateSettings.Default" />.</param>
 public sealed record WorkshopConfig(
 	int Concurrency,
 	int MaxBuildRounds,

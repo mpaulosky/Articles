@@ -181,7 +181,7 @@ public sealed class WorkshopConfigTests : IDisposable
 	}
 
 	[Fact]
-	public void Load_NoGateSettings_KeepsTheLineRuleAndPushesThroughTheHook()
+	public void Load_NoGateSettings_KeepsTheLineRule()
 	{
 		// Arrange
 		string path = Write(ValidJson);
@@ -190,7 +190,7 @@ public sealed class WorkshopConfigTests : IDisposable
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 120, PushWithoutHook: false));
+		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 120));
 	}
 
 	[Fact]
@@ -198,13 +198,13 @@ public sealed class WorkshopConfigTests : IDisposable
 	{
 		// Arrange
 		string path = Write(ValidJson.Replace(
-			"\"browser\":", "\"gate\": { \"maxLineWidth\": 0, \"pushWithoutHook\": true },\n\t\"browser\":", StringComparison.Ordinal));
+			"\"browser\":", "\"gate\": { \"maxLineWidth\": 0 },\n\t\"browser\":", StringComparison.Ordinal));
 
 		// Act
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 0, PushWithoutHook: true));
+		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 0));
 	}
 
 	[Fact]
@@ -212,7 +212,7 @@ public sealed class WorkshopConfigTests : IDisposable
 	{
 		// Arrange
 		string path = Write(ValidJson.Replace(
-			"\"browser\":", "\"gate\": { \"maxLineWidth\": -1, \"pushWithoutHook\": false },\n\t\"browser\":", StringComparison.Ordinal));
+			"\"browser\":", "\"gate\": { \"maxLineWidth\": -1 },\n\t\"browser\":", StringComparison.Ordinal));
 
 		// Act
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
@@ -250,10 +250,9 @@ public sealed class WorkshopConfigTests : IDisposable
 		outcome.Message.Should().Contain("inProgress");
 	}
 
-	// Articles doesn't hold its lines to 120 columns, and its pre-push hook asks for a /pre-push-review record that a
-	// job's own reviewers and approver stand in for (factory/ADOPTING.md).
+	// Articles states no line limit, so the Gate doesn't hold its lines to 120 columns (factory/ADOPTING.md).
 	[Fact]
-	public void Load_TheRepositorysConfig_TurnsTheLineRuleOffAndPushesPastTheHook()
+	public void Load_TheRepositorysConfig_TurnsTheLineRuleOff()
 	{
 		// Arrange
 		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
@@ -262,12 +261,12 @@ public sealed class WorkshopConfigTests : IDisposable
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 0, PushWithoutHook: true));
+		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 0));
 	}
 
-	// An issue is worked by Sandcastle or by the Workshop, never both, and one still waiting on triage isn't ready.
+	// An issue still waiting on triage isn't ready for the Workshop.
 	[Fact]
-	public void Load_TheRepositorysConfig_SkipsSandcastleAndUntriagedIssues()
+	public void Load_TheRepositorysConfig_SkipsUntriagedIssues()
 	{
 		// Arrange
 		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
@@ -276,7 +275,7 @@ public sealed class WorkshopConfigTests : IDisposable
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.Labels.ExcludedLabels.Should().BeEquivalentTo(["Sandcastle", "Sandcastle:local", "needs-triage"]);
+		outcome.Value!.Labels.ExcludedLabels.Should().BeEquivalentTo(["needs-triage"]);
 	}
 
 	// A pattern that matches no file protects nothing, which a typo or a moved folder would do silently. A pattern that
@@ -348,19 +347,19 @@ public sealed class WorkshopConfigTests : IDisposable
 		outcome.Message.Should().Contain("labels.exclusive");
 	}
 
-	// A repository that sets only one of the gate's settings keeps the other's default, not 0 or false.
+	// A repository that writes a gate section without the width keeps the default, not 0.
 	[Fact]
 	public void Load_GateWithoutMaxLineWidth_KeepsTheDefaultWidth()
 	{
 		// Arrange
 		string path = Write(ValidJson.Replace(
-			"\"browser\":", "\"gate\": { \"pushWithoutHook\": true },\n\t\"browser\":", StringComparison.Ordinal));
+			"\"browser\":", "\"gate\": { },\n\t\"browser\":", StringComparison.Ordinal));
 
 		// Act
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 120, PushWithoutHook: true));
+		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 120));
 	}
 
 	private string Write(string json)

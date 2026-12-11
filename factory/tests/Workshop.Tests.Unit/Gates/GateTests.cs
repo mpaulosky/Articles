@@ -763,27 +763,10 @@ public sealed class GateTests : IDisposable
 	}
 
 	[Fact]
-	public async Task GateJobAsync_PushWithoutHook_PushesWithNoVerify()
-	{
-		// Arrange
-		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 120, PushWithoutHook: true));
-		Git("push", new CommandResult(0, string.Empty, string.Empty));
-
-		// Act
-		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: true, TestContext.Current.CancellationToken);
-
-		// Assert
-		outcome.Value.Should().BeEquivalentTo(new { Passed = true, Pushed = true });
-		await _git.Received(1).RunAsync(
-			Arg.Is<IReadOnlyList<string>>(args => args.SequenceEqual(new[] { "-C", Worktree, "push", "--no-verify", "-u", "origin", "HEAD" })),
-			Arg.Any<CancellationToken>());
-	}
-
-	[Fact]
 	public async Task GateJobAsync_LineRuleOff_PassesLongAddedLines()
 	{
 		// Arrange
-		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 0, PushWithoutHook: false));
+		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 0));
 		Added(new AddedLine("src/UI/A.cs", 7, new string('x', 300)));
 
 		// Act
@@ -797,7 +780,7 @@ public sealed class GateTests : IDisposable
 	public async Task GateJobAsync_LineWidthSetting_FailsPastItAndNamesIt()
 	{
 		// Arrange
-		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 100, PushWithoutHook: false));
+		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 100));
 		Added(new AddedLine("src/UI/A.cs", 7, new string('x', 101)), new AddedLine("src/UI/A.cs", 8, new string('x', 100)));
 
 		// Act

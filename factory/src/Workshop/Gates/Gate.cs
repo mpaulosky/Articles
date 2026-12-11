@@ -30,7 +30,7 @@ namespace Workshop.Gates;
 /// </param>
 /// <param name="folders">Where the jobs and <c>main</c>'s test count are kept.</param>
 /// <param name="time">The clock for the report.</param>
-/// <param name="settings">The line limit and how to push; <see cref="GateSettings.Default" /> when left out.</param>
+/// <param name="settings">The line limit; <see cref="GateSettings.Default" /> when left out.</param>
 public sealed partial class Gate(
 	ICommandRunner git,
 	IBranchChanges branches,
@@ -228,10 +228,7 @@ public sealed partial class Gate(
 	// Call it only after the gate passed at the same head.
 	private async Task<Outcome<bool>> PushAsync(string worktree, CancellationToken cancellationToken)
 	{
-		string[] arguments = _settings.PushWithoutHook
-			? ["push", "--no-verify", "-u", "origin", "HEAD"]
-			: ["push", "-u", "origin", "HEAD"];
-		CommandResult push = await GitAsync(worktree, arguments, cancellationToken).ConfigureAwait(false);
+		CommandResult push = await GitAsync(worktree, ["push", "-u", "origin", "HEAD"], cancellationToken).ConfigureAwait(false);
 		return push.ExitCode == 0 ? Outcome<bool>.Ok(true) : Outcome<bool>.Fail("Gate.PushFailed", push.Error.Trim());
 	}
 

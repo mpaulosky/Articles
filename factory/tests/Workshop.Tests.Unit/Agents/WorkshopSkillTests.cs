@@ -30,7 +30,6 @@ public sealed class WorkshopSkillTests
 	}
 
 	// The person and the reviewers check a job's pull request against its spec, so the template keeps the criteria in it.
-	// Articles' release notes are built from its pull requests' Why, What changed and Verification sections.
 	[Fact]
 	public void Body_OpeningAPullRequest_WritesThePrTemplateWithTheSpecsCriteria()
 	{
@@ -41,13 +40,14 @@ public sealed class WorkshopSkillTests
 		string skill = File.ReadAllText(path);
 
 		// Assert
-		skill.Should().Contain("## Why").And.Contain("## What changed").And.Contain("## Verification")
-			.And.Contain("acceptance criterion").And.Contain("Fixes #<n>");
+		skill.Should().Contain("mattpocock-skills:pr")
+			.And.Contain("## Summary").And.Contain("## Evidence").And.Contain("## Merge Danger")
+			.And.Contain("acceptance criterion").And.Contain("Closes #<n>");
 	}
 
-	// pr-automerge.yml merges every pull request that isn't a draft, so an escalated job's must stay one.
+	// An escalated job waits on a person, who reads a ready pull request, not a draft.
 	[Fact]
-	public void Body_EscalatingAJob_LeavesThePullRequestADraft()
+	public void Body_EscalatingAJob_MarksThePullRequestReady()
 	{
 		// Arrange
 		string skill = ReadSkill();
@@ -56,7 +56,7 @@ public sealed class WorkshopSkillTests
 		string escalate = Between(skill, "3. `escalate`:", "4. `approve`:");
 
 		// Assert
-		escalate.Should().Contain("Leave it a draft").And.NotContain("gh pr ready").And.NotContain("ready_for_review");
+		escalate.Should().Contain("gh pr ready").And.Contain("ready_for_review");
 	}
 
 	// main takes only up-to-date branches, so a busy main can refuse a merge again and again: the loop back must end.
@@ -74,9 +74,9 @@ public sealed class WorkshopSkillTests
 			.And.Contain("job.cs move <n> escalated --note \"main keeps moving\"");
 	}
 
-	// The blog post's wait reads main's tree with git; a wait that ran a script could change a job.
+	// A background wait that ran a script could change a job while another step runs.
 	[Fact]
-	public void Body_BackgroundWaits_CallOnlyGhOrReadOnlyGit()
+	public void Body_BackgroundWaits_CallOnlyGh()
 	{
 		// Arrange
 		string skill = ReadSkill();
@@ -85,8 +85,8 @@ public sealed class WorkshopSkillTests
 		string blogWait = Between(skill, "4. `MERGED`:", "If it exits 1");
 
 		// Assert
-		skill.Should().Contain("only ever call `gh`, `git fetch` or `git ls-tree`, never a script");
-		blogWait.Should().Contain("git ls-tree --name-only origin/main docs/blogs/").And.NotContain("dotnet");
+		skill.Should().Contain("only ever call `gh`, never a script");
+		blogWait.Should().Contain("gh pr list --state merged").And.NotContain("dotnet");
 	}
 
 	private static string ReadSkill()

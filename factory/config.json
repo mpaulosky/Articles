@@ -6,22 +6,20 @@
 		"inProgress": "workshop:in-progress",
 		"needsInfo": "workshop:needs-info",
 		"needsHuman": "workshop:needs-human",
-		"exclusive": ["Sandcastle", "Sandcastle:local", "needs-triage"]
+		"exclusive": ["needs-triage"]
 	},
 	"protectedPaths": [
 		"factory/**",
 		".claude/**",
 		".github/**",
-		".sandcastle/**",
 		".copilot/**",
-		"scripts/**",
 		"AGENTS.md",
 		"CLAUDE.md",
 		"global.json",
+		"dotnet-tools.json",
+		".htmlvalidate.json",
 		"nuget.config",
 		"Articles.slnx",
-		"GitVersion.yml",
-		"codecov.yml",
 		"**/package.json",
 		"**/.npmrc",
 		"**/pnpm-*.yaml",
@@ -60,8 +58,7 @@
 		}
 	},
 	"gate": {
-		"maxLineWidth": 0,
-		"pushWithoutHook": true
+		"maxLineWidth": 0
 	},
 	"browser": {
 		"portBase": 5100,
