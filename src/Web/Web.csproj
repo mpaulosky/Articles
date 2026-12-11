@@ -24,6 +24,8 @@
 		<PackageReference Include="Markdig" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.QuickGrid" />
 		<PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+		<!-- Transitive override for GHSA-jhxf-6qff-p2jg (#391): see Directory.Packages.props -->
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="MongoDB.Driver" />
 		<PackageReference Include="MongoDB.EntityFrameworkCore" />
 		<PackageReference Include="PSC.Blazor.Components.MarkdownEditor" />
