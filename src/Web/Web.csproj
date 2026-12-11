@@ -17,8 +17,6 @@
 		<PackageReference Include="Aspire.StackExchange.Redis.OutputCaching" />
 		<PackageReference Include="Aspire.MongoDB.Driver" />
 		<PackageReference Include="Auth0.AspNetCore.Authentication" />
-		<!-- Lifts the version Auth0's Microsoft.IdentityModel brings past GHSA-jhxf-6qff-p2jg (#391) -->
-		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="Auth0.ManagementApi" />
 		<PackageReference Include="Bogus" />
 		<PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
@@ -26,6 +24,8 @@
 		<PackageReference Include="Markdig" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.QuickGrid" />
 		<PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+		<!-- Transitive override for GHSA-jhxf-6qff-p2jg (#391): see Directory.Packages.props -->
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="MongoDB.Driver" />
 		<PackageReference Include="MongoDB.EntityFrameworkCore" />
 		<PackageReference Include="PSC.Blazor.Components.MarkdownEditor" />
