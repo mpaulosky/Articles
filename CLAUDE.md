@@ -40,5 +40,6 @@ dotnet run factory/bin/dashboard.cs -- --serve --open  # the board of jobs on ht
 - A person changes the protected paths (`protectedPaths` in `factory/config.json`) by hand: file that work as its own
   issue labelled `manual-run`, without `workshop`.
 - Never label an issue both `workshop` and `Sandcastle` (or `Sandcastle:local`): each would build it. `job.cs next`
-  skips a queued issue labelled `Sandcastle` or `needs-triage` (`labels.exclusive` in `factory/config.json`).
+  skips a queued issue labelled `Sandcastle`, `Sandcastle:local` or `needs-triage` (`labels.exclusive` in
+  `factory/config.json`).
 - Docker must be running: `Web.Integration.Tests` start MongoDB in a container.

@@ -14,7 +14,7 @@ trap 'rm -rf "$WORK"' EXIT
 PASSED=0
 FAILED=0
 
-mkdir -p "$WORK/ci" "$WORK/bin" "$WORK/src/Web"
+mkdir -p "$WORK/ci" "$WORK/bin" "$WORK/src/Web" "$WORK/factory/tests"
 cp "$PREPARE" "$WORK/ci/prepare.sh"
 # shellcheck disable=SC2016 # the stub expands EXPOSE_DNX_STATUS when it runs, not here
 printf '#!/bin/sh\necho ran >> "%s/expose-dnx.ran"\nexit "${EXPOSE_DNX_STATUS:-0}"\n' "$WORK" > "$WORK/ci/expose-dnx.sh"
@@ -22,6 +22,8 @@ printf '#!/bin/sh\nexit 0\n' > "$WORK/bin/pnpm"
 cp "$WORK/bin/pnpm" "$WORK/bin/corepack"
 # shellcheck disable=SC2016 # the stub expands DOTNET_STATUS when it runs, not here
 printf '#!/bin/sh\necho "$*" >> "%s/dotnet.ran"\nexit "${DOTNET_STATUS:-0}"\n' "$WORK" > "$WORK/bin/dotnet"
+# shellcheck disable=SC2016 # the stub expands CHECKS_TEST_STATUS when it runs, not here
+printf '#!/bin/sh\necho checks.test.sh >> "%s/dotnet.ran"\nexit "${CHECKS_TEST_STATUS:-0}"\n' "$WORK" > "$WORK/factory/tests/checks.test.sh"
 chmod +x "$WORK/bin/pnpm" "$WORK/bin/corepack" "$WORK/bin/dotnet"
 
 # check <description> <expected exit> <expected expose-dnx.sh runs> -- <prepare.sh arguments...>
@@ -55,7 +57,7 @@ check_workshop() {
   shift 4
   rm -f "$WORK/dotnet.ran"
   (cd "$WORK" && env -i PATH="$WORK/bin:/usr/bin:/bin" DOTNET_STATUS="${DOTNET_STATUS:-0}" \
-    /bin/bash "$WORK/ci/prepare.sh" "$@") >/dev/null 2>&1
+    CHECKS_TEST_STATUS="${CHECKS_TEST_STATUS:-0}" /bin/bash "$WORK/ci/prepare.sh" "$@") >/dev/null 2>&1
   status=$?
   runs=0
   [[ -f "$WORK/dotnet.ran" ]] && runs="$(grep -c 'Workshop.Tests.Unit' "$WORK/dotnet.ran")"
@@ -71,6 +73,7 @@ check_workshop() {
 check_workshop "the build job runs the Workshop's tests" 0 1 -- build
 check_workshop "a test job doesn't run the Workshop's tests" 0 0 -- test Web.Tests
 DOTNET_STATUS=1 check_workshop "the build job fails when the Workshop's tests fail" 1 1 -- build
+CHECKS_TEST_STATUS=1 check_workshop "the build job fails when checks.sh's tests fail" 1 1 -- build
 
 git -C "$WORK" init -q -b main
 git -C "$WORK" add -A

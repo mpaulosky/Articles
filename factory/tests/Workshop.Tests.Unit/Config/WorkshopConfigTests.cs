@@ -279,7 +279,8 @@ public sealed class WorkshopConfigTests : IDisposable
 		outcome.Value!.Labels.ExcludedLabels.Should().BeEquivalentTo(["Sandcastle", "Sandcastle:local", "needs-triage"]);
 	}
 
-	// A pattern that matches no file protects nothing, which a typo or a moved folder would do silently.
+	// A pattern that matches no file protects nothing, which a typo or a moved folder would do silently. A pattern that
+	// starts with **/ guards files a job might add anywhere, so it needn't match one yet.
 	[Fact]
 	public void Load_TheRepositorysConfig_EveryProtectedAndHumanPathMatchesAFile()
 	{
@@ -296,7 +297,7 @@ public sealed class WorkshopConfigTests : IDisposable
 		WorkshopConfig config = WorkshopConfig.Load(Path.Combine(root, "factory", "config.json")).Value!;
 
 		// Assert
-		foreach (string pattern in config.ProtectedPaths.Concat(config.HumanPaths))
+		foreach (string pattern in config.ProtectedPaths.Concat(config.HumanPaths).Where(pattern => !pattern.StartsWith("**/", StringComparison.Ordinal)))
 		{
 			ProtectedPaths.Touched([pattern], files).Should().NotBeEmpty($"{pattern} should match a file");
 		}

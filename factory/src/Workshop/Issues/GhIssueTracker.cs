@@ -41,7 +41,11 @@ public sealed class GhIssueTracker(ICommandRunner gh) : IIssueTracker
 		return Outcome<IReadOnlyList<QueuedIssue>>.Ok(
 			[.. issues
 				.Where(issue => issue.PullRequest is null)
-				.Select(issue => new QueuedIssue(issue.Number, Clean(issue.Title), issue.Dependencies?.BlockedBy > 0))]);
+				.Select(issue => new QueuedIssue(
+					issue.Number,
+					Clean(issue.Title),
+					issue.Dependencies?.BlockedBy > 0,
+					[.. (issue.Labels ?? []).Select(label => label.Name)]))]);
 	}
 
 	/// <inheritdoc />

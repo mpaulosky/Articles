@@ -16,50 +16,50 @@ FAILED=0
 mkdir -p "$WORK/bin"
 # shellcheck disable=SC2016 # the stubs expand their variables when they run, not here
 {
-	printf '#!/bin/sh\necho "dotnet $*" >> "%s/calls.log"\nexit "${DOTNET_STATUS:-0}"\n' "$WORK" >"$WORK/bin/dotnet"
-	printf '#!/bin/sh\necho "pnpm $*" >> "%s/calls.log"\nexit "${PNPM_STATUS:-0}"\n' "$WORK" >"$WORK/bin/pnpm"
+  printf '#!/bin/sh\necho "dotnet $*" >> "%s/calls.log"\nexit "${DOTNET_STATUS:-0}"\n' "$WORK" >"$WORK/bin/dotnet"
+  printf '#!/bin/sh\necho "pnpm $*" >> "%s/calls.log"\nexit "${PNPM_STATUS:-0}"\n' "$WORK" >"$WORK/bin/pnpm"
 }
 chmod +x "$WORK/bin/dotnet" "$WORK/bin/pnpm"
 
 # new_repo <path changed after the base...>: a repository whose first commit is the base, then one commit changing
 # each named path. Leaves the base's hash in $base.
 new_repo() {
-	local path
-	rm -rf "$WORK/repo" "$WORK/calls.log"
-	mkdir -p "$WORK/repo/.github/ci/tests" "$WORK/repo/factory/tests"
-	cd "$WORK/repo" || exit 1
-	git init -q -b main
-	cp "$GATE_CHECKS" .github/ci/gate-checks.sh
-	for script in .github/ci/tests/expose-dnx .github/ci/tests/prepare .github/ci/tests/gate-checks factory/tests/checks; do
-		printf '#!/bin/sh\necho "%s.test.sh" >> "%s/calls.log"\n' "$(basename "$script")" "$WORK" >"$script.test.sh"
-	done
-	echo "# Readme" >README.md
-	git add -A && git -c user.name=t -c user.email=t@example.com commit -qm base
-	base="$(git rev-parse HEAD)"
-	for path in "$@"; do
-		mkdir -p "$(dirname "$path")"
-		echo "changed" >>"$path"
-	done
-	git add -A && git -c user.name=t -c user.email=t@example.com commit -qm change --allow-empty
-	cd - >/dev/null || exit 1
+  local path
+  rm -rf "$WORK/repo" "$WORK/calls.log"
+  mkdir -p "$WORK/repo/.github/ci/tests" "$WORK/repo/factory/tests"
+  cd "$WORK/repo" || exit 1
+  git init -q -b main
+  cp "$GATE_CHECKS" .github/ci/gate-checks.sh
+  for script in .github/ci/tests/expose-dnx .github/ci/tests/prepare .github/ci/tests/gate-checks factory/tests/checks; do
+    printf '#!/bin/sh\necho "%s.test.sh" >> "%s/calls.log"\n' "$(basename "$script")" "$WORK" >"$script.test.sh"
+  done
+  echo "# Readme" >README.md
+  git add -A && git -c user.name=t -c user.email=t@example.com commit -qm base
+  base="$(git rev-parse HEAD)"
+  for path in "$@"; do
+    mkdir -p "$(dirname "$path")"
+    echo "changed" >>"$path"
+  done
+  git add -A && git -c user.name=t -c user.email=t@example.com commit -qm change --allow-empty
+  cd - >/dev/null || exit 1
 }
 
 # check <description> <expected exit> <expected calls, space-separated> -- <gate-checks.sh base argument>
 check() {
-	local description="$1" want_status="$2" want_calls="$3" status calls
-	shift 4
-	(cd "$WORK/repo" && env -i PATH="$WORK/bin:/usr/bin:/bin" DOTNET_STATUS="${DOTNET_STATUS:-0}" \
-		PNPM_STATUS="${PNPM_STATUS:-0}" /bin/bash .github/ci/gate-checks.sh "$@") >/dev/null 2>&1
-	status=$?
-	calls=""
-	[[ -f "$WORK/calls.log" ]] && calls="$(grep -oE 'Workshop.Tests.Unit.csproj|check:sandcastle|[a-z-]+.test.sh' "$WORK/calls.log" | tr '\n' ' ' | sed 's/ $//')"
-	if [[ $status -eq $want_status && "$calls" == "$want_calls" ]]; then
-		PASSED=$((PASSED + 1))
-		echo "ok   - $description"
-	else
-		FAILED=$((FAILED + 1))
-		echo "FAIL - $description: exit $status (want $want_status), ran [$calls] (want [$want_calls])"
-	fi
+  local description="$1" want_status="$2" want_calls="$3" status calls
+  shift 4
+  (cd "$WORK/repo" && env -i PATH="$WORK/bin:/usr/bin:/bin" DOTNET_STATUS="${DOTNET_STATUS:-0}" \
+    PNPM_STATUS="${PNPM_STATUS:-0}" /bin/bash .github/ci/gate-checks.sh "$@") >/dev/null 2>&1
+  status=$?
+  calls=""
+  [[ -f "$WORK/calls.log" ]] && calls="$(grep -oE 'Workshop.Tests.Unit.csproj|check:sandcastle|[a-z-]+.test.sh' "$WORK/calls.log" | tr '\n' ' ' | sed 's/ $//')"
+  if [[ $status -eq $want_status && "$calls" == "$want_calls" ]]; then
+    PASSED=$((PASSED + 1))
+    echo "ok   - $description"
+  else
+    FAILED=$((FAILED + 1))
+    echo "FAIL - $description: exit $status (want $want_status), ran [$calls] (want [$want_calls])"
+  fi
 }
 
 new_repo README.md

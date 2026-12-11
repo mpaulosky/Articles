@@ -48,8 +48,10 @@
   rules and shoot take that record, so their tests hand one in; only `GitBranchChangesTests` fakes git's commands.
 - The scripts in `factory/bin/` are C# file-based apps, which turn reflection-based JSON off: list every type the
   Workshop serializes in `factory/src/Workshop/WorkshopJson.cs`. `factory/` never references `src/`.
-- `job.cs next` skips a queued issue that also carries a label in `labels.exclusive` (`Sandcastle` and `needs-triage`
-  here), so an issue another agent builds, or one not yet triaged, never starts a job.
+- `job.cs next` skips a queued issue that also carries a label in `labels.exclusive` (`Sandcastle`, `Sandcastle:local`
+  and `needs-triage` here), in any case, read from the labels GitHub lists with the queue, so an issue another agent
+  builds, or one not yet triaged, never starts a job. `Queue.Empty` says how many it skipped.
+- A protected or human path that starts with `**/` matches the root's file too, as in a `.gitignore`.
 - `job.cs merge` squash-merges through the API, so it doesn't wait for `pr-automerge.yml`'s Copilot review or
   resolved-thread checks; the Workshop's reviewers and approver stand in for them.
 - Not used in Articles yet, which has no preview host: `shoot.cs` runs the job's preview host (`preview/UI.Preview`) on its UI port (`browser` in `factory/config.json`: each

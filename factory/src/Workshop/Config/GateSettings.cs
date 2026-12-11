@@ -20,8 +20,8 @@ namespace Workshop.Config;
 ///   Whether <c>gate.cs --push</c> skips the repository's pre-push hook: for a hook that asks for a review the job's own
 ///   reviewers and approver stand in for. The Gate has run the Checks by then, and CI runs them again.
 /// </param>
-public sealed record GateSettings(int MaxLineWidth, bool PushWithoutHook)
+public sealed record GateSettings(int MaxLineWidth = 120, bool PushWithoutHook = false)
 {
 	/// <summary>Lines stop at 120 columns, and a push goes through the hook.</summary>
-	public static GateSettings Default { get; } = new(120, false);
+	public static GateSettings Default { get; } = new();
 }

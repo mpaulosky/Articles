@@ -6,7 +6,7 @@
 		"inProgress": "workshop:in-progress",
 		"needsInfo": "workshop:needs-info",
 		"needsHuman": "workshop:needs-human",
-		"exclusive": ["Sandcastle", "needs-triage"]
+		"exclusive": ["Sandcastle", "Sandcastle:local", "needs-triage"]
 	},
 	"protectedPaths": [
 		"factory/**",
@@ -22,7 +22,8 @@
 		"Articles.slnx",
 		"GitVersion.yml",
 		"codecov.yml",
-		"package.json",
+		"**/package.json",
+		"**/.npmrc",
 		"**/pnpm-*.yaml",
 		".markdownlint-cli2.jsonc",
 		".yamllint.yml",

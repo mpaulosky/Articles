@@ -81,9 +81,14 @@ fi
 
 if $merge; then
 	echo "== Playwright Chromium for Web.E2E.Tests"
-	playwright="$(find tests/Web.E2E.Tests/bin/Release -name playwright.ps1 -print -quit)"
+	# find fails when the project wasn't built at all; that's the same "no playwright.ps1" as an empty answer.
+	playwright="$(find tests/Web.E2E.Tests/bin/Release -name playwright.ps1 -print -quit 2>/dev/null || true)"
 	if [[ -z "$playwright" ]]; then
 		echo "checks.sh: no playwright.ps1 under tests/Web.E2E.Tests/bin/Release" >&2
+		exit 1
+	fi
+	if ! command -v pwsh >/dev/null; then
+		echo "checks.sh: --merge needs pwsh (PowerShell) to install Playwright's Chromium" >&2
 		exit 1
 	fi
 	pwsh "$playwright" install chromium

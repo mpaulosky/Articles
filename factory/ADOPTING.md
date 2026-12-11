@@ -56,7 +56,7 @@ The unit tests never call git, GitHub or the target's code, so they pass before 
 | --- | --- | --- |
 | `factory/checks.sh` | This solution, pnpm, Aspire, Docker E2E tests, and its two slow test projects | Rewrite it. See the contract below. |
 | `Gate.cs` (`CodeFolder`, `TestFolder`) | Code in `src/`, tests in `tests/` | Keep it for that layout; otherwise change the two constants and their tests. |
-| `factory/config.json` `protectedPaths` | This repository's build and CI files | List the target's: `factory/**`, `.claude/**`, `.github/**`, `global.json`, `.editorconfig`, `Directory.*.props` and anything else only a person changes. |
+| `factory/config.json` `protectedPaths` | This repository's build and CI files | List the target's: `factory/**`, `.claude/**`, `.github/**`, `global.json`, `**/.editorconfig`, `**/Directory.*.props`, `**/package.json` and anything else only a person changes. A leading `**/` matches the root's file too. |
 | `factory/config.json` `humanPaths` | This app's sign-in and Admin code | List the target's security-critical files. Start small: every match escalates its job. |
 | `factory/config.json` `browser.palettes` | This app's Palettes | Empty, unless the target has Palettes. |
 | `workshop-reviewer-security.md` | Auth0, the Admin policy, the Management API token | Rewrite its checklist for the target's sign-in, authorization and secrets. |
@@ -142,7 +142,7 @@ What Articles has in place of each part, as found on 2026-12-11:
 | The pre-push hook | Runs `gate.sh`, which refuses a push whose diff has no passing `/pre-push-review` record, and strips `GATE_SKIP_REVIEW` first | `gate.pushWithoutHook`: `gate.cs` pushes with `--no-verify`, as the job's own reviewers stand in for the record. Every `git` the hook would run reaches the branch through CI. |
 | Auto-merge | `pr-automerge.yml` merges an open, non-draft, same-repo pull request unless it's labelled `sandcastle:needs-human` | Step 7.3 leaves an escalated job's pull request a draft; only `job.cs merge` marks it ready. If auto-merge wins the race, `job.cs sync` ends the job. |
 | Workshop's own CI | `ci.yml` builds the solution only | `.github/ci/prepare.sh` (CI's build job) and `.github/ci/gate-checks.sh` (the local gate) run `factory/tests` when `factory/` changes, and Dependabot has a `/factory` entry. |
-| Other agents | Sandcastle (`.sandcastle/`) builds the issues labelled `Sandcastle` (or `Sandcastle:local`) on its own | `labels.exclusive`: `job.cs next` skips an issue labelled `Sandcastle` or `needs-triage`. |
+| Other agents | Sandcastle (`.sandcastle/`) builds the issues labelled `Sandcastle` (or `Sandcastle:local`) on its own | `labels.exclusive`: `job.cs next` skips an issue labelled `Sandcastle`, `Sandcastle:local` or `needs-triage`. |
 | Labels | Its own triage labels (`needs-triage`, `ready-for-agent`, ...), none of the Workshop's | Create the five in step 4. |
 | Branch protection | A ruleset on `main`: pull requests only, up to date, the required checks green, squash only | Nothing more. |
 | Line length | No stated limit; 71 `src/` lines are over 120 columns | `gate.maxLineWidth: 0`. |

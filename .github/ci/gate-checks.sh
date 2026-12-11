@@ -37,21 +37,25 @@ else
   echo "No Sandcastle or root package changes to check."
 fi
 
-# The Workshop's own tests (factory/), which build apart from the solution. CI's Build Solution job runs the same
-# through .github/ci/prepare.sh.
+# The Workshop's own tests (factory/), which build apart from the solution, and
+# factory/checks.sh's. CI's Build Solution job runs the same through
+# .github/ci/prepare.sh.
 if changed factory; then
   echo "Workshop tests"
   dotnet test --project factory/tests/Workshop.Tests.Unit/Workshop.Tests.Unit.csproj
+  bash factory/tests/checks.test.sh
 else
   echo "No Workshop changes to test."
 fi
 
 # expose-dnx.sh, which prepare.sh runs in CI so the AppHost's build finds the
-# Aspire CLI bundle: its tests and prepare.sh's, when any of them changed.
-if changed .github/ci/expose-dnx.sh .github/ci/prepare.sh .github/ci/tests/expose-dnx.test.sh .github/ci/tests/prepare.test.sh; then
-  echo "expose-dnx.sh and prepare.sh tests"
+# Aspire CLI bundle: its tests, prepare.sh's and this file's, when any of them
+# changed.
+if changed .github/ci/expose-dnx.sh .github/ci/prepare.sh .github/ci/gate-checks.sh .github/ci/tests; then
+  echo "expose-dnx.sh, prepare.sh and gate-checks.sh tests"
   bash .github/ci/tests/expose-dnx.test.sh
   bash .github/ci/tests/prepare.test.sh
+  bash .github/ci/tests/gate-checks.test.sh
 else
-  echo "No expose-dnx.sh or prepare.sh changes to test."
+  echo "No expose-dnx.sh, prepare.sh or gate-checks.sh changes to test."
 fi

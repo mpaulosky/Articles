@@ -25,7 +25,8 @@ The request: $ARGUMENTS
 - Up to `concurrency` jobs (`factory/config.json`) are active at once. Run their agents side by side, spawning each
   job's next agent in the same turn. Run the scripts one at a time, and take one job at a time through step 7.4, so
   only one is merging: another job that reaches step 7.4 waits there until the first's step 7.4 is done.
-- Step 7.4's waits run in the background (Bash with `run_in_background`), and only ever call `gh` or `git fetch`, never a script.
+- Step 7.4's waits run in the background (Bash with `run_in_background`), and only ever call `gh`, `git fetch` or
+  `git ls-tree`, never a script.
   Claude Code tells you when one exits. Meanwhile keep working the other jobs up to their own step 7.4. Don't end the
   run while a wait is running: with nothing else to do, wait for it to exit.
 - Where a job's steps say to stop, that job stops and the others carry on. "Stop and tell the person" stops the run.
@@ -170,8 +171,9 @@ The request: $ARGUMENTS
 
       `Merge.ChecksFailed` sends the job to the builder with the failed checks' logs. `main` takes only up-to-date
       branches, so when another merge moved it meanwhile, GitHub refuses the merge as out of date (`GitHub.Failed`
-      naming the base branch): go back to step 7.4.1 and bring the branch up again. Any other refusal: stop and tell
-      the person.
+      naming the base branch): go back to step 7.4.1 and bring the branch up again, at most 3 times for the job. A
+      fourth such refusal: `job.cs move <n> escalated --note "main keeps moving"` and stop. Any other refusal: stop and
+      tell the person.
    4. `MERGED`: the merge starts the Release workflow, which opens a blog pull request that merges itself and adds
       `docs/blogs/<date>-pr-<pr>-<slug>.md` (one run that releases several pull requests writes a post for each). Wait
       in the background for that post to reach `main`, since `main` takes only up-to-date branches; the wait exits 0

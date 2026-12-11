@@ -41,7 +41,8 @@ sandcastle_tests() {
   pnpm run check:sandcastle
 }
 
-# The Workshop's own tests (factory/), which build apart from the solution on factory/'s own settings: run them when
+# The Workshop's own tests (factory/), which build apart from the solution on factory/'s own settings, and
+# factory/checks.sh's: run them when
 # the PR changes factory/, as the local gate's .github/ci/gate-checks.sh does. Without an origin/main, run them.
 workshop_tests() {
   local base
@@ -51,6 +52,7 @@ workshop_tests() {
     return
   fi
   dotnet test --project factory/tests/Workshop.Tests.Unit/Workshop.Tests.Unit.csproj
+  bash factory/tests/checks.test.sh
 }
 
 # The build job and the test jobs whose project references the AppHost build
