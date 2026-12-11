@@ -30,7 +30,8 @@
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageVersion Include="HtmlSanitizer" Version="11.0.74" />
     <PackageVersion Include="Mapster" Version="10.0.13" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="10.0.15" />
+    <!-- 10.0.16 or later: it brings Microsoft.Extensions.Validation past GHSA-rqwp-67g9-2w53 (#391) -->
+    <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.15" />
     <PackageVersion Include="MongoDB.Bson" Version="3.14.1" />
@@ -88,5 +89,9 @@
     <PackageVersion Include="Polly.Extensions.Http" Version="3.0.0" />
     <!-- Transitive override for a security advisory: Aspire brings in MessagePack 2.5.302 (GHSA-qhrr-8q5h-9q3h) -->
     <PackageVersion Include="MessagePack" Version="3.1.12" />
+    <!-- Transitive override for a security advisory: Auth0.AspNetCore.Authentication's Microsoft.IdentityModel brings in
+         Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg, #391). Web references it directly to lift it; drop both
+         once Microsoft.IdentityModel resolves 10.0.3 or later. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 </Project>
