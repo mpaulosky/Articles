@@ -8,6 +8,7 @@
 // =============================================
 
 using Workshop.Config;
+using Workshop.Gates;
 
 namespace Workshop.Tests.Unit.Config;
 
@@ -137,7 +138,16 @@ public sealed class WorkshopConfigTests : IDisposable
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.HumanPaths.Should().Contain(["src/Web/Security/**", "src/Web/Auth0StartupExtensions.cs"]);
+		outcome.Value!.HumanPaths.Should().BeEquivalentTo([
+			"CONTEXT.md",
+			"src/Web/Program.cs",
+			"src/Web/Security/**",
+			"src/Web/Auth0StartupExtensions.cs",
+			"src/Web/Services/Auth0AuthenticationStateProvider.cs",
+			"src/Web/Services/AuthenticationServiceExtensions.cs",
+			"src/Web/Components/Features/UserManagement/Auth0/**",
+			"src/Web/Components/Features/Articles/Authorization/**",
+		]);
 	}
 
 	// factory/docs/workshop.md records this number as a decision, and the /workshop skill's steps are written for it.
@@ -168,6 +178,128 @@ public sealed class WorkshopConfigTests : IDisposable
 		outcome.Value!.Routing.Spec.Should().BeEquivalentTo(new SpecRouting(
 			"opus",
 			[new SpecOverride("test-fix", "low", "sonnet"), new SpecOverride("refactor", "low", "sonnet")]));
+	}
+
+	[Fact]
+	public void Load_NoGateSettings_KeepsTheLineRuleAndPushesThroughTheHook()
+	{
+		// Arrange
+		string path = Write(ValidJson);
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 120, PushWithoutHook: false));
+	}
+
+	[Fact]
+	public void Load_GateSettings_ReadsThem()
+	{
+		// Arrange
+		string path = Write(ValidJson.Replace(
+			"\"browser\":", "\"gate\": { \"maxLineWidth\": 0, \"pushWithoutHook\": true },\n\t\"browser\":", StringComparison.Ordinal));
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 0, PushWithoutHook: true));
+	}
+
+	[Fact]
+	public void Load_NegativeMaxLineWidth_FailsWithConfigInvalid()
+	{
+		// Arrange
+		string path = Write(ValidJson.Replace(
+			"\"browser\":", "\"gate\": { \"maxLineWidth\": -1, \"pushWithoutHook\": false },\n\t\"browser\":", StringComparison.Ordinal));
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.ErrorCode.Should().Be("Config.Invalid");
+		outcome.Message.Should().Contain("maxLineWidth");
+	}
+
+	[Fact]
+	public void Load_NoExclusiveLabels_ExcludesNoIssue()
+	{
+		// Arrange
+		string path = Write(ValidJson);
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.Labels.ExcludedLabels.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void Load_LabelsWithoutInProgress_NamesInProgressInTheMessage()
+	{
+		// Arrange
+		string path = Write(ValidJson.Replace(
+			"\"inProgress\": \"workshop:in-progress\"", "\"inProgress\": \"\"", StringComparison.Ordinal));
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.ErrorCode.Should().Be("Config.Invalid");
+		outcome.Message.Should().Contain("inProgress");
+	}
+
+	// Articles doesn't hold its lines to 120 columns, and its pre-push hook asks for a /pre-push-review record that a
+	// job's own reviewers and approver stand in for (factory/ADOPTING.md).
+	[Fact]
+	public void Load_TheRepositorysConfig_TurnsTheLineRuleOffAndPushesPastTheHook()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 0, PushWithoutHook: true));
+	}
+
+	// An issue is worked by Sandcastle or by the Workshop, never both, and one still waiting on triage isn't ready.
+	[Fact]
+	public void Load_TheRepositorysConfig_SkipsSandcastleAndUntriagedIssues()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.Labels.ExcludedLabels.Should().BeEquivalentTo(["Sandcastle", "needs-triage"]);
+	}
+
+	// A pattern that matches no file protects nothing, which a typo or a moved folder would do silently.
+	[Fact]
+	public void Load_TheRepositorysConfig_EveryProtectedAndHumanPathMatchesAFile()
+	{
+		// Arrange
+		string root = RepositoryRoot.Find();
+		string[] files =
+		[
+			.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+				.Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
+				.Where(file => !file.StartsWith(".git/", StringComparison.Ordinal) && !file.Contains("node_modules/", StringComparison.Ordinal)),
+		];
+
+		// Act
+		WorkshopConfig config = WorkshopConfig.Load(Path.Combine(root, "factory", "config.json")).Value!;
+
+		// Assert
+		foreach (string pattern in config.ProtectedPaths.Concat(config.HumanPaths))
+		{
+			ProtectedPaths.Touched([pattern], files).Should().NotBeEmpty($"{pattern} should match a file");
+		}
 	}
 
 	private string Write(string json)

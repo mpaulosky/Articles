@@ -49,6 +49,20 @@ public sealed class AgentFilesTests
 		text.Should().Contain("`factory/jobs/<issue>/shots/shots.json`");
 	}
 
+	// Articles has no preview host for the browser reviews, so intake never flags ui, and its example mustn't either.
+	[Fact]
+	public void Instructions_Intake_ExampleFlagsNoUiSurface()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), ".claude", "agents", "workshop-intake.md");
+
+		// Act
+		string text = File.ReadAllText(path);
+
+		// Assert
+		text.Should().NotContain("\"surfaces\": [\"ui\"").And.Contain("\"surfaces\": [\"security\"]");
+	}
+
 	// The UX reviewer clicks through the job's app, so it gets a browser and nothing else: its own pinned Playwright MCP
 	// server, in an isolated profile so jobs never share cookies or storage.
 	[Fact]

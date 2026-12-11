@@ -7,6 +7,7 @@
 // Project Name :  Workshop.Tests.Unit
 // =============================================
 
+using Workshop.Config;
 using Workshop.Gates;
 using Workshop.Issues;
 using Workshop.Jobs;
@@ -759,6 +760,58 @@ public sealed class GateTests : IDisposable
 			<!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
 			<coverage><sources /><packages><package name="UI"><classes>{string.Concat(entries)}</classes></package></packages></coverage>
 			""");
+	}
+
+	[Fact]
+	public async Task GateJobAsync_PushWithoutHook_PushesWithNoVerify()
+	{
+		// Arrange
+		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 120, PushWithoutHook: true));
+		Git("push", new CommandResult(0, string.Empty, string.Empty));
+
+		// Act
+		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: true, TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(new { Passed = true, Pushed = true });
+		await _git.Received(1).RunAsync(
+			Arg.Is<IReadOnlyList<string>>(args => args.SequenceEqual(new[] { "-C", Worktree, "push", "--no-verify", "-u", "origin", "HEAD" })),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public async Task GateJobAsync_LineRuleOff_PassesLongAddedLines()
+	{
+		// Arrange
+		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 0, PushWithoutHook: false));
+		Added(new AddedLine("src/UI/A.cs", 7, new string('x', 300)));
+
+		// Act
+		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: false, TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value!.Failures.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task GateJobAsync_LineWidthSetting_FailsPastItAndNamesIt()
+	{
+		// Arrange
+		Gate sut = WithSettings(new GateSettings(MaxLineWidth: 100, PushWithoutHook: false));
+		Added(new AddedLine("src/UI/A.cs", 7, new string('x', 101)), new AddedLine("src/UI/A.cs", 8, new string('x', 100)));
+
+		// Act
+		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: false, TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(new GateFailure(
+			"Gate.LongLine", "These added lines are over 100 columns, counting a tab as 2: src/UI/A.cs:7 (101)."));
+	}
+
+	private Gate WithSettings(GateSettings settings)
+	{
+		return new Gate(
+			_git, _branches, _checks, ["factory/**", "global.json"], ["src/UI/Security/**"], _folders, new FixedTime(FixedTime.Noon), settings);
 	}
 
 	private Task<Outcome<GateRun>> GateAsync(bool merge = false, bool push = false)

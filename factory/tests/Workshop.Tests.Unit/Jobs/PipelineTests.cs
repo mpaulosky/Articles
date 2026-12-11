@@ -449,6 +449,44 @@ public sealed class PipelineTests : IDisposable
 		next.ErrorCode.Should().Be("GitHub.Failed");
 	}
 
+	[Fact]
+	public async Task NextAsync_OldestIssueAlsoHasAnExcludedLabel_StartsTheNextOne()
+	{
+		// Arrange
+		Pipeline sut = new(
+			_jobs, s_config with { Labels = s_config.Labels with { Exclusive = ["Sandcastle"] } }, _issues,
+			Substitute.For<IPullRequests>(), new FixedTime(FixedTime.Noon));
+		Queue(new QueuedIssue(7, "Fix sign-out"), new QueuedIssue(12, "Add User search"));
+		_issues.ListQueuedAsync("Sandcastle", Arg.Any<CancellationToken>())
+			.Returns(Outcome<IReadOnlyList<QueuedIssue>>.Ok([new QueuedIssue(7, "Fix sign-out"), new QueuedIssue(30, "Other")]));
+
+		// Act
+		Outcome<Job> next = await sut.NextAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		next.Value.Should().BeEquivalentTo(new { Issue = 12 });
+		_jobs.For(7).ReadJob().ErrorCode.Should().Be("Job.NotFound");
+	}
+
+	[Fact]
+	public async Task NextAsync_WhenGitHubCantListAnExcludedLabel_FailsWithItsErrorAndStartsNothing()
+	{
+		// Arrange
+		Pipeline sut = new(
+			_jobs, s_config with { Labels = s_config.Labels with { Exclusive = ["Sandcastle"] } }, _issues,
+			Substitute.For<IPullRequests>(), new FixedTime(FixedTime.Noon));
+		Queue(new QueuedIssue(7, "Fix sign-out"));
+		_issues.ListQueuedAsync("Sandcastle", Arg.Any<CancellationToken>())
+			.Returns(Outcome<IReadOnlyList<QueuedIssue>>.Fail("GitHub.Failed", "HTTP 502"));
+
+		// Act
+		Outcome<Job> next = await sut.NextAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		next.ErrorCode.Should().Be("GitHub.Failed");
+		_jobs.For(7).ReadJob().ErrorCode.Should().Be("Job.NotFound");
+	}
+
 	private void Queue(params QueuedIssue[] issues)
 	{
 		_issues.ListQueuedAsync("workshop", Arg.Any<CancellationToken>())
