@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.148](https://github.com/mpaulosky/Articles/releases/tag/v0.1.148) | 2026-12-12 | chore(workshop): Take the same engine bytes as upstream | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-405-chore-workshop-take-the-same-engine-bytes-as-upstream.md) |
 | [v0.1.147](https://github.com/mpaulosky/Articles/releases/tag/v0.1.147) | 2026-12-12 | chore(workshop): Port upstream's read-only spec-writer, per-repository dashboard and CodeQL | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-403-chore-workshop-port-upstream-s-read-only-spec-writer-per-repository-dashboard-and-codeql.md) |
 | [v0.1.146](https://github.com/mpaulosky/Articles/releases/tag/v0.1.146) | 2026-12-12 | feat(workshop): Adopt the Workshop and Auth0-Management's process | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-11-pr-397-feat-workshop-adopt-the-workshop-and-auth0-management-s-process.md) |
 | [v0.1.145](https://github.com/mpaulosky/Articles/releases/tag/v0.1.145) | 2026-12-11 | fix(deps): Lift the two transitive packages NuGet's audit now fails | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-11-pr-392-fix-deps-lift-the-two-transitive-packages-nuget-s-audit-now-fails.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.141](https://github.com/mpaulosky/Articles/releases/tag/v0.1.141) | 2026-10-26 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-10-26-pr-365-chore-re-apply-the-repo-ci-baseline-template.md) |
 | [v0.1.140](https://github.com/mpaulosky/Articles/releases/tag/v0.1.140) | 2026-10-26 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-10-26-pr-363-chore-re-apply-the-repo-ci-baseline-template.md) |
 | [v0.1.139](https://github.com/mpaulosky/Articles/releases/tag/v0.1.139) | 2026-10-26 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-10-26-pr-362-chore-re-apply-the-repo-ci-baseline-template.md) |
-| [v0.1.138](https://github.com/mpaulosky/Articles/releases/tag/v0.1.138) | 2026-10-26 | chore(sandcastle): Add the names the local review and the Owned modules read | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-10-26-pr-360-chore-sandcastle-add-the-names-the-local-review-and-the-owned-modules-read.md) |
 
 <!-- RELEASES_END -->
 
