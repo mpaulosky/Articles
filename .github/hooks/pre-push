@@ -29,8 +29,8 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 # The checks must leave the repository itself alone. A check that runs git in a temp folder with this hook's GIT_DIR
-# still set changes it instead: on 2026-12-11 one set core.bare to true and broke the main checkout (#408). So record
-# what every worktree shares (the config, branches, tags and worktrees) before the checks, and refuse the push if they
+# still set changes it instead: a git init there sets core.bare to true and breaks the main checkout. So record what
+# every worktree shares (the config, branches, tags and worktrees) before the checks, and refuse the push if they
 # changed it, even when the checks failed. The hook only reports it; a person decides what to restore.
 common="$(git rev-parse --path-format=absolute --git-common-dir)"
 repository_state() {

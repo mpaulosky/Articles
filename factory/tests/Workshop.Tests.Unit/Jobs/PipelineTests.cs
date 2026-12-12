@@ -151,6 +151,25 @@ public sealed class PipelineTests : IDisposable
 	}
 
 	[Fact]
+	public async Task MoveAsync_BackToBuildForAConflict_KeepsTheRoundAndFilesNothing()
+	{
+		// Arrange
+		Save(new Job(42, "Add User search", JobStage.Approve, 2, []));
+		string folder = Path.Combine(_folder.Path, "factory", "jobs", "42");
+		await File.WriteAllTextAsync(Path.Combine(folder, "review-code.json"), """{ "verdict": "pass" }""",
+			TestContext.Current.CancellationToken);
+
+		// Act
+		Outcome<Job> moved = await _pipeline.MoveAsync(42, JobStage.Build, "conflicts with main",
+			TestContext.Current.CancellationToken, conflict: true);
+
+		// Assert
+		moved.Value.Should().BeEquivalentTo(new { Stage = JobStage.Build, Round = 2 });
+		_jobs.For(42).ReadJob().Value!.History.Should().ContainSingle().Which.Conflict.Should().BeTrue();
+		Directory.Exists(Path.Combine(folder, "rounds")).Should().BeFalse();
+	}
+
+	[Fact]
 	public async Task MoveAsync_IllegalMoveToBuild_FilesNothing()
 	{
 		// Arrange
@@ -339,6 +358,35 @@ public sealed class PipelineTests : IDisposable
 		// Assert
 		next.ErrorCode.Should().Be("Queue.Full");
 		_jobs.For(7).ReadJob().ErrorCode.Should().Be("Job.NotFound");
+	}
+
+	[Fact]
+	public async Task NextAsync_ManualJobParkedAtBuildAtConcurrencyOne_FailsWithQueueFull()
+	{
+		// Arrange
+		Save(Job.Start(3, "Rotate the release token", JobTrack.Manual) with { Stage = JobStage.Build, Round = 1 });
+		Queue(new QueuedIssue(7, "Fix sign-out"));
+
+		// Act
+		Outcome<Job> next = await _pipeline.NextAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		next.ErrorCode.Should().Be("Queue.Full");
+	}
+
+	[Fact]
+	public async Task NextAsync_QueuedIssueWithAFinishedManualJob_NeverStartsIt()
+	{
+		// Arrange
+		Save(Job.Start(3, "Rotate the release token", JobTrack.Manual) with { Stage = JobStage.Merged });
+		Queue(new QueuedIssue(3, "Rotate the release token"));
+
+		// Act
+		Outcome<Job> next = await _pipeline.NextAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		next.ErrorCode.Should().Be("Queue.Empty");
+		_jobs.For(3).ReadJob().Value!.Track.Should().Be(JobTrack.Manual);
 	}
 
 	[Theory]

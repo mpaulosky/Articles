@@ -20,7 +20,16 @@ namespace Workshop.Jobs;
 /// <param name="Stage">Where the job is.</param>
 /// <param name="Round">The build round: 0 before the first build, then 1, 2 and so on.</param>
 /// <param name="History">Every move so far, oldest first.</param>
-public sealed record Job(int Issue, string Title, JobStage Stage, int Round, IReadOnlyList<JobEvent> History)
+/// <param name="Track">
+///   Who builds it; <see cref="JobTrack.Workshop" /> for a <c>job.json</c> written before jobs had a track.
+/// </param>
+public sealed record Job(
+	int Issue,
+	string Title,
+	JobStage Stage,
+	int Round,
+	IReadOnlyList<JobEvent> History,
+	JobTrack Track = JobTrack.Workshop)
 {
 	private static readonly FrozenDictionary<JobStage, JobStage[]> s_legalMoves = new Dictionary<JobStage, JobStage[]>
 	{
@@ -47,10 +56,11 @@ public sealed record Job(int Issue, string Title, JobStage Stage, int Round, IRe
 	/// </summary>
 	/// <param name="issue">The issue number.</param>
 	/// <param name="title">The issue's title.</param>
+	/// <param name="track">Who builds it.</param>
 	/// <returns>The new job.</returns>
-	public static Job Start(int issue, string title)
+	public static Job Start(int issue, string title, JobTrack track = JobTrack.Workshop)
 	{
-		return new Job(issue, title, JobStage.Intake, 0, []);
+		return new Job(issue, title, JobStage.Intake, 0, [], track);
 	}
 
 	/// <summary>
@@ -68,18 +78,31 @@ public sealed record Job(int Issue, string Title, JobStage Stage, int Round, IRe
 
 	/// <summary>
 	///   Moves the job to <paramref name="to" /> when that's a legal move, starting a new build round on each move to
-	///   <see cref="JobStage.Build" />.
+	///   <see cref="JobStage.Build" />, except one for a conflict with <c>main</c>.
 	/// </summary>
 	/// <param name="to">The stage to move to.</param>
-	/// <param name="maxBuildRounds">The rounds a job gets before a person is asked.</param>
+	/// <param name="maxBuildRounds">
+	///   The rounds a job gets before a person is asked, and as many send-backs for a conflict with <c>main</c>.
+	/// </param>
 	/// <param name="at">When the move happens.</param>
 	/// <param name="note">Why, for the history.</param>
-	/// <returns>The moved job, or <c>Job.IllegalMove</c> or <c>Job.RoundsExhausted</c>.</returns>
-	public Outcome<Job> MoveTo(JobStage to, int maxBuildRounds, DateTimeOffset at, string? note)
+	/// <param name="conflict">
+	///   The gate or the merge found the branch conflicts with <c>main</c>: a move back to Build from Gate or Approve
+	///   that keeps the round, since the builder's work wasn't wrong; <c>main</c> moved under it.
+	/// </param>
+	/// <returns>
+	///   The moved job, or <c>Job.IllegalMove</c>, <c>Job.RoundsExhausted</c> or <c>Job.ConflictsExhausted</c>.
+	/// </returns>
+	public Outcome<Job> MoveTo(JobStage to, int maxBuildRounds, DateTimeOffset at, string? note, bool conflict = false)
 	{
 		if (!s_legalMoves.TryGetValue(Stage, out JobStage[]? moves) || !moves.Contains(to))
 		{
 			return Outcome<Job>.Fail("Job.IllegalMove", $"Job {Issue} can't move from {Stage} to {to}.");
+		}
+
+		if (conflict)
+		{
+			return MoveBackForAConflict(to, maxBuildRounds, at, note);
 		}
 
 		// A gate, reviewer or approver sending the job back is an automatic round, and those are capped; a person
@@ -97,6 +120,30 @@ public sealed record Job(int Issue, string Title, JobStage Stage, int Round, IRe
 			Stage = to,
 			Round = to == JobStage.Build ? Round + 1 : Round,
 			History = [.. History, new JobEvent(Stage, to, at, note)],
+		});
+	}
+
+	private Outcome<Job> MoveBackForAConflict(JobStage to, int maxBuildRounds, DateTimeOffset at, string? note)
+	{
+		if (to != JobStage.Build || Stage is not (JobStage.Gate or JobStage.Approve))
+		{
+			return Outcome<Job>.Fail(
+				"Job.IllegalMove",
+				$"Job {Issue} can't move from {Stage} to {to} for a conflict: only a gate or a merge sends a job back to Build for one.");
+		}
+
+		// A conflict keeps the round, so it's capped on its own: main can't keep a job going back forever.
+		if (History.Count(move => move.Conflict) >= maxBuildRounds)
+		{
+			return Outcome<Job>.Fail(
+				"Job.ConflictsExhausted",
+				$"Job {Issue} has gone back for {maxBuildRounds} conflicts with main; escalate it to a person.");
+		}
+
+		return Outcome<Job>.Ok(this with
+		{
+			Stage = to,
+			History = [.. History, new JobEvent(Stage, to, at, note, Conflict: true)],
 		});
 	}
 }

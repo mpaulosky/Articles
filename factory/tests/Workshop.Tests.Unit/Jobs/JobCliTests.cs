@@ -53,8 +53,10 @@ public sealed class JobCliTests : IDisposable
 	[InlineData("fly")]
 	[InlineData("new", "x", "Title")]
 	[InlineData("new", "0", "Title")]
+	[InlineData("new", "42", "Title", "--manul")]
 	[InlineData("move", "42")]
 	[InlineData("move", "42", "spec", "--notes", "x")]
+	[InlineData("move", "42", "build", "--note", "x", "--conflict")]
 	[InlineData("show", "-1")]
 	[InlineData("merge", "42", "now")]
 	[InlineData("next", "7")]
@@ -83,6 +85,33 @@ public sealed class JobCliTests : IDisposable
 		exitCode.Should().Be(0);
 		_output.ToString().Should().BeEmpty();
 		_jobs.For(42).ReadJob().Value!.Title.Should().Be("Add User search");
+	}
+
+	[Fact]
+	public async Task RunAsync_NewManual_SavesAManualJob()
+	{
+		// Arrange
+
+		// Act
+		int exitCode = await _cli.RunAsync(
+			["new", "42", "Rotate the release token", "--manual"], TestContext.Current.CancellationToken);
+
+		// Assert
+		exitCode.Should().Be(0);
+		_jobs.For(42).ReadJob().Value!.Track.Should().Be(JobTrack.Manual);
+	}
+
+	[Fact]
+	public async Task RunAsync_ShowManualJob_PrintsItsTrack()
+	{
+		// Arrange
+		await _cli.RunAsync(["new", "42", "Rotate the release token", "--manual"], TestContext.Current.CancellationToken);
+
+		// Act
+		await _cli.RunAsync(["show", "42"], TestContext.Current.CancellationToken);
+
+		// Assert
+		_output.ToString().Should().Contain("\"track\": \"Manual\"");
 	}
 
 	[Fact]
@@ -120,6 +149,27 @@ public sealed class JobCliTests : IDisposable
 	}
 
 	[Theory]
+	[InlineData("move", "42", "build", "--conflict")]
+	[InlineData("move", "42", "build", "--conflict", "--note", "conflicts with main")]
+	public async Task RunAsync_MoveBackToBuildForAConflict_KeepsTheRound(params string[] args)
+	{
+		// Arrange
+		_jobs.For(42).WriteJob(new Job(42, "Add User search", JobStage.Gate, 2, []));
+
+		// Act
+		int exitCode = await _cli.RunAsync(args, TestContext.Current.CancellationToken);
+
+		// Assert
+		exitCode.Should().Be(0);
+		_jobs.For(42).ReadJob().Value.Should().BeEquivalentTo(new
+		{
+			Stage = JobStage.Build,
+			Round = 2,
+			History = new[] { new { Conflict = true } },
+		});
+	}
+
+	[Theory]
 	[InlineData("nowhere")]
 	[InlineData("3")]
 	public async Task RunAsync_MoveToAStageThatDoesntExist_IsRefusedWithUnknownStage(string stage)
@@ -140,7 +190,7 @@ public sealed class JobCliTests : IDisposable
 	public async Task RunAsync_List_PrintsOneLinePerJob()
 	{
 		// Arrange
-		await _cli.RunAsync(["new", "42", "Add User search"], TestContext.Current.CancellationToken);
+		await _cli.RunAsync(["new", "42", "Add User search", "--manual"], TestContext.Current.CancellationToken);
 		await _cli.RunAsync(["new", "7", "Fix sign-out"], TestContext.Current.CancellationToken);
 
 		// Act
@@ -148,7 +198,9 @@ public sealed class JobCliTests : IDisposable
 
 		// Assert
 		exitCode.Should().Be(0);
-		_output.ToString().Should().Be($"7\tIntake\t0\tFix sign-out{Environment.NewLine}42\tIntake\t0\tAdd User search{Environment.NewLine}");
+		_output.ToString().Should().Be(
+			$"7\tIntake\t0\tWorkshop\tFix sign-out{Environment.NewLine}"
+				+ $"42\tIntake\t0\tManual\tAdd User search{Environment.NewLine}");
 	}
 
 	[Fact]
