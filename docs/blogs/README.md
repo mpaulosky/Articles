@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-12 | [chore(workshop): Reapply the Workshop v0.2.20](2026-12-12-pr-422-chore-workshop-reapply-the-workshop-v0-2-20.md) | release,automation |
 | 2026-12-12 | [chore(workshop): Reapply the Workshop v0.2.19](2026-12-12-pr-419-chore-workshop-reapply-the-workshop-v0-2-19.md) | release,automation |
 | 2026-12-12 | [chore(workshop): Reapply the Workshop at v0.2.18](2026-12-12-pr-416-chore-workshop-reapply-the-workshop-at-v0-2-18.md) | release,automation |
 | 2026-12-12 | [chore(workshop): Reapply the Workshop at v0.2.16](2026-12-12-pr-412-chore-workshop-reapply-the-workshop-at-v0-2-16.md) | release,automation |
