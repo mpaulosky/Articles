@@ -17,6 +17,7 @@ using Web.Services;
 
 namespace Web.Tests;
 
+[Collection(GitHubMetadataProviderTestCollectionDefinition.Name)]
 public class GitHubMetadataProviderTests
 {
 	[Theory]
