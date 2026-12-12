@@ -3,7 +3,7 @@
 // File Name :     PriceListTests.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
+// Solution Name : Workshop
 // Project Name :  Workshop.Tests.Unit
 // =============================================
 
@@ -103,20 +103,6 @@ public sealed class PriceListTests : IDisposable
 
 		// Assert
 		outcome.ErrorCode.Should().Be("Config.Invalid");
-	}
-
-	[Fact]
-	public void Load_TheRepositorysConfig_HasAPriceForEveryModelTheAgentsUse()
-	{
-		// Arrange
-		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
-
-		// Act
-		PriceList prices = PriceList.Load(path).Value!;
-
-		// Assert
-		string[] models = ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
-		models.Should().AllSatisfy(model => prices.CostOf(new TokenUsage(model, 1, 1, 1, 1, 1)).Should().BePositive());
 	}
 
 	private PriceList Load(string json)

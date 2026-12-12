@@ -3,7 +3,7 @@
 // File Name :     ProtectedPaths.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
+// Solution Name : Workshop
 // Project Name :  Workshop
 // =============================================
 

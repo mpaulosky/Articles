@@ -3,7 +3,7 @@
 // File Name :     DashboardJob.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
+// Solution Name : Workshop
 // Project Name :  Workshop
 // =============================================
 

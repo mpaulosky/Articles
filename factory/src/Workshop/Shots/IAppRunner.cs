@@ -3,7 +3,7 @@
 // File Name :     IAppRunner.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
+// Solution Name : Workshop
 // Project Name :  Workshop
 // =============================================
 

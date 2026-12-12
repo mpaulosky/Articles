@@ -18,7 +18,7 @@
   writes `gate.json` and `gate.log` to `factory/jobs/<issue>/`, with `gate.md`, a copy of the run's
   `TestResults/summary.md`, whenever the checks wrote one (Articles' `checks.sh` doesn't yet, so there's no `gate.md`).
   It deletes an earlier `gate.json` and `gate.md` first. Only `job.cs` moves a job. It also fails a branch whose
-  first `src/` change comes before a `tests/` commit, that leaves a changed `src/` file under 80% line coverage, or that
+  first change to code comes before a commit to tests, that leaves a changed code file under 80% line coverage, or that
   runs fewer tests than `main` did where the branch starts (`factory/jobs/main-tests.json`, from `gate.cs --baseline`).
   It fails a committed `*.received.*` snapshot, and a changed `*.verified.*` baseline unless intake flagged `ui`.
   It fails a `.cs` or `.razor` line the branch adds that's wider than `gate.maxLineWidth` in `factory/config.json`
@@ -27,8 +27,9 @@
   `--push` pushes through the pre-push hook, which runs `checks.sh` again.
   It lists the changed files that match `humanPaths` in `factory/config.json` as `humanPaths` in `gate.json`, without
   failing; `/workshop` then escalates the job at Approve instead of spawning the approver.
+  Code and tests are the folders in `gate.codeFolders` and `gate.testFolders` (`src/` and `tests/` without them).
   It reads the job's `kind` from `intake.json`: refactor and test-fix jobs skip test-first, a refactor may not touch
-  `tests/` and a test-fix may not touch `src/`. With no `intake.json` the kind is unknown; one that isn't JSON is refused
+  tests and a test-fix may not touch code. With no `intake.json` the kind is unknown; one that isn't JSON is refused
   with `JobFile.Unreadable`.
 - `Gate` (`factory/src/Workshop/Gates/`) makes every decision behind `gate.cs`: it reads the intake and the baseline,
   judges the commits, writes the report through `JobFolder` and pushes only after a pass, answering with an `Outcome`
@@ -49,11 +50,13 @@
 - `job.cs next` skips a queued issue that also carries a label in `labels.exclusive` (`needs-triage` here), in any
   case, read from the labels GitHub lists with the queue, so an issue not yet triaged never starts a job. `Queue.Empty` says how many it skipped.
 - A protected or human path that starts with `**/` matches the root's file too, as in a `.gitignore`.
-- Not used in Articles yet, which has no preview host: `shoot.cs` runs the job's preview host (`preview/UI.Preview`) on its UI port (`browser` in `factory/config.json`: each
+- `shoot.cs` runs the job's preview host (`browser.preview.project`; with no `browser.preview` it prints `NONE`, as in
+  Articles, which has no preview host yet) on its UI port (`browser` in `factory/config.json`: each
   job gets `portBase + portStride * issue`, plus 0 for the builder, 1 for UX and 2 for UI) and shoots each changed page,
   each page that uses a changed component, and the pages of a feature whose other files changed (the home page when none
-  does), in Light and Dark and each configured Palette to `factory/jobs/<issue>/shots/`. For the Users page it also clicks
-  through to the failed-change and reload-failure alerts and shoots each wide and narrow. Playwright installs its own
+  does), in Light and Dark and each configured Palette to `factory/jobs/<issue>/shots/`. Pages are the Razor files under
+  `pagesFolder`, and slices the folders under `featuresFolder`. For each page in `alertRoutes` it also clicks through to
+  the failed-change and reload-failure alerts and shoots each wide and narrow. Playwright installs its own
   Chromium on first use; where it can't download one, set `WORKSHOP_CHROMIUM` to a Chromium on the machine. Playwright
   for .NET needs reflection-based JSON, so `shoot.cs` turns it back on; the Workshop library stays source-generated.
 - `cost.cs` prices the transcripts of the agent runs `/workshop` named `#<issue> <role>`, found under Claude Code's
@@ -83,3 +86,13 @@
   (`specWriter`, from `routing.spec` in `factory/config.json`, the first override matching the kind and risk or else the
   default) and the reviewers with theirs. `Router` makes both choices; `RouteCli` refuses an intake without all three
   with `Route.BadIntake`.
+- The engine (`factory/src`, `factory/tests/Workshop.Tests.Unit`, `factory/bin`) is meant to be the same bytes in every
+  repository that runs the Workshop: what differs between them goes in `factory/config.json`, and its files carry the
+  header with `Solution Name : Workshop`. Don't name this app's paths or pages in it. A test that reads this
+  repository's own files (`RepositoryRoot`: its config, agents, skills or hooks) goes in `Workshop.Tests.Repository`,
+  which each repository keeps for itself.
+- The engine (`factory/src`, `factory/tests/Workshop.Tests.Unit`, `factory/bin`) is meant to be the same bytes in every
+  repository that runs the Workshop: what differs between them goes in `factory/config.json`, and its files carry the
+  header with `Solution Name : Workshop`. Don't name this app's paths or pages in it. A test that reads this
+  repository's own files (`RepositoryRoot`: its config, agents, skills or hooks) goes in `Workshop.Tests.Repository`,
+  which each repository keeps for itself.

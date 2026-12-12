@@ -3,7 +3,7 @@
 // File Name :     BrowserSettings.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
+// Solution Name : Workshop
 // Project Name :  Workshop
 // =============================================
 
@@ -15,4 +15,6 @@ namespace Workshop.Config;
 /// <param name="PortBase">The first port; a job's ports start at <c>PortBase + PortStride * issue</c>.</param>
 /// <param name="PortStride">How many ports each job has: at least one each for the builder, the UX and the UI reviewer.</param>
 /// <param name="Palettes">The Palettes each page is shot in, by their cookie value, such as <c>blue</c>.</param>
-public sealed record BrowserSettings(int PortBase, int PortStride, IReadOnlyList<string> Palettes);
+/// <param name="Preview">The preview host the reviews run; left out, there's none and nothing to shoot.</param>
+public sealed record BrowserSettings(
+	int PortBase, int PortStride, IReadOnlyList<string> Palettes, PreviewSettings? Preview = null);
