@@ -27,7 +27,8 @@ This repository is designed to create a Web application that allows a user to
 - [src](../src): the .NET projects (the Blazor web app and its Aspire host).
 - [tests](../tests): architecture, unit, component, integration and end-to-end test suites.
 - [docs](./): the development process, decisions, ADRs and release posts.
-- [.github](../.github): CI, release and lint workflows, git hooks and contributor instructions.
+- [factory](../factory): the Workshop, which builds changes from issues, and `checks.sh`, the checks CI runs.
+- [.github](../.github): CI, CodeQL and release workflows, the pre-push hook and contributor instructions.
 
 ## Documentation
 
