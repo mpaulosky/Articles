@@ -30,7 +30,8 @@ git config core.hooksPath .github/hooks
 dotnet restore Articles.slnx
 ```
 
-The pre-push hook refuses a push to `main` and runs `factory/checks.sh` before any other push.
+The pre-push hook refuses a push to `main` and runs `factory/checks.sh` before any other push. It also refuses the push
+when the checks changed the repository itself (its config, branches, tags or worktrees), and lists what changed.
 
 ### 3. Run the app
 
