@@ -4,6 +4,8 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-12 | [chore(workshop): Port upstream's read-only spec-writer, per-repository dashboard and CodeQL](2026-12-12-pr-403-chore-workshop-port-upstream-s-read-only-spec-writer-per-repository-dashboard-and-codeql.md) | release,automation |
+| 2026-12-11 | [feat(workshop): Adopt the Workshop and Auth0-Management's process](2026-12-11-pr-397-feat-workshop-adopt-the-workshop-and-auth0-management-s-process.md) | release,automation |
 | 2026-12-11 | [fix(deps): Lift the two transitive packages NuGet's audit now fails](2026-12-11-pr-392-fix-deps-lift-the-two-transitive-packages-nuget-s-audit-now-fails.md) | release,automation |
 | 2026-11-29 | [build(deps): Upgrade Aspire to 17.0.0](2026-11-29-pr-384-build-deps-upgrade-aspire-to-17-0-0.md) | release,automation |
 | 2026-11-18 | [chore(sandcastle): Rename the sandbox gate to sandbox-gate.sh](2026-11-18-pr-376-chore-sandcastle-rename-the-sandbox-gate-to-sandbox-gate-sh.md) | release,automation |
