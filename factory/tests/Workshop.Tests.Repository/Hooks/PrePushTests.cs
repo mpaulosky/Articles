@@ -12,12 +12,12 @@ using System.Diagnostics;
 namespace Workshop.Tests.Repository.Hooks;
 
 // .github/hooks/pre-push runs factory/checks.sh. A check that runs git in a temp folder with the hook's GIT_DIR still
-// set changes the repository itself: on 2026-12-11 one flipped core.bare to true and broke the main checkout (#408).
-// Each test copies the real hook into a scratch repository, with a stand-in checks.sh, and pushes from a linked
-// worktree, as the incident did.
+// set changes the repository itself: a git init there flips core.bare to true and breaks the main checkout. Each test
+// copies the real hook into a scratch repository, with a stand-in checks.sh, and pushes from a linked worktree, where
+// that happens.
 public sealed class PrePushTests
 {
-	// What the incident's test did: git init in a temp folder, with the hook's GIT_DIR and GIT_INDEX_FILE inherited.
+	// What such a check does: git init in a temp folder, with the hook's GIT_DIR and GIT_INDEX_FILE inherited.
 	private const string InitInTempFolder = "cd \"$(mktemp -d)\" && git init -q";
 
 	[Fact]

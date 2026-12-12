@@ -63,6 +63,32 @@ public class JobTests
 		job.History.Should().BeEmpty();
 	}
 
+	[Fact]
+	public void Start_WithoutATrack_IsAWorkshopJob()
+	{
+		// Arrange
+
+		// Act
+		Job job = Job.Start(42, "Add User search");
+
+		// Assert
+		job.Track.Should().Be(JobTrack.Workshop);
+	}
+
+	[Fact]
+	public void Start_OnTheManualTrack_KeepsItsTrackThroughEveryMove()
+	{
+		// Arrange
+		Job job = Job.Start(42, "Rotate the release token", JobTrack.Manual);
+
+		// Act
+		Job moved = job.MoveTo(JobStage.Spec, MaxRounds, FixedTime.Noon, null).Value!
+			.MoveTo(JobStage.Build, MaxRounds, FixedTime.Noon, null).Value!;
+
+		// Assert
+		moved.Track.Should().Be(JobTrack.Manual);
+	}
+
 	[Theory]
 	[MemberData(nameof(LegalMoves))]
 	public void MoveTo_LegalMove_MovesAndRecordsIt(JobStage from, JobStage to)
@@ -140,6 +166,79 @@ public class JobTests
 
 		// Assert
 		outcome.ErrorCode.Should().Be("Job.RoundsExhausted");
+	}
+
+	[Theory]
+	[InlineData(JobStage.Gate)]
+	[InlineData(JobStage.Approve)]
+	public void MoveTo_BuildForAConflictWithMain_KeepsTheRoundAndRecordsTheConflict(JobStage from)
+	{
+		// Arrange
+		Job job = Job.Start(42, "Add User search") with { Stage = from, Round = 2 };
+
+		// Act
+		Outcome<Job> outcome = job.MoveTo(JobStage.Build, MaxRounds, FixedTime.Noon, "conflicts with main", conflict: true);
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(new
+		{
+			Stage = JobStage.Build,
+			Round = 2,
+			History = new[] { new JobEvent(from, JobStage.Build, FixedTime.Noon, "conflicts with main", Conflict: true) },
+		});
+	}
+
+	[Theory]
+	[InlineData(JobStage.Gate)]
+	[InlineData(JobStage.Approve)]
+	public void MoveTo_BuildForAConflictAfterTheLastRound_IsNotRefused(JobStage from)
+	{
+		// Arrange
+		Job job = Job.Start(42, "Add User search") with { Stage = from, Round = MaxRounds };
+
+		// Act
+		Outcome<Job> outcome = job.MoveTo(JobStage.Build, MaxRounds, FixedTime.Noon, note: null, conflict: true);
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(new { Stage = JobStage.Build, Round = MaxRounds });
+	}
+
+	[Theory]
+	[InlineData(JobStage.Review, JobStage.Build)]
+	[InlineData(JobStage.Escalated, JobStage.Build)]
+	[InlineData(JobStage.Spec, JobStage.Build)]
+	[InlineData(JobStage.Gate, JobStage.Escalated)]
+	[InlineData(JobStage.Approve, JobStage.Merged)]
+	public void MoveTo_ConflictOtherThanGateOrApproveBackToBuild_IsRefused(JobStage from, JobStage to)
+	{
+		// Arrange
+		Job job = Job.Start(42, "Add User search") with { Stage = from, Round = 1 };
+
+		// Act
+		Outcome<Job> outcome = job.MoveTo(to, MaxRounds, FixedTime.Noon, note: null, conflict: true);
+
+		// Assert
+		outcome.ErrorCode.Should().Be("Job.IllegalMove");
+	}
+
+	[Fact]
+	public void MoveTo_ConflictAfterAsManyConflictsAsRounds_IsRefusedSoAPersonIsAsked()
+	{
+		// Arrange
+		JobEvent conflict = new(JobStage.Gate, JobStage.Build, FixedTime.Noon, "conflicts with main", Conflict: true);
+		JobEvent other = new(JobStage.Gate, JobStage.Build, FixedTime.Noon, "gate failed");
+		Job job = Job.Start(42, "Add User search") with
+		{
+			Stage = JobStage.Gate,
+			Round = 2,
+			History = [conflict, other, conflict, conflict],
+		};
+
+		// Act
+		Outcome<Job> outcome = job.MoveTo(JobStage.Build, MaxRounds, FixedTime.Noon, note: null, conflict: true);
+
+		// Assert
+		outcome.ErrorCode.Should().Be("Job.ConflictsExhausted");
 	}
 
 	[Theory]

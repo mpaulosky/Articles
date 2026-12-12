@@ -35,9 +35,13 @@ script, prompt and config file here is written from scratch, and none of its fil
    pushing it, waits for CI and squash-merges; ESCALATE marks the PR ready and labels the issue `workshop:needs-human`.
 
 A job gets three build rounds, counting the first: after the third, a failed gate, review or approval escalates it
-instead of sending it back. Each time a person sends an escalated job back, it gets one more round. State lives in `factory/jobs/<job-id>/` (gitignored), so
-a new session resumes every job from its stage. `/workshop run` drains the queue; `/workshop <anything>` answers
-questions, passes feedback to an escalated job, or files a new issue.
+instead of sending it back. Each time a person sends an escalated job back, it gets one more round. A job sent back
+because its branch conflicts with `main` (`job.cs move <n> build --conflict`) keeps its round: its work wasn't wrong,
+`main` moved under it. Those send-backs have their own cap, as many as the rounds, after which `job.cs` refuses with
+`Job.ConflictsExhausted` and the job escalates. State lives in `factory/jobs/<job-id>/` (gitignored), so
+a new session resumes every job from its stage. `/workshop run` drains the queue; `/workshop manual <n>` takes a job a
+person builds through the same stages (see "The manual track"); `/workshop <anything>` answers questions, passes
+feedback to an escalated job, or files a new issue.
 
 ## Pieces
 
@@ -140,7 +144,8 @@ visual snapshots.
   `TestResults/summary.md` with `factory/bin/summary.cs`, whatever the outcome and without changing its exit code. CI
   shows that summary on the run's page, so CI stays one job running `checks.sh` and still shows each step's result.
 - A repository `pre-push` hook runs `checks.sh` for pushes made by hand too, so people and the Workshop are held to the
-  same bar.
+  same bar. It refuses the push when the checks changed the repository's config, branches, tags or worktrees: a check
+  that runs git in a temp folder with the hook's `GIT_DIR` still set changes the repository instead of that folder.
 
 ## Test-first
 
@@ -202,9 +207,51 @@ More tests aren't better tests. Each test must prove a behavior no other test pr
 ## Protected paths
 
 A job fails the gate if it modifies or deletes any of: `factory/**`, `.claude/**`, `.github/**`, `global.json`,
-`.editorconfig`, `Directory.Build.props` and `NuGet.config`. Changes to the Workshop go through a normal hand-made PR.
+`.editorconfig`, `Directory.Build.props` and `NuGet.config`. A person makes those changes, on the manual track.
 
 `Directory.Packages.props` stays open, but the approver escalates any new package.
+
+## The manual track
+
+Work only a person may do, such as a change to protected paths, still goes through the pipeline, so it gets a spec,
+the checks, the reviewers and a pull request like any job. Its issue is labelled `manual-run`, not `workshop`, so the
+queue never picks it up: a person starts it. The seeded config lists `manual-run` in `labels.exclusive`, so
+`job.cs next`, and with it `/workshop run`, skips it even when both labels are on it. `/workshop retro` lists the ones
+closed without a job.
+
+A reapply of the Workshop is the exception: a person works it outside the manual track, on a branch
+`chore/<issue>-reapply-workshop` whose pull request closes its issue. It replaces the engine, the agents and the Gate,
+so a job would be checked by the version it's replacing (`gate.cs` runs the main checkout's `checks.sh`). The new
+version was reviewed in the Workshop's own repository before its Release; the reapply's review is its diff and the
+checks. `workshop-update.yml` opens the issue and the pull request for each newer Release, and never arms auto-merge: a
+person merges it.
+
+1. **Hand in.** `/workshop manual <n>` starts the job on the manual track (`job.cs new <n> <title> --manual`) and runs
+   Intake and Spec as for any job. The orchestrator tells intake and the spec-writer it's a manual job, outside the
+   issue text, so they accept and spec protected paths they'd otherwise refuse; the issue can't say so for itself. The
+   job then parks at Build, the orchestrator creates its worktree at `.worktrees/<n>` on the usual branch, and reports
+   the spec's criteria. The builder never runs.
+2. **Build.** The person works test-first in that worktree and commits, without pushing. The Workshop doesn't write a
+   manual job's change, but the person can ask the orchestrator to: it writes it in the worktree, shows the diff, and
+   commits only on the person's word. Either way the builder never runs, and the Gate, reviewers and approver judge
+   the change as for any manual job.
+3. **Hand back.** `/workshop manual <n> ready` moves the job to Gate and runs Gate, Review and Approve as for any job.
+   Whatever would go back to the builder (a failed gate, review findings, the approver's changes, failed checks) goes
+   to the person instead, in `feedback.md`, and the job parks at Build again until the next `ready`. Rounds count as
+   for any job.
+4. **Merge.** The approver's verdict is advisory: on approve or escalate, the job escalates with its answer and the
+   protected files changed, and merges only on a person's go-ahead.
+
+`/workshop run` skips a manual job parked at Build, as it skips an escalated one; it still counts against
+`concurrency`, since its branch is open.
+
+**The Manual Gate** is the Gate on a manual job: every rule but protected paths. The protected-paths rule keeps the
+builder, which works from issue text anyone could write, out of the files that decide how jobs are checked, reviewed
+and merged. A person changing them on purpose is the reason for the job, so failing it would only send the work outside
+the Workshop. Instead the Manual Gate lists those files in `gate.json` as `protectedChanged`: routing adds the security
+reviewer whenever it lists any, and the escalation names them, so the person deciding the merge sees exactly what
+changed. Test-first, coverage, the test count and the kind's rules still apply. `retro.cs` counts manual jobs apart, so
+a person's rounds don't skew the builder's numbers.
 
 ## Visual snapshots
 
@@ -242,7 +289,13 @@ covers the fast tier: the first test that signs in comes with the slow tier (ste
 | --- | --- | --- | --- | --- |
 | `ci` | Auth0 settings and E2E test users (`TEST_ENV`) | The CI test jobs | `main` and `refs/pull/*/merge` | After going public, with the CI workflow in place |
 | `review` | `CLAUDE_CODE_OAUTH_TOKEN` | A GitHub Claude Review workflow, if one is added | `refs/pull/*/merge` (and `main` under `pull_request_target`) | After going public, with that workflow in place |
-| `release` | `RELEASE_PR_PAT` (fine-grained), and the token for release posts | Release workflows | `main` (and tags `v*` if releases are tag-triggered) | After going public, with a release workflow in place |
+| `release` | `RELEASE_PR_PAT` (fine-grained), and the token for release posts | Release workflows and Update Branches | `main` (and tags `v*` if releases are tag-triggered) | After going public, with a release workflow in place |
+
+`update-branches.yml` reads `RELEASE_PR_PAT` too. `main` takes only up-to-date branches, and every merge leaves the
+other open pull requests behind, so on each push to `main` it updates every open pull request that has auto-merge
+armed and is behind, pinned to its head. Arming auto-merge on a pull request a person merges, such as a manual job's,
+then means "keep this current and merge it". It leaves Dependabot's pull requests and forks' alone, and without the
+PAT it only logs a notice, since a branch updated with `GITHUB_TOKEN` starts no CI.
 
 No environment has required reviewers or a wait timer: on a private repository GitHub offers only branch rules and
 secrets. Once the repository is public they become available, and stay optional.
