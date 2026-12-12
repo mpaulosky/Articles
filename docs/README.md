@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.153](https://github.com/mpaulosky/Articles/releases/tag/v0.1.153) | 2026-12-12 | chore(workshop): Reapply the Workshop at v0.2.18 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-416-chore-workshop-reapply-the-workshop-at-v0-2-18.md) |
 | [v0.1.152](https://github.com/mpaulosky/Articles/releases/tag/v0.1.152) | 2026-12-12 | chore(workshop): Reapply the Workshop at v0.2.16 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-412-chore-workshop-reapply-the-workshop-at-v0-2-16.md) |
 | [v0.1.151](https://github.com/mpaulosky/Articles/releases/tag/v0.1.151) | 2026-12-12 | fix(hooks): Refuse a push when the checks change the repository | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-410-fix-hooks-refuse-a-push-when-the-checks-change-the-repository.md) |
 | [v0.1.150](https://github.com/mpaulosky/Articles/releases/tag/v0.1.150) | 2026-12-12 | test(web): Run GitHubMetadataProviderTests in a non-parallel collection | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-409-test-web-run-githubmetadataprovidertests-in-a-non-parallel-collection.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.146](https://github.com/mpaulosky/Articles/releases/tag/v0.1.146) | 2026-12-12 | feat(workshop): Adopt the Workshop and Auth0-Management's process | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-11-pr-397-feat-workshop-adopt-the-workshop-and-auth0-management-s-process.md) |
 | [v0.1.145](https://github.com/mpaulosky/Articles/releases/tag/v0.1.145) | 2026-12-11 | fix(deps): Lift the two transitive packages NuGet's audit now fails | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-11-pr-392-fix-deps-lift-the-two-transitive-packages-nuget-s-audit-now-fails.md) |
 | [v0.1.144](https://github.com/mpaulosky/Articles/releases/tag/v0.1.144) | 2026-11-29 | build(deps): Upgrade Aspire to 17.0.0 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-11-29-pr-384-build-deps-upgrade-aspire-to-17-0-0.md) |
-| [v0.1.143](https://github.com/mpaulosky/Articles/releases/tag/v0.1.143) | 2026-11-18 | chore(sandcastle): Rename the sandbox gate to sandbox-gate.sh | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-11-18-pr-376-chore-sandcastle-rename-the-sandbox-gate-to-sandbox-gate-sh.md) |
 
 <!-- RELEASES_END -->
 

@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-12 | [chore(workshop): Reapply the Workshop at v0.2.18](2026-12-12-pr-416-chore-workshop-reapply-the-workshop-at-v0-2-18.md) | release,automation |
 | 2026-12-12 | [chore(workshop): Reapply the Workshop at v0.2.16](2026-12-12-pr-412-chore-workshop-reapply-the-workshop-at-v0-2-16.md) | release,automation |
 | 2026-12-12 | [fix(hooks): Refuse a push when the checks change the repository](2026-12-12-pr-410-fix-hooks-refuse-a-push-when-the-checks-change-the-repository.md) | release,automation |
 | 2026-12-12 | [test(web): Run GitHubMetadataProviderTests in a non-parallel collection](2026-12-12-pr-409-test-web-run-githubmetadataprovidertests-in-a-non-parallel-collection.md) | release,automation |
