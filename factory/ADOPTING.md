@@ -51,8 +51,8 @@ Fix what that turns up in the target, not in the Workshop's code:
   they are, so the files stay the same bytes.
 - **The solution.** Add the three projects under a `/factory/` folder, so the IDE and `dotnet build` see them.
 - **The repository's tests.** `Workshop.Tests.Repository` checks this repository's files: its human paths, its agents'
-  wording, its line rule. Change or delete each test that doesn't hold for the target, and add the target's own. Never
-  change `Workshop.Tests.Unit` to make it pass: a failure there is a difference that belongs in config.
+  wording, its secret-listing hook. Change or delete each test that doesn't hold for the target, and add the target's
+  own. Never change `Workshop.Tests.Unit` to make it pass: a failure there is a difference that belongs in config.
 
 The engine's unit tests never call git, GitHub or the target's code, so they pass before anything else is set up.
 
@@ -63,7 +63,7 @@ The engine's unit tests never call git, GitHub or the target's code, so they pas
 | `factory/checks.sh` | This solution, pnpm, Aspire, Docker E2E tests, and its two slow test projects | Rewrite it. See the contract below. |
 | `factory/config.json` `gate` | Code in `src/`, tests in `tests/`, lines of 120 columns | Set `codeFolders`, `testFolders` (each ending in `/`) and `maxLineWidth` when the target differs; leave `gate` out otherwise. |
 | `factory/config.json` `labels.exclusive` | None | List labels that keep an issue out of the queue even with `workshop` on it, such as another tool's. |
-| `factory/config.json` `protectedPaths` | This repository's build and CI files | List the target's: `factory/**`, `.claude/**`, `.github/**`, `global.json`, `**/.editorconfig`, `**/Directory.*.props`, `**/package.json` and anything else only a person changes. A leading `**/` matches the root's file too. |
+| `factory/config.json` `protectedPaths` | This repository's build and CI files | List the target's: `factory/**`, `.claude/**`, `.github/**`, `global.json`, `.editorconfig`, `Directory.*.props` and anything else only a person changes. |
 | `factory/config.json` `humanPaths` | This app's sign-in and Admin code | List the target's security-critical files. Start small: every match escalates its job. |
 | `factory/config.json` `browser.palettes` | This app's Palettes | At least one name: the target's Palettes, or a single one if it has none. |
 | `factory/config.json` `browser.preview` | A preview host at `preview/UI.Preview`, pages under `src/UI/`, feature slices under `src/UI/Components/Features/`, alerts on `/admin/users` | Set the target's `project`, `pagesFolder`, `featuresFolder` and `alertRoutes`, or leave `preview` out: `shoot.cs` then prints `NONE`, and `/workshop` skips the UX reviewer. |
@@ -85,8 +85,7 @@ reads four things from it:
    report type). The Gate fails a changed file in `gate.codeFolders` under 80% and a run that writes no report. These
    two `TestResults/` paths are fixed: they're `checks.sh`'s contract with the Gate, not settings.
 4. Optionally, `<dir>/TestResults/summary.md`, which the Gate copies to `gate.md`. `summary.cs` writes one from
-   `steps.tsv` and the `.trx` reports; Auth0-Management's `checks.sh` calls it from its `EXIT` trap. Articles' doesn't
-   yet, so its jobs get no `gate.md`.
+   `steps.tsv` and the `.trx` reports; see how this repository's `checks.sh` calls it from its `EXIT` trap.
 
 A target with a gate script of its own can keep it: make `checks.sh` set up `--in` and coverage, then call it.
 
@@ -115,16 +114,7 @@ pipeline:
    check on the pull request's head has passed, but without protection nothing stops a person's push.
 3. **Squash merging** allowed, since `job.cs merge` squash-merges.
 4. **The pre-push hook**: `git config core.hooksPath .github/hooks`. `gate.cs` pushes through it, so the hook must
-   pass a branch the Gate has just passed: have it run `checks.sh`, as Auth0-Management's and Articles' do.
-
-### The Gate's settings
-
-`gate` in `factory/config.json` is optional; without it the Gate holds added C# and Razor lines to 120 columns.
-
-- `maxLineWidth`: the widest an added `.cs` or `.razor` line may be, a tab counting as 2. `0` turns the rule off, for a
-  repository that states no limit.
-
-`labels.exclusive` lists labels that keep a queued issue from starting, such as another agent's queue or a triage label.
+   pass a branch the Gate has just passed.
 
 ## 5. Check the port
 
@@ -143,12 +133,12 @@ What Articles has in place of each part, as found on 2026-12-11:
 | Part | Articles | What the port needs |
 | --- | --- | --- |
 | Layout | `src/`, `tests/`, Microsoft.Testing.Platform, .NET 11 SDK | Nothing: the Gate's folders and test count fit. |
-| Process and CI | The CI Baseline Template's: 14 workflows, three hooks, `scripts/gate.sh` and a `/pre-push-review` record per push, plus Sandcastle | Replaced with Auth0-Management's (#395): one `ci.yml` **Checks** job and one pre-push hook, both running `factory/checks.sh`; its `release.yml` and C# release scripts; its `.editorconfig`, which fails the build on a missing file header or a block-scoped namespace, with a header section per project (the Workshop's included, so `factory/` has no `.editorconfig` of its own); CodeQL kept. |
-| Checks | (as above) | `factory/checks.sh` from Auth0-Management's, with Articles' solution and slow tier (`AppHost.Tests`, `Web.E2E.Tests`). Docker runs in the fast tier too, for `Web.Integration.Tests`' MongoDB, `--merge` installs Playwright's Chromium, and restore isn't locked, since Articles has no lock files. The Workshop's projects are in `Articles.slnx`. |
+| Checks | `scripts/gate.sh`: lints, the local-review check, build, and each test project `discover_tests.py` finds | A `factory/checks.sh` that takes `--in` and `--merge`, calls `gate.sh`, and writes `TestResults/coverage/Cobertura.xml`, which `gate.sh` doesn't. |
+| The pre-push hook | Runs `gate.sh`, which refuses a push whose diff has no passing `/pre-push-review` record | `gate.cs`'s push goes through it, and no such record exists for a job. Sandcastle's sandboxes set `GATE_SKIP_REVIEW=1` because their reviewer stands in; the Workshop's reviewers do the same, so start `/workshop run` from a shell with `GATE_SKIP_REVIEW=1` set. |
+| Other agents | Sandcastle (`.sandcastle/`) builds the issues labelled `Sandcastle` (or `Sandcastle:local`) on its own | Give an issue to one of them, never both: never label an issue both `workshop` and `Sandcastle`. |
 | Labels | Its own triage labels (`needs-triage`, `ready-for-agent`, ...), none of the Workshop's | Create the five in step 4. |
-| Branch protection | A ruleset on `main`: pull requests only, up to date, the required checks green, squash only | Nothing more. |
-| Line length | No stated limit; 71 `src/` lines are over 120 columns | `gate.maxLineWidth: 0`. |
-| Releases | Auth0-Management's Release workflow, whose blog pull request merges itself | Nothing more: step 7.4.4 waits for it as upstream does. |
-| Security | Auth0 sign-in, an Admin who may Archive any Article, Authors who manage their own | The security reviewer's checklist is about Authors and Admins, and `humanPaths` holds the sign-in code, `Program.cs`, `ArticleAuthorizationService` and `CONTEXT.md`. |
+| Branch protection | None on `main` | Turn it on (step 4). |
+| Releases | The CI Baseline's Release workflow, whose blog pull request is titled `docs: Add release blog for PR #<n> [skip-release]` | Keep step 7.4.4. When one run releases several pull requests, the title reads `blogs for PR #a, #b` and step 7.4.4's search misses it; check the release workflow's run by hand when its wait times out. |
+| Security | Auth0 sign-in, an Admin who may Archive any Article, Authors who manage their own | Rewrite the security reviewer's checklist around Authors and Admins, and set `humanPaths` to `src/Web/Security/**` and `src/Web/Auth0StartupExtensions.cs`. |
 | UI | Blazor pages in `src/Web/Components/`, no preview host | Turn the browser reviews off (step 3). |
 | Glossary and rules | `CONTEXT.md` and `AGENTS.md`; coding rules under `.github/instructions/` | The agents read `CLAUDE.md`, `CONTEXT.md` and `.claude/rules/`. Add a `CLAUDE.md` that points at `AGENTS.md` and the instructions. |

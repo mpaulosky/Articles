@@ -16,18 +16,17 @@
   and the move from `Approve`: a pull request closed without merging doesn't count.
 - `gate.cs` runs the main checkout's `checks.sh --in .worktrees/<issue>`, so a job can't weaken its own checks, and
   writes `gate.json` and `gate.log` to `factory/jobs/<issue>/`, with `gate.md`, a copy of the run's
-  `TestResults/summary.md`, whenever the checks wrote one (Articles' `checks.sh` doesn't yet, so there's no `gate.md`).
-  It deletes an earlier `gate.json` and `gate.md` first. Only `job.cs` moves a job. It also fails a branch whose
+  `TestResults/summary.md`, whenever the checks wrote one. It deletes an earlier `gate.json` and `gate.md` first. Only `job.cs` moves a job. It also fails a branch whose
   first change to code comes before a commit to tests, that leaves a changed code file under 80% line coverage, or that
   runs fewer tests than `main` did where the branch starts (`factory/jobs/main-tests.json`, from `gate.cs --baseline`).
   It fails a committed `*.received.*` snapshot, and a changed `*.verified.*` baseline unless intake flagged `ui`.
-  It fails a `.cs` or `.razor` line the branch adds that's wider than `gate.maxLineWidth` in `factory/config.json`
-  (120 when unset, a tab counting as 2), with `Gate.LongLine` naming each file, line and width; lines already on `main`
-  don't count. Articles sets it to 0, which turns the rule off, since it states no limit.
-  `--push` pushes through the pre-push hook, which runs `checks.sh` again.
+  It fails a `.cs` or `.razor` line the branch adds that's over 120 columns, a tab counting as 2, with `Gate.LongLine`
+  naming each file, line and width; lines already on `main` don't count.
+  A protected or human path that starts with `**/` matches the root's file too, as in a `.gitignore`.
   It lists the changed files that match `humanPaths` in `factory/config.json` as `humanPaths` in `gate.json`, without
   failing; `/workshop` then escalates the job at Approve instead of spawning the approver.
-  Code and tests are the folders in `gate.codeFolders` and `gate.testFolders` (`src/` and `tests/` without them).
+  Code and tests are the folders in `gate.codeFolders` and `gate.testFolders` (`src/` and `tests/` without them), and
+  the line limit is `gate.maxLineWidth`.
   It reads the job's `kind` from `intake.json`: refactor and test-fix jobs skip test-first, a refactor may not touch
   tests and a test-fix may not touch code. With no `intake.json` the kind is unknown; one that isn't JSON is refused
   with `JobFile.Unreadable`.
@@ -47,11 +46,8 @@
   rules and shoot take that record, so their tests hand one in; only `GitBranchChangesTests` fakes git's commands.
 - The scripts in `factory/bin/` are C# file-based apps, which turn reflection-based JSON off: list every type the
   Workshop serializes in `factory/src/Workshop/WorkshopJson.cs`. `factory/` never references `src/`.
-- `job.cs next` skips a queued issue that also carries a label in `labels.exclusive` (`needs-triage` here), in any
-  case, read from the labels GitHub lists with the queue, so an issue not yet triaged never starts a job. `Queue.Empty` says how many it skipped.
-- A protected or human path that starts with `**/` matches the root's file too, as in a `.gitignore`.
-- `shoot.cs` runs the job's preview host (`browser.preview.project`; with no `browser.preview` it prints `NONE`, as in
-  Articles, which has no preview host yet) on its UI port (`browser` in `factory/config.json`: each
+- `shoot.cs` runs the job's preview host (`browser.preview.project`; with no `browser.preview` it prints `NONE`) on its
+  UI port (`browser` in `factory/config.json`: each
   job gets `portBase + portStride * issue`, plus 0 for the builder, 1 for UX and 2 for UI) and shoots each changed page,
   each page that uses a changed component, and the pages of a feature whose other files changed (the home page when none
   does), in Light and Dark and each configured Palette to `factory/jobs/<issue>/shots/`. Pages are the Razor files under
@@ -71,7 +67,8 @@
   `rounds/` too) and follow-ups. It only reads; an answer it can't read is listed under "Not counted".
 - `summary.cs <results folder>` writes `summary.md` there from `checks.sh`'s `steps.tsv` (outcome, milliseconds and
   name per step), the test projects' `*.trx` reports and `coverage/SummaryGithub.md`. It lists at most 30 failed tests,
-  with 5 stack-trace lines each. Auth0-Management's `checks.sh` runs it from its `EXIT` trap; Articles' doesn't yet.
+  with 5 stack-trace lines each. `checks.sh` runs its own copy from its `EXIT` trap, also under `--in`, and only warns
+  if it fails.
 - `dashboard.cs` writes `factory/jobs/dashboard.html` from every job's folder. It's one page with no scripts (a card opens its panel
   through `#job-<issue>`), titled with the repository's name (`RepositoryName`: the `origin` remote's last part, or the
   checkout's folder). `dashboard.cs -- --serve [port]` serves it on `http://127.0.0.1:<port>/`, by default
@@ -86,11 +83,6 @@
   (`specWriter`, from `routing.spec` in `factory/config.json`, the first override matching the kind and risk or else the
   default) and the reviewers with theirs. `Router` makes both choices; `RouteCli` refuses an intake without all three
   with `Route.BadIntake`.
-- The engine (`factory/src`, `factory/tests/Workshop.Tests.Unit`, `factory/bin`) is meant to be the same bytes in every
-  repository that runs the Workshop: what differs between them goes in `factory/config.json`, and its files carry the
-  header with `Solution Name : Workshop`. Don't name this app's paths or pages in it. A test that reads this
-  repository's own files (`RepositoryRoot`: its config, agents, skills or hooks) goes in `Workshop.Tests.Repository`,
-  which each repository keeps for itself.
 - The engine (`factory/src`, `factory/tests/Workshop.Tests.Unit`, `factory/bin`) is meant to be the same bytes in every
   repository that runs the Workshop: what differs between them goes in `factory/config.json`, and its files carry the
   header with `Solution Name : Workshop`. Don't name this app's paths or pages in it. A test that reads this

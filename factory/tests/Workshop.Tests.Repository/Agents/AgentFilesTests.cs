@@ -9,10 +9,10 @@
 
 namespace Workshop.Tests.Repository.Agents;
 
-// The agents are prompts, so their wording isn't tested; their privileges are. Intake and the spec-writer read
-// untrusted issue text, and the reviewers and approver read a diff built from it, so none of them may gain a shell or a
-// way to write files: the orchestrator saves their answers. The spec-writer runs in the main checkout, whose checks.sh
-// the Gate runs, so a Write there could change the checks a job is judged by.
+// The agents are prompts, so their wording isn't tested; their privileges are. Intake and the spec-writer read untrusted
+// issue text, and the reviewers and approver read a diff built from it, so none of them may gain a shell or a way to
+// write files: the orchestrator saves their answers. The spec-writer runs in the main checkout, whose checks.sh the Gate
+// runs, so a Write there could change the checks a job is judged by.
 public sealed class AgentFilesTests
 {
 	[Theory]
@@ -49,20 +49,6 @@ public sealed class AgentFilesTests
 
 		// Assert
 		text.Should().Contain("`factory/jobs/<issue>/shots/shots.json`");
-	}
-
-	// Articles has no preview host for the browser reviews, so intake never flags ui, and its example mustn't either.
-	[Fact]
-	public void Instructions_Intake_ExampleFlagsNoUiSurface()
-	{
-		// Arrange
-		string path = Path.Combine(RepositoryRoot.Find(), ".claude", "agents", "workshop-intake.md");
-
-		// Act
-		string text = File.ReadAllText(path);
-
-		// Assert
-		text.Should().NotContain("\"surfaces\": [\"ui\"").And.Contain("\"surfaces\": [\"security\"]");
 	}
 
 	// The UX reviewer clicks through the job's app, so it gets a browser and nothing else: its own pinned Playwright MCP
