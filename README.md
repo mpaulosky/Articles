@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.154](https://github.com/mpaulosky/Articles/releases/tag/v0.1.154) | 2026-12-12 | chore(workshop): Reapply the Workshop v0.2.19 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-419-chore-workshop-reapply-the-workshop-v0-2-19.md) |
 | [v0.1.153](https://github.com/mpaulosky/Articles/releases/tag/v0.1.153) | 2026-12-12 | chore(workshop): Reapply the Workshop at v0.2.18 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-416-chore-workshop-reapply-the-workshop-at-v0-2-18.md) |
 | [v0.1.152](https://github.com/mpaulosky/Articles/releases/tag/v0.1.152) | 2026-12-12 | chore(workshop): Reapply the Workshop at v0.2.16 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-412-chore-workshop-reapply-the-workshop-at-v0-2-16.md) |
 | [v0.1.151](https://github.com/mpaulosky/Articles/releases/tag/v0.1.151) | 2026-12-12 | fix(hooks): Refuse a push when the checks change the repository | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-410-fix-hooks-refuse-a-push-when-the-checks-change-the-repository.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.147](https://github.com/mpaulosky/Articles/releases/tag/v0.1.147) | 2026-12-12 | chore(workshop): Port upstream's read-only spec-writer, per-repository dashboard and CodeQL | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-403-chore-workshop-port-upstream-s-read-only-spec-writer-per-repository-dashboard-and-codeql.md) |
 | [v0.1.146](https://github.com/mpaulosky/Articles/releases/tag/v0.1.146) | 2026-12-12 | feat(workshop): Adopt the Workshop and Auth0-Management's process | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-11-pr-397-feat-workshop-adopt-the-workshop-and-auth0-management-s-process.md) |
 | [v0.1.145](https://github.com/mpaulosky/Articles/releases/tag/v0.1.145) | 2026-12-11 | fix(deps): Lift the two transitive packages NuGet's audit now fails | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-11-pr-392-fix-deps-lift-the-two-transitive-packages-nuget-s-audit-now-fails.md) |
-| [v0.1.144](https://github.com/mpaulosky/Articles/releases/tag/v0.1.144) | 2026-11-29 | build(deps): Upgrade Aspire to 17.0.0 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-11-29-pr-384-build-deps-upgrade-aspire-to-17-0-0.md) |
 
 <!-- RELEASES_END -->
 
