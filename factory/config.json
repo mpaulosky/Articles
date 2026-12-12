@@ -67,6 +67,7 @@
 			"blue"
 		]
 	},
+	"dashboard": { "port": 5091 },
 	"prices": {
 		"claude-fable-5-2": [
 			{ "input": 8, "output": 40, "cacheWrite5m": 10, "cacheWrite1h": 16, "cacheRead": 0.20 }

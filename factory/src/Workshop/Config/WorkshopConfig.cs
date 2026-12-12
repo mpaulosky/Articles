@@ -26,6 +26,7 @@ namespace Workshop.Config;
 /// <param name="Routing">Which model each reviewer and the spec-writer run on.</param>
 /// <param name="Browser">Each job's ports and the Palettes of its screenshots.</param>
 /// <param name="Gate">The Gate's line limit; left out, <see cref="GateSettings.Default" />.</param>
+/// <param name="Dashboard">The dashboard's port, when it isn't 5090; optional.</param>
 public sealed record WorkshopConfig(
 	int Concurrency,
 	int MaxBuildRounds,
@@ -34,8 +35,12 @@ public sealed record WorkshopConfig(
 	IReadOnlyList<string> HumanPaths,
 	ReviewRouting Routing,
 	BrowserSettings Browser,
-	GateSettings? Gate = null)
+	GateSettings? Gate = null,
+	DashboardSettings? Dashboard = null)
 {
+	/// <summary>The port the dashboard serves on when <c>dashboard</c> sets none.</summary>
+	public const int DefaultDashboardPort = 5090;
+
 	/// <summary>The Gate's settings: <see cref="Gate" />, or <see cref="GateSettings.Default" /> when it's left out.</summary>
 	public GateSettings GateRules => Gate ?? GateSettings.Default;
 
@@ -44,6 +49,11 @@ public sealed record WorkshopConfig(
 
 	// The risks intake can give a job, as config.json names them.
 	private static readonly string[] RiskNames = ["low", "medium", "high"];
+
+	/// <summary>
+	///   Gets the port <c>dashboard.cs --serve</c> uses when given none: <c>dashboard.port</c>, or 5090 without it.
+	/// </summary>
+	public int DashboardPort => Dashboard?.Port ?? DefaultDashboardPort;
 
 	/// <summary>
 	///   Reads and checks the settings in <paramref name="path" />.
@@ -124,7 +134,8 @@ public sealed record WorkshopConfig(
 			return $"routing needs code (low, medium, high), security, ux and ui, each one of {string.Join(", ", ModelAliases)}";
 		}
 
-		return FindSpecProblem(routing?.Spec) ?? FindBrowserProblem(config.Browser);
+		return FindSpecProblem(routing?.Spec) ?? FindBrowserProblem(config.Browser)
+			?? (config.Dashboard is { Port: < 1024 or > 65535 } ? "dashboard needs port (1024 to 65535)" : null);
 	}
 
 	private static string? FindSpecProblem(SpecRouting? spec)
