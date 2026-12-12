@@ -3,13 +3,13 @@
 // File Name :     ReleaseDocsOnlyTests.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
-// Project Name :  Workshop.Tests.Unit
+// Solution Name : Workshop
+// Project Name :  Workshop.Tests.Repository
 // =============================================
 
 using System.Diagnostics;
 
-namespace Workshop.Tests.Unit.Ci;
+namespace Workshop.Tests.Repository.Ci;
 
 // CI builds and tests nothing for a pull request that factory/release-docs-only.sh accepts, so it must accept only the
 // files the release workflow writes.

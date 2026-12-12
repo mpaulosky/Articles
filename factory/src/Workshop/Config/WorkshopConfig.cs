@@ -3,7 +3,7 @@
 // File Name :     WorkshopConfig.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
+// Solution Name : Workshop
 // Project Name :  Workshop
 // =============================================
 
@@ -25,7 +25,7 @@ namespace Workshop.Config;
 /// </param>
 /// <param name="Routing">Which model each reviewer and the spec-writer run on.</param>
 /// <param name="Browser">Each job's ports and the Palettes of its screenshots.</param>
-/// <param name="Gate">The Gate's line limit; left out, <see cref="GateSettings.Default" />.</param>
+/// <param name="Gate">The Gate's line limit and folders; left out, <see cref="GateSettings.Default" />.</param>
 /// <param name="Dashboard">The dashboard's port, when it isn't 5090; optional.</param>
 public sealed record WorkshopConfig(
 	int Concurrency,
@@ -115,6 +115,16 @@ public sealed record WorkshopConfig(
 			return "gate.maxLineWidth must be 0 (off) or more";
 		}
 
+		if (config.Gate?.CodeFolders is { } code && !AreFolders(code))
+		{
+			return "gate.codeFolders needs a list of folders, each ending in /";
+		}
+
+		if (config.Gate?.TestFolders is { } tests && !AreFolders(tests))
+		{
+			return "gate.testFolders needs a list of folders, each ending in /";
+		}
+
 		if (config.ProtectedPaths is null)
 		{
 			return "protectedPaths is missing";
@@ -136,6 +146,13 @@ public sealed record WorkshopConfig(
 
 		return FindSpecProblem(routing?.Spec) ?? FindBrowserProblem(config.Browser)
 			?? (config.Dashboard is { Port: < 1024 or > 65535 } ? "dashboard needs port (1024 to 65535)" : null);
+	}
+
+	// An empty list would switch the rules off, and a folder without its slash would also match src.old/ or tests-data/.
+	private static bool AreFolders(IReadOnlyList<string> folders)
+	{
+		return folders.Count > 0
+			&& folders.All(folder => !string.IsNullOrWhiteSpace(folder) && folder.EndsWith('/', StringComparison.Ordinal) && folder.Trim() == folder);
 	}
 
 	private static string? FindSpecProblem(SpecRouting? spec)
@@ -162,10 +179,21 @@ public sealed record WorkshopConfig(
 		}
 
 		// A Palette name becomes a cookie value and part of a file name, so it's letters only.
-		return browser.Palettes is null
+		if (browser.Palettes is null
 			|| browser.Palettes.Count == 0
-			|| browser.Palettes.Any(palette => string.IsNullOrEmpty(palette) || !palette.All(char.IsAsciiLetterLower))
-			? "browser needs palettes: one or more lowercase names, such as blue"
-			: null;
+			|| browser.Palettes.Any(palette => string.IsNullOrEmpty(palette) || !palette.All(char.IsAsciiLetterLower)))
+		{
+			return "browser needs palettes: one or more lowercase names, such as blue";
+		}
+
+		return browser.Preview is not { } preview
+			|| (!string.IsNullOrWhiteSpace(preview.Project)
+				&& preview.PagesFolder is not null
+				&& AreFolders([preview.PagesFolder])
+				&& (preview.FeaturesFolder is null || AreFolders([preview.FeaturesFolder]))
+				&& preview.Alerts.All(route => route is { Length: > 0 } && route[0] == '/'))
+			? null
+			: "browser.preview needs project, pagesFolder (ending in /), and featuresFolder ending in / and alertRoutes "
+				+ "starting with / when they're given";
 	}
 }

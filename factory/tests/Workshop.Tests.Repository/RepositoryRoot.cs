@@ -3,11 +3,11 @@
 // File Name :     RepositoryRoot.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
-// Project Name :  Workshop.Tests.Unit
+// Solution Name : Workshop
+// Project Name :  Workshop.Tests.Repository
 // =============================================
 
-namespace Workshop.Tests.Unit;
+namespace Workshop.Tests.Repository;
 
 internal static class RepositoryRoot
 {

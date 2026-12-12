@@ -3,13 +3,13 @@
 // File Name :     WorkshopSkillTests.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
-// Project Name :  Workshop.Tests.Unit
+// Solution Name : Workshop
+// Project Name :  Workshop.Tests.Repository
 // =============================================
 
 using System.Text.RegularExpressions;
 
-namespace Workshop.Tests.Unit.Agents;
+namespace Workshop.Tests.Repository.Agents;
 
 // The orchestrator merges pull requests and moves jobs, so only a person may start it: Claude must never load it on its
 // own initiative.

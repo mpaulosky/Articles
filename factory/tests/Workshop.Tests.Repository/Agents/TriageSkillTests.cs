@@ -3,11 +3,11 @@
 // File Name :     TriageSkillTests.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
-// Project Name :  Workshop.Tests.Unit
+// Solution Name : Workshop
+// Project Name :  Workshop.Tests.Repository
 // =============================================
 
-namespace Workshop.Tests.Unit.Agents;
+namespace Workshop.Tests.Repository.Agents;
 
 // Triage reads untrusted issue text and decides what the Workshop may build and merge, so only a person may start it.
 public sealed class TriageSkillTests

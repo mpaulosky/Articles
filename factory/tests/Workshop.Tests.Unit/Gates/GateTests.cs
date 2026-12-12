@@ -3,7 +3,7 @@
 // File Name :     GateTests.cs
 // Company :       mpaulosky
 // Author :        mpaulosky
-// Solution Name : Articles
+// Solution Name : Workshop
 // Project Name :  Workshop.Tests.Unit
 // =============================================
 
@@ -789,6 +789,73 @@ public sealed class GateTests : IDisposable
 		// Assert
 		outcome.Value!.Failures.Should().Equal(new GateFailure(
 			"Gate.LongLine", "These added lines are over 100 columns, counting a tab as 2: src/UI/A.cs:7 (101)."));
+	}
+
+	private static readonly GateSettings s_otherFolders = new(CodeFolders: ["app/"], TestFolders: ["spec/", "testutils/"]);
+
+	[Fact]
+	public async Task GateJobAsync_CodeFoldersSetting_JudgesTestFirstByThem()
+	{
+		// Arrange
+		Gate sut = WithSettings(s_otherFolders);
+		Commits(("t1", "app/Program.cs\0"), ("c1", "testutils/Fixture.cs\0"));
+
+		// Act
+		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: false, TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value!.Failures.Should().Equal(new GateFailure(
+			"Gate.NotTestFirst", "Commit t1 changes app/ before any commit changes spec/ or testutils/; commit the tests first."));
+	}
+
+	[Fact]
+	public async Task GateJobAsync_TestFoldersSetting_CountsAnyOfThemAsTheTestCommit()
+	{
+		// Arrange
+		Gate sut = WithSettings(s_otherFolders);
+		Commits(("t1", "testutils/Fixture.cs\0"), ("c1", "app/Program.cs\0src/Old.cs\0"));
+
+		// Act
+		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: false, TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value!.Failures.Should().NotContain(failure => failure.Code == "Gate.NotTestFirst");
+	}
+
+	[Theory]
+	[InlineData(JobKind.Refactor, "M\0app/Program.cs\0M\0tests/Old.cs\0A\0testutils/Fixture.cs\0",
+		"A refactor job changes no tests, but this one changed: testutils/Fixture.cs.")]
+	[InlineData(JobKind.TestFix, "M\0spec/ProgramTests.cs\0M\0src/Old.cs\0D\0app/Old.cs\0",
+		"A test-fix job changes no app code, but this one changed: app/Old.cs.")]
+	public async Task GateJobAsync_FoldersSetting_DecidesWhatTheKindForbids(JobKind kind, string diff, string message)
+	{
+		// Arrange
+		Gate sut = WithSettings(s_otherFolders);
+		await IntakeAsync(kind);
+		Diff(diff);
+
+		// Act
+		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: false, TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value!.Failures.Should().ContainSingle(failure => failure.Code == "Gate.KindViolation")
+			.Which.Message.Should().Be(message);
+	}
+
+	[Fact]
+	public async Task GateJobAsync_CodeFoldersSetting_JudgesCoverageOfThemOnly()
+	{
+		// Arrange
+		Gate sut = WithSettings(s_otherFolders);
+		Diff("M\0app/Program.cs\0M\0src/Old.cs\0");
+		Coverage(("app/Program.cs", [1, 0, 0, 0]), ("src/Old.cs", [0, 0]));
+
+		// Act
+		Outcome<GateRun> outcome = await sut.GateJobAsync(Issue, merge: false, push: false, TestContext.Current.CancellationToken);
+
+		// Assert
+		outcome.Value!.Failures.Should().ContainSingle(failure => failure.Code == "Gate.LowCoverage")
+			.Which.Message.Should().Be("Line coverage of these changed files is under 80%: app/Program.cs (25%).");
 	}
 
 	private Gate WithSettings(GateSettings settings)
