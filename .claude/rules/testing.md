@@ -1,7 +1,25 @@
-# What a test proves
+---
+paths:
+  - "tests/**"
+  - "testutils/**"
+  - "factory/tests/**"
+---
 
-The Workshop's test rules, copied from mpaulosky/Auth0-Management's `.claude/rules/testing.md`: the builder
-writes to them and the code reviewer grades by them. The examples come from that repository; the rules hold here too.
+# Tests
+
+The Workshop's builder writes to these rules and its code reviewer grades by them. The conventions for test code are in
+`.github/instructions/dotnet-project.instructions.md` ("Testing"): TDD, and `// Arrange`, `// Act` and `// Assert` in
+every test.
+
+## Conventions
+
+- Place each test in the project that mirrors the code: `tests/Web.Tests` for `src/Web`, `tests/Domain.Tests` for
+  `src/Domain`, `tests/Web.Integration.Tests` for MongoDB and handlers end to end, in the folder and namespace that
+  mirror the code's.
+- Name tests `MethodUnderTest_Scenario_ExpectedResult`.
+- Write the failing test first for new behavior and bug fixes.
+
+## What a test proves
 
 A test proves its criterion only if it fails when that behavior breaks. Before committing one, break the code it covers
 and watch it fail. These rules come from the `dotnet-tdd` and Squad `test-discipline` skills.
@@ -75,4 +93,5 @@ and watch it fail. These rules come from the `dotnet-tdd` and Squad `test-discip
   await managementApi.DidNotReceiveWithAnyArgs().RemoveRoleAsync(default!, default!, default);
   ```
 
-The examples show the line that matters. A whole test still has its `// Arrange`, `// Act` and `// Assert` sections.
+The examples come from mpaulosky/Auth0-Management; the rules hold here too. They show the line that matters: a whole
+test still has its `// Arrange`, `// Act` and `// Assert` sections.

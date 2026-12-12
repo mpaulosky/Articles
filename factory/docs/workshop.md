@@ -1,9 +1,5 @@
 # Plan: the Workshop
 
-> This is Auth0-Management's plan, copied with the Workshop. Where it names that app (its pages, Management API,
-> preview host and `summary.md`), read Articles' setup instead: `factory/ADOPTING.md`'s "The Articles port" table and
-> `factory/CLAUDE.md` say what differs here.
-
 The Workshop is the software factory in `factory/` that builds the Auth0 Management App from GitHub issues. This plan
 records what it does, the decisions behind it, and the order to build it in. Status: approved direction, nothing built yet.
 
@@ -36,8 +32,7 @@ script, prompt and config file here is written from scratch, and none of its fil
    updated).
 8. **Review** (routed, in parallel). Code always; security when intake flags `security`; UX and UI when it flags `ui`.
 9. **Approve** (Opus). APPROVE merges `main` into the branch locally, runs the merge gate (fast and slow tiers) before
-   pushing it, waits for CI and squash-merges; ESCALATE marks the PR ready, comments why on it and labels the issue
-   `workshop:needs-human`.
+   pushing it, waits for CI and squash-merges; ESCALATE marks the PR ready and labels the issue `workshop:needs-human`.
 
 A job gets three build rounds, counting the first: after the third, a failed gate, review or approval escalates it
 instead of sending it back. Each time a person sends an escalated job back, it gets one more round. State lives in `factory/jobs/<job-id>/` (gitignored), so
@@ -206,10 +201,10 @@ More tests aren't better tests. Each test must prove a behavior no other test pr
 
 ## Protected paths
 
-A job fails the gate if it modifies or deletes any path in `protectedPaths` in `factory/config.json`: the Workshop, the
-agents and skills, CI and scripts, the SDK, NuGet and package settings (`Directory.Packages.props` included), the lint
-and analyzer settings, and the files the agents read their rules from. Changes to them go through a normal hand-made PR,
-so a job that needs a new package escalates for a person to add it first.
+A job fails the gate if it modifies or deletes any of: `factory/**`, `.claude/**`, `.github/**`, `global.json`,
+`.editorconfig`, `Directory.Build.props` and `NuGet.config`. Changes to the Workshop go through a normal hand-made PR.
+
+`Directory.Packages.props` stays open, but the approver escalates any new package.
 
 ## Visual snapshots
 

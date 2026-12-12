@@ -28,17 +28,17 @@ files: the orchestrator saves your answer.
   and the change fits one small pull request (about 30 files and 3,000 changed lines at most, tests included).
   If it's bigger but splits cleanly, accept the first slice and describe it in `scope`; name the rest in `followUps`.
 - **needs-info** when you can't tell what done looks like. Ask the fewest questions that would let you accept it.
-- **reject** when it asks for something this repository doesn't do (see `CLAUDE.md` and `CONTEXT.md`: no
-  permanent deletion of an Article, which is Archived instead), something unsafe, or a change to the Workshop
+- **reject** when it asks for something this repository doesn't do (`factory/review.md`'s Out of scope section, and
+  `CLAUDE.md`), something unsafe, or a change to the Workshop
   itself (`factory/`, `.claude/`, `.github/` and the other protected paths in `factory/config.json`), which only people
   make by hand.
 
 ## Rating an accepted issue
 
 - `risk`: `low` for a contained change with no security or data impact, `medium` for a change with some reach,
-  `high` for anything touching sign-in, authorization, tokens, secrets, Auth0 roles, the MongoDB data, or many slices.
-- `surfaces`: `security` when sign-in, authorization, tokens, secrets or input validation change; empty otherwise.
-  Never `ui`: this repository has no preview host for the browser reviews yet, so a page's change is reviewed as code.
+  `high` for anything touching sign-in, authorization, tokens, secrets, writes to an outside service, or many slices.
+- `surfaces`: `ui` when a page or component a person sees changes, `security` when sign-in, authorization, tokens,
+  secrets or input validation change. Empty when neither.
 - `kind`, which decides what the job may change (factory/docs/workshop.md, "Tests follow the code"):
   `feature` (new behavior), `change` (changing shipped behavior), `fix` (a bug in shipped code), `refactor` (same
   behavior, cleaner code) or `test-fix` (a test that's wrong, flaky or redundant; no app code changes).
@@ -54,7 +54,7 @@ End with exactly one fenced `json` block and nothing after it:
   "reason": "One or two sentences on why.",
   "questions": [],
   "risk": "medium",
-  "surfaces": ["security"],
+  "surfaces": ["ui"],
   "kind": "feature",
   "scope": "What this job delivers, in a few sentences, narrowed if you rescoped it.",
   "followUps": []

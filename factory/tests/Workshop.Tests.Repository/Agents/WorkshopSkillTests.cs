@@ -15,6 +15,20 @@ namespace Workshop.Tests.Repository.Agents;
 // own initiative.
 public sealed class WorkshopSkillTests
 {
+	// An escalated job waits on a person, who reviews a pull request only once it's out of draft.
+	[Fact]
+	public void Body_EscalatingAJob_MarksThePullRequestReady()
+	{
+		// Arrange
+		string skill = ReadSkill();
+
+		// Act
+		string escalate = Between(skill, "3. `escalate`:", "4. `approve`:");
+
+		// Assert
+		escalate.Should().Contain("gh pr ready").And.Contain("ready_for_review");
+	}
+
 	[Fact]
 	public void Frontmatter_WorkshopSkill_RunsOnlyWhenAPersonTypesIt()
 	{
@@ -43,20 +57,6 @@ public sealed class WorkshopSkillTests
 		skill.Should().Contain("mattpocock-skills:pr")
 			.And.Contain("## Summary").And.Contain("## Evidence").And.Contain("## Merge Danger")
 			.And.Contain("acceptance criterion").And.Contain("Closes #<n>");
-	}
-
-	// An escalated job waits on a person, who reads a ready pull request, not a draft.
-	[Fact]
-	public void Body_EscalatingAJob_MarksThePullRequestReady()
-	{
-		// Arrange
-		string skill = ReadSkill();
-
-		// Act
-		string escalate = Between(skill, "3. `escalate`:", "4. `approve`:");
-
-		// Assert
-		escalate.Should().Contain("gh pr ready").And.Contain("ready_for_review");
 	}
 
 	// main takes only up-to-date branches, so a busy main can refuse a merge again and again: the loop back must end.

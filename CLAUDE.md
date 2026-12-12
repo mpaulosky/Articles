@@ -8,9 +8,12 @@ The coding and testing rules are in `.github/instructions/`. Read the ones whose
 ## The Workshop
 
 `factory/` holds the Workshop, the software factory that turns an issue labelled `workshop` into a merged pull request.
-It came from mpaulosky/Auth0-Management; `factory/ADOPTING.md` says what was changed for this repository, and
-`factory/CLAUDE.md` describes each script. It builds on its own `factory/Directory.*.props`, on `net11.0` (the SDK in
-`global.json`), apart from the app's .NET 10 projects.
+It's applied from `mpaulosky/workshop` (`factory/workshop.json` names the version), and `factory/CLAUDE.md` describes
+each script. Change its engine, agents, skills and `checks.sh` there and run its `reapply.sh` here, never by hand here:
+the next apply overwrites them. This repository's own parts are `factory/config.json`, `factory/triage.md`,
+`factory/review.md` (what the agents check in this app), `.claude/rules/testing.md` and
+`factory/tests/Workshop.Tests.Repository/Config/`. It builds on its own `factory/Directory.*.props`, on `net11.0` (the
+SDK in `global.json`), apart from the app's .NET 10 projects.
 
 Its words, used in the agents, scripts and job files:
 

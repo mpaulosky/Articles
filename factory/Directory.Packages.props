@@ -1,5 +1,6 @@
 <Project>
-	<!-- The Workshop's package versions, apart from the repository's: the nearest Directory.Packages.props wins. -->
+	<!-- The Workshop's package versions, apart from the repository's it's applied to: the nearest
+	     Directory.Packages.props wins. -->
 	<PropertyGroup>
 		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
 	</PropertyGroup>
