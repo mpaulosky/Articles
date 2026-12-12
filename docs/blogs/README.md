@@ -4,6 +4,10 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-12 | [chore(workshop): Reapply the Workshop at v0.2.16](2026-12-12-pr-412-chore-workshop-reapply-the-workshop-at-v0-2-16.md) | release,automation |
+| 2026-12-12 | [fix(hooks): Refuse a push when the checks change the repository](2026-12-12-pr-410-fix-hooks-refuse-a-push-when-the-checks-change-the-repository.md) | release,automation |
+| 2026-12-12 | [test(web): Run GitHubMetadataProviderTests in a non-parallel collection](2026-12-12-pr-409-test-web-run-githubmetadataprovidertests-in-a-non-parallel-collection.md) | release,automation |
+| 2026-12-12 | [chore(workshop): Apply the Workshop from mpaulosky/workshop v0.2.0](2026-12-12-pr-407-chore-workshop-apply-the-workshop-from-mpaulosky-workshop-v0-2-0.md) | release,automation |
 | 2026-12-12 | [chore(workshop): Take the same engine bytes as upstream](2026-12-12-pr-405-chore-workshop-take-the-same-engine-bytes-as-upstream.md) | release,automation |
 | 2026-12-12 | [chore(workshop): Port upstream's read-only spec-writer, per-repository dashboard and CodeQL](2026-12-12-pr-403-chore-workshop-port-upstream-s-read-only-spec-writer-per-repository-dashboard-and-codeql.md) | release,automation |
 | 2026-12-11 | [feat(workshop): Adopt the Workshop and Auth0-Management's process](2026-12-11-pr-397-feat-workshop-adopt-the-workshop-and-auth0-management-s-process.md) | release,automation |
