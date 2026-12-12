@@ -88,10 +88,10 @@
     <PackageVersion Include="Polly" Version="8.8.0" />
     <PackageVersion Include="Polly.Extensions.Http" Version="3.0.0" />
     <!-- Transitive override for a security advisory: Aspire brings in MessagePack 2.5.302 (GHSA-qhrr-8q5h-9q3h) -->
-    <PackageVersion Include="MessagePack" Version="4.0.0" />
+    <PackageVersion Include="MessagePack" Version="3.1.12" />
     <!-- Transitive override for a security advisory: Auth0.AspNetCore.Authentication's Microsoft.IdentityModel brings in
          Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg, #391). Web references it directly to lift it; drop both
          once Microsoft.IdentityModel resolves 10.0.3 or later. -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
   </ItemGroup>
 </Project>
