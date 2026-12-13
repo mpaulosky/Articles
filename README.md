@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.156](https://github.com/mpaulosky/Articles/releases/tag/v0.1.156) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.24 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-427-chore-workshop-reapply-the-workshop-v0-2-24.md) |
 | [v0.1.155](https://github.com/mpaulosky/Articles/releases/tag/v0.1.155) | 2026-12-12 | chore(workshop): Reapply the Workshop v0.2.20 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-422-chore-workshop-reapply-the-workshop-v0-2-20.md) |
 | [v0.1.154](https://github.com/mpaulosky/Articles/releases/tag/v0.1.154) | 2026-12-12 | chore(workshop): Reapply the Workshop v0.2.19 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-419-chore-workshop-reapply-the-workshop-v0-2-19.md) |
 | [v0.1.153](https://github.com/mpaulosky/Articles/releases/tag/v0.1.153) | 2026-12-12 | chore(workshop): Reapply the Workshop at v0.2.18 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-416-chore-workshop-reapply-the-workshop-at-v0-2-18.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.149](https://github.com/mpaulosky/Articles/releases/tag/v0.1.149) | 2026-12-12 | chore(workshop): Apply the Workshop from mpaulosky/workshop v0.2.0 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-407-chore-workshop-apply-the-workshop-from-mpaulosky-workshop-v0-2-0.md) |
 | [v0.1.148](https://github.com/mpaulosky/Articles/releases/tag/v0.1.148) | 2026-12-12 | chore(workshop): Take the same engine bytes as upstream | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-405-chore-workshop-take-the-same-engine-bytes-as-upstream.md) |
 | [v0.1.147](https://github.com/mpaulosky/Articles/releases/tag/v0.1.147) | 2026-12-12 | chore(workshop): Port upstream's read-only spec-writer, per-repository dashboard and CodeQL | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-403-chore-workshop-port-upstream-s-read-only-spec-writer-per-repository-dashboard-and-codeql.md) |
-| [v0.1.146](https://github.com/mpaulosky/Articles/releases/tag/v0.1.146) | 2026-12-12 | feat(workshop): Adopt the Workshop and Auth0-Management's process | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-11-pr-397-feat-workshop-adopt-the-workshop-and-auth0-management-s-process.md) |
 
 <!-- RELEASES_END -->
 
