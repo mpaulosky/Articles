@@ -123,6 +123,9 @@ dotnet format Auth0Management.slnx --verify-no-changes --no-restore
 for p in Architecture.Tests Domain.Tests.Unit UI.Tests.Unit UI.Tests.Integration; do
   dotnet test --project "tests/$p/$p.csproj" -c Release --no-build --coverage
 done
+
+# Line width: C# and Razor lines the branch adds over gate.maxLineWidth, as the Gate's Gate.LongLine
+dotnet run factory/bin/gate.cs -- --long-lines .
 ```
 
 - markdownlint-cli2 and html-validate are root devDependencies, so their versions are pinned in `pnpm-lock.yaml`.
@@ -130,6 +133,8 @@ done
   yamllint, actionlint, zizmor, shellcheck and shfmt are installed on the machine; `checks.sh` stops with a clear
   message naming any that's missing.
 - The linters skip what doesn't exist yet: no workflows means no actionlint run.
+- The line-width step runs last, so a long line never hides a failed build or test. It judges the commits from
+  `origin/main`, and is skipped where that doesn't resolve, as in CI's shallow checkout.
 - The same configs (`.markdownlint-cli2.jsonc`, `.htmlvalidate.json`, `.yamllint.yml`, `.editorconfig`) drive the local
   run and CI, so a pass here is a pass there.
 
@@ -232,7 +237,9 @@ A reapply of the Workshop is the exception: a person works it outside the manual
 so a job would be checked by the version it's replacing (`gate.cs` runs the main checkout's `checks.sh`). The new
 version was reviewed in the Workshop's own repository before its Release; the reapply's review is its diff and the
 checks. `workshop-update.yml` opens the issue and the pull request for each newer Release with auto-merge armed, so it
-merges itself once `Checks` passes; closing the pull request and its issue declines that Release.
+merges itself once `Checks` passes; closing the pull request and its issue declines that Release. The pull request
+also closes each open `manual-run` issue that tracks the Workshop's issues (`<source>#<n>` in its body) when the tag
+delivers every one: closed as completed by a pull request whose merge commit the tag has.
 
 1. **Hand in.** `/workshop manual <n>` starts the job on the manual track (`job.cs new <n> <title> --manual`) and runs
    Intake and Spec as for any job. The orchestrator tells intake and the spec-writer it's a manual job, outside the
