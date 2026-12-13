@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.160](https://github.com/mpaulosky/Articles/releases/tag/v0.1.160) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.30 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-442-chore-workshop-reapply-the-workshop-v0-2-30.md) |
 | [v0.1.159](https://github.com/mpaulosky/Articles/releases/tag/v0.1.159) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.27 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-437-chore-workshop-reapply-the-workshop-v0-2-27.md) |
 | [v0.1.158](https://github.com/mpaulosky/Articles/releases/tag/v0.1.158) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.26 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-434-chore-workshop-reapply-the-workshop-v0-2-26.md) |
 | [v0.1.157](https://github.com/mpaulosky/Articles/releases/tag/v0.1.157) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.25 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-431-chore-workshop-reapply-the-workshop-v0-2-25.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.153](https://github.com/mpaulosky/Articles/releases/tag/v0.1.153) | 2026-12-12 | chore(workshop): Reapply the Workshop at v0.2.18 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-416-chore-workshop-reapply-the-workshop-at-v0-2-18.md) |
 | [v0.1.152](https://github.com/mpaulosky/Articles/releases/tag/v0.1.152) | 2026-12-12 | chore(workshop): Reapply the Workshop at v0.2.16 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-412-chore-workshop-reapply-the-workshop-at-v0-2-16.md) |
 | [v0.1.151](https://github.com/mpaulosky/Articles/releases/tag/v0.1.151) | 2026-12-12 | fix(hooks): Refuse a push when the checks change the repository | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-410-fix-hooks-refuse-a-push-when-the-checks-change-the-repository.md) |
-| [v0.1.150](https://github.com/mpaulosky/Articles/releases/tag/v0.1.150) | 2026-12-12 | test(web): Run GitHubMetadataProviderTests in a non-parallel collection | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-409-test-web-run-githubmetadataprovidertests-in-a-non-parallel-collection.md) |
 
 <!-- RELEASES_END -->
 
