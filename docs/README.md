@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.158](https://github.com/mpaulosky/Articles/releases/tag/v0.1.158) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.26 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-434-chore-workshop-reapply-the-workshop-v0-2-26.md) |
 | [v0.1.157](https://github.com/mpaulosky/Articles/releases/tag/v0.1.157) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.25 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-431-chore-workshop-reapply-the-workshop-v0-2-25.md) |
 | [v0.1.156](https://github.com/mpaulosky/Articles/releases/tag/v0.1.156) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.24 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-427-chore-workshop-reapply-the-workshop-v0-2-24.md) |
 | [v0.1.155](https://github.com/mpaulosky/Articles/releases/tag/v0.1.155) | 2026-12-12 | chore(workshop): Reapply the Workshop v0.2.20 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-422-chore-workshop-reapply-the-workshop-v0-2-20.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.151](https://github.com/mpaulosky/Articles/releases/tag/v0.1.151) | 2026-12-12 | fix(hooks): Refuse a push when the checks change the repository | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-410-fix-hooks-refuse-a-push-when-the-checks-change-the-repository.md) |
 | [v0.1.150](https://github.com/mpaulosky/Articles/releases/tag/v0.1.150) | 2026-12-12 | test(web): Run GitHubMetadataProviderTests in a non-parallel collection | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-409-test-web-run-githubmetadataprovidertests-in-a-non-parallel-collection.md) |
 | [v0.1.149](https://github.com/mpaulosky/Articles/releases/tag/v0.1.149) | 2026-12-12 | chore(workshop): Apply the Workshop from mpaulosky/workshop v0.2.0 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-407-chore-workshop-apply-the-workshop-from-mpaulosky-workshop-v0-2-0.md) |
-| [v0.1.148](https://github.com/mpaulosky/Articles/releases/tag/v0.1.148) | 2026-12-12 | chore(workshop): Take the same engine bytes as upstream | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-12-pr-405-chore-workshop-take-the-same-engine-bytes-as-upstream.md) |
 
 <!-- RELEASES_END -->
 
