@@ -92,5 +92,5 @@
 			{ "input": 0.50, "output": 2.50, "cacheWrite5m": 0.625, "cacheWrite1h": 1, "cacheRead": 0.05 }
 		]
 	},
-	"ci": {}
+	"ci": { "testEnv": true }
 }
