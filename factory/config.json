@@ -40,6 +40,10 @@
 		"src/Web/Components/Features/UserManagement/Auth0/**",
 		"src/Web/Components/Features/Articles/Authorization/**"
 	],
+	"uiPaths": [
+		"src/Web/**/*.razor*",
+		"src/Web/wwwroot/**"
+	],
 	"routing": {
 		"code": {
 			"low": "haiku",
