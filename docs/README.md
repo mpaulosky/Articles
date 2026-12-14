@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.166](https://github.com/mpaulosky/Articles/releases/tag/v0.1.166) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.54 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-459-chore-workshop-reapply-the-workshop-v0-2-54.md) |
 | [v0.1.165](https://github.com/mpaulosky/Articles/releases/tag/v0.1.165) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.53 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-456-chore-workshop-reapply-the-workshop-v0-2-53.md) |
 | [v0.1.164](https://github.com/mpaulosky/Articles/releases/tag/v0.1.164) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.47 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-453-chore-workshop-reapply-the-workshop-v0-2-47.md) |
 | [v0.1.163](https://github.com/mpaulosky/Articles/releases/tag/v0.1.163) | 2026-12-14 | feat(workshop): Route a change to UI files to the UX and UI reviewers | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-450-feat-workshop-route-a-change-to-ui-files-to-the-ux-and-ui-reviewers.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.159](https://github.com/mpaulosky/Articles/releases/tag/v0.1.159) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.27 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-437-chore-workshop-reapply-the-workshop-v0-2-27.md) |
 | [v0.1.158](https://github.com/mpaulosky/Articles/releases/tag/v0.1.158) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.26 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-434-chore-workshop-reapply-the-workshop-v0-2-26.md) |
 | [v0.1.157](https://github.com/mpaulosky/Articles/releases/tag/v0.1.157) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.25 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-431-chore-workshop-reapply-the-workshop-v0-2-25.md) |
-| [v0.1.156](https://github.com/mpaulosky/Articles/releases/tag/v0.1.156) | 2026-12-13 | chore(workshop): Reapply the Workshop v0.2.24 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-13-pr-427-chore-workshop-reapply-the-workshop-v0-2-24.md) |
 
 <!-- RELEASES_END -->
 
