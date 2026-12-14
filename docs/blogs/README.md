@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-14 | [chore(workshop): Reapply the Workshop v0.2.53](2026-12-14-pr-456-chore-workshop-reapply-the-workshop-v0-2-53.md) | release,automation |
 | 2026-12-14 | [chore(workshop): Reapply the Workshop v0.2.47](2026-12-14-pr-453-chore-workshop-reapply-the-workshop-v0-2-47.md) | release,automation |
 | 2026-12-14 | [feat(workshop): Route a change to UI files to the UX and UI reviewers](2026-12-14-pr-450-feat-workshop-route-a-change-to-ui-files-to-the-ux-and-ui-reviewers.md) | release,automation |
 | 2026-12-14 | [feat(workshop): Route high-risk Jobs' builder to Fable](2026-12-14-pr-448-feat-workshop-route-high-risk-jobs-builder-to-fable.md) | release,automation |
