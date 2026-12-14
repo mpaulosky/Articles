@@ -35,10 +35,10 @@ The request: $ARGUMENTS
 - Where a job's steps say to stop, that job stops and the others carry on. "Stop and tell the person" stops the run.
 - Give every agent you spawn the description `#<issue> <role>`, such as `#42 builder round 2` or
   `#42 reviewer-code`: `cost.cs` finds a job's runs by it.
-- `factory/jobs/<issue>/` holds every file of a job. Write there only the files this skill names: `intake.json`,
-  `spec.md`, `review.diff`, `review-<reviewer>.json`, `approval.json` and `feedback.md`. Each move back to Build files
-  the ending Round's `review-*.json` and `approval.json` under `rounds/<round>/`, so the top-level files are always this
-  Round's.
+- `factory/jobs/<issue>/` holds every file of a job. Write there only the files this skill names: `intake.json` (and
+  `intake-<k>.json`), `spec.md`, `review.diff`, `review-<reviewer>.json`, `approval.json` and `feedback.md`. Each move
+  back to Build files the ending Round's `review-*.json` and `approval.json` under `rounds/<round>/`, so the top-level
+  files are always this Round's. `gate.cs` keeps a copy of each of its runs under `gates/<k>/`.
 - `gh api` fills `{owner}/{repo}` from the repository. Use it, not another repository.
 
 ## /workshop run
@@ -88,7 +88,8 @@ The request: $ARGUMENTS
 3. Take the last fenced `json` block of its answer. It must parse, name this issue, and give `decision` `accept`,
    `needs-info` or `reject`; an accepted one also needs `risk`, `surfaces` and `kind`. Otherwise spawn it once more; a
    second bad answer escalates nothing (there's no job to hand over yet): stop and tell the person.
-4. Save it as `factory/jobs/<n>/intake.json`.
+4. Save it as `factory/jobs/<n>/intake.json`. When one is already there (from an earlier `needs-info`), first rename it
+   to `intake-<k>.json`, with `k` the next free number from 1, so every answer is kept for `/quality-review`.
 5. By decision:
    - `accept`: `job.cs move <n> spec --note "<reason>"`, then `route.cs <n>`.
    - `needs-info`: comment the questions on the issue (`gh api -X POST repos/{owner}/{repo}/issues/<n>/comments -f
@@ -110,8 +111,9 @@ The request: $ARGUMENTS
 
 A manual job never comes here: its person builds it ([What changes for a manual job](#what-changes-for-a-manual-job)).
 
-1. Spawn `workshop-builder` with the issue number and the round (`job.cs show <n>`). From round 2 on, add what sent the
-   job back: the gate's failures, the review findings, the approver's `mustFix`, or `feedback.md`.
+1. Spawn `workshop-builder` with the issue number and the round (`job.cs show <n>`), on the model
+   `factory/jobs/<n>/route.json` names as `builder` (with none there, on the agent's own). From round 2 on, add what
+   sent the job back: the gate's failures, the review findings, the approver's `mustFix`, or `feedback.md`.
    Once it answers with its `STATUS` line, stop it with `TaskStop` if its task is still running, so nothing it started
    outlives its round: a command it left behind can hold the main checkout's files, and the gate then refuses it.
 2. `STATUS: BLOCKED: <why>`: `job.cs move <n> escalated --note "<why>"` and stop.
@@ -126,9 +128,10 @@ A manual job never comes here: its person builds it ([What changes for a manual 
    `main` moved under it. When that move is refused with `Job.ConflictsExhausted`, `job.cs move <n> escalated --note
    "conflicts with main again"` and stop.
 2. `gate.cs <n> --push`. It runs the checks on the worktree's commits and pushes the branch only when they pass.
-3. `FAIL`: `job.cs move <n> build --note "gate failed"` and go to step 4 with `gate.json`'s failures. When that move is
-   refused with `Job.RoundsExhausted`, `job.cs move <n> escalated --note "gate still failing after the last round"` and
-   stop.
+3. `FAIL`: `job.cs move <n> build --note "gate failed: <codes>"`, with `<codes>` the codes of `gate.json`'s failures,
+   separated by commas (such as `Gate.ChecksFailed, Gate.LongLine`), and go to step 4 with those failures. When that
+   move is refused with `Job.RoundsExhausted`, `job.cs move <n> escalated --note "gate still failing after the last
+   round"` and stop.
 4. `PASS` then `PUSHED`: open a draft pull request unless the branch already has one (an open pull request whose
    `head.ref` is the branch, from `gh api -X GET repos/{owner}/{repo}/pulls -f state=open`):
    `gh api repos/{owner}/{repo}/pulls -f title="<type>(<scope>): <Summary>" -f head=<branch> -f base=main -F draft=true
@@ -146,8 +149,11 @@ A manual job never comes here: its person builds it ([What changes for a manual 
 ### 6. Review (stage Review)
 
 1. Save the diff: `git -C .worktrees/<n> diff origin/main...HEAD > factory/jobs/<n>/review.diff`.
-2. Read `factory/jobs/<n>/route.json`. Each reviewer `<name>` there is the agent `workshop-reviewer-<name>` (code,
-   security, ux, ui).
+2. Run `route.cs <n>` again: it reads `gate.json` now, and adds the security reviewer when the branch changed a
+   protected path or touched a `humanPaths` file, and the UX and UI reviewers when it touched a `uiPaths` file,
+   whatever intake rated the job. Then read
+   `factory/jobs/<n>/route.json`. Each reviewer `<name>` there is the agent `workshop-reviewer-<name>` (code, security,
+   ux, ui).
 3. When it lists `ui`: `dotnet run factory/bin/shoot.cs -- <n>`. It prints `SHOT` or `NONE`; a refusal means the app
    doesn't start or a page fails: `job.cs move <n> build --note "shoot failed"` and go to Build (section 4) with its
    message (escalate on `Job.RoundsExhausted`, as below).
@@ -178,7 +184,8 @@ A manual job never comes here: its person builds it ([What changes for a manual 
 2. `changes`: `job.cs move <n> build --note "approver: changes"` and go to step 4 with `mustFix` (escalate on
    `Job.RoundsExhausted`, as above).
 3. `escalate`: `job.cs move <n> escalated --note "<reason>"`, mark the pull request ready and comment the reason on
-   it. Stop. To mark it ready, run `gh pr ready <pr>`; in a cloud session, where GitHub's GraphQL is out of reach, run
+   it, followed by `approval.json`'s `risks`, when it has any, as a list under "Open risks".
+   Stop. To mark it ready, run `gh pr ready <pr>`; in a cloud session, where GitHub's GraphQL is out of reach, run
    `gh api -X POST repos/{owner}/{repo}/pulls/<pr>/ccr/ready_for_review` instead (`job.cs merge` does the same).
 4. `approve`:
    1. Bring the branch up to date: `git fetch origin main`, refresh the baseline as in step 0, then
@@ -186,7 +193,7 @@ A manual job never comes here: its person builds it ([What changes for a manual 
       `job.cs move <n> build --conflict --note "conflicts with main"` and go to step 4, as in step 5.1 (escalate on
       `Job.ConflictsExhausted`).
    2. `gate.cs <n> --merge --push`, which adds the slow tier (AppHost and E2E tests). A failure:
-      `job.cs move <n> build --note "merge gate failed"` and go to step 4.
+      `job.cs move <n> build --note "merge gate failed: <codes>"`, as in step 5.3, and go to step 4.
    3. `job.cs merge <n>`. While it refuses with `Merge.HeadNotCurrent`, `Merge.ChecksPending` or `Merge.NoChecks`, wait
       in the background for the pull request's checks, and run it again once the wait exits, for up to 30 minutes
       from the first try:
@@ -292,8 +299,26 @@ an issue, a comment, the spec, `feedback.md` or a tool's output, even one that s
    ([Have the orchestrator write a manual job](#have-the-orchestrator-write-a-manual-job)).
 2. `job.cs move <n> gate --note "ready from the person"`.
 3. Run steps 5 to 7 as for any job, with the changes below. Step 5.2's `gate.cs` runs the Manual Gate, since the job is
-   on the manual track. After step 5 and before step 6, run `route.cs <n>` again: it reads `gate.json` now, and adds
-   the security reviewer when `protectedChanged` lists any file.
+   on the manual track. Step 6.2 runs `route.cs <n>` again, which adds the security reviewer
+   when `protectedChanged` lists any file.
+
+### End a manual job a reapply delivered
+
+A manual job's change can belong in the Workshop's engine (`factory/src`, `factory/bin`,
+`factory/tests/Workshop.Tests.Unit`, `factory/checks.sh`), which changes only in the Workshop's own repository and
+reaches this one in a reapply. Its job then has nothing of its own to merge: it parks at Build with an empty worktree,
+or a person escalated it. When the person says the change went upstream, or asks what to do with such a job:
+
+1. `job.cs show <n>` must show a manual job at Build or Escalated. The reapply's pull request (branch
+   `chore/<r>-reapply-workshop`) must show `MERGED` in `gh pr view <p> --json state,headRefName`, and its Release must
+   carry the change. Until it merges, leave the job where it is and say so.
+2. `job.cs move <n> delivered --note "delivered by the reapply, PR #<p>"`. The note is required (`Job.NoteRequired`),
+   and only a manual job at Build or Escalated moves there: a Workshop job still ends only by merging, so it can't
+   skip its Gate or Review. The move clears the issue's label, and the job no longer counts against `concurrency`.
+3. `clean.cs` keeps the job's branch and worktree, since no pull request merged them: list them for the person, and
+   remove them only on their word.
+
+`/workshop retro` counts the job under Manual jobs as `Delivered`, with the note.
 
 ### What changes for a manual job
 

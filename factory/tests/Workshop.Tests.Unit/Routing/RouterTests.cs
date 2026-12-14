@@ -23,7 +23,8 @@ public sealed class RouterTests
 			"haiku",
 			new SpecRouting(
 				"opus",
-				[new SpecOverride("test-fix", "low", "sonnet"), new SpecOverride("refactor", "low", "haiku")]));
+				[new SpecOverride("test-fix", "low", "sonnet"), new SpecOverride("refactor", "low", "haiku")]),
+			new BuilderModels("sonnet", "opus", "fable"));
 
 	[Theory]
 	[InlineData(Risk.Low, "haiku")]
@@ -58,6 +59,35 @@ public sealed class RouterTests
 			new ReviewerAssignment(Reviewer.Ui, "haiku"));
 	}
 
+	[Fact]
+	public void Assign_UiChangedWithoutTheSurface_AddsUxAndUi()
+	{
+		// Arrange
+		Triage triage = new(JobKind.Fix, Risk.Medium, []);
+
+		// Act
+		IReadOnlyList<ReviewerAssignment> reviewers = Router.Assign(triage, Routing, uiChanged: true);
+
+		// Assert
+		reviewers.Should().Equal(
+			new ReviewerAssignment(Reviewer.Code, "sonnet"),
+			new ReviewerAssignment(Reviewer.Ux, "sonnet"),
+			new ReviewerAssignment(Reviewer.Ui, "haiku"));
+	}
+
+	[Fact]
+	public void Assign_UiChangedAndTheSurface_AddsUxAndUiOnce()
+	{
+		// Arrange
+		Triage triage = new(JobKind.Fix, Risk.Low, [Surface.Ui]);
+
+		// Act
+		IReadOnlyList<ReviewerAssignment> reviewers = Router.Assign(triage, Routing, uiChanged: true);
+
+		// Assert
+		reviewers.Select(reviewer => reviewer.Reviewer).Should().Equal(Reviewer.Code, Reviewer.Ux, Reviewer.Ui);
+	}
+
 	[Theory]
 	[InlineData(JobKind.TestFix, Risk.Low, "sonnet")]
 	[InlineData(JobKind.Refactor, Risk.Low, "haiku")]
@@ -75,5 +105,35 @@ public sealed class RouterTests
 
 		// Assert
 		specWriter.Should().Be(model);
+	}
+
+	[Theory]
+	[InlineData(Risk.Low, "sonnet")]
+	[InlineData(Risk.Medium, "opus")]
+	[InlineData(Risk.High, "fable")]
+	public void Builder_Risk_TakesTheModelForThatRisk(Risk risk, string model)
+	{
+		// Arrange
+		Triage triage = new(JobKind.Feature, risk, []);
+
+		// Act
+		string? builder = Router.Builder(triage, Routing);
+
+		// Assert
+		builder.Should().Be(model);
+	}
+
+	[Fact]
+	public void Builder_NoBuilderRouting_IsNullSoTheAgentKeepsItsOwnModel()
+	{
+		// Arrange
+		Triage triage = new(JobKind.Feature, Risk.High, []);
+		ReviewRouting routing = Routing with { Builder = null };
+
+		// Act
+		string? builder = Router.Builder(triage, routing);
+
+		// Assert
+		builder.Should().BeNull();
 	}
 }

@@ -1,7 +1,7 @@
 # The Workshop's scripts
 
 - `job.cs queue`, `next`, `merge`, `sync` and the moves that change an issue's label (to or from NeedsInfo and Escalated,
-  and to Rejected or Merged) call GitHub through `gh api`, which
+  and to Rejected, Merged or Delivered) call GitHub through `gh api`, which
   fills `{owner}/{repo}` from the repository it runs in. `clean.cs` asks for a branch's pull requests through
   `IPullRequests` too, and both `gh` adapters turn a failed call into `GitHub.Failed` or `GitHub.BadResponse` through
   `GhCalls`. Tests substitute `ICommandRunner`, `IIssueTracker` or `IPullRequests`; none calls gh.
@@ -16,18 +16,21 @@
   and the move from `Approve`: a pull request closed without merging doesn't count.
 - `gate.cs` runs the main checkout's `checks.sh --in .worktrees/<issue>`, so a job can't weaken its own checks, and
   writes `gate.json` and `gate.log` to `factory/jobs/<issue>/`, with `gate.md`, a copy of the run's
-  `TestResults/summary.md`, whenever the checks wrote one. It deletes an earlier `gate.json` and `gate.md` first. Only
-  `job.cs` moves a job. It also fails a branch whose first change to code comes before a commit to tests, that leaves a
-  changed code file under 80% line coverage, or that runs fewer tests than `main` did where the branch starts
-  (`factory/jobs/main-tests.json`, from `gate.cs --baseline`). It fails a committed `*.received.*` snapshot, and a
-  changed `*.verified.*` baseline unless intake flagged `ui`. It fails a `.cs` or `.razor` line the branch adds that's
+  `TestResults/summary.md`, whenever the checks wrote one. It deletes an earlier `gate.json` and `gate.md` first, and
+  keeps a copy of each run's three files in `gates/<k>/`, numbered from 1, so a later run never hides an earlier
+  failure. Only `job.cs` moves a job. It also fails a branch whose first change to code comes before a commit to tests,
+  that leaves a changed code file under 80% line coverage, or that runs fewer tests than `main` did where the branch
+  starts (`factory/jobs/main-tests.json`, from `gate.cs --baseline`). It fails a committed `*.received.*` snapshot, and
+  a changed `*.verified.*` baseline unless intake flagged `ui`. It fails a `.cs` or `.razor` line the branch adds that's
   over 120 columns, a tab counting as 2, with `Gate.LongLine` naming each file, line and width; lines already on `main`
   don't count. `checks.sh` fails the same lines first, as its last step, so the Gate's rule is a backstop for a branch
-  pushed past the Checks. A protected or human path that starts with `**/` matches the root's file too, as in a `.gitignore`.
+  pushed past the Checks. A protected or human path that starts with `**/` matches the root's file too, as in a
+  `.gitignore`.
   It lists the tests the checks reran and saw pass (`TestResults/flaky.tsv`) as `flakyTests` in `gate.json`, without
   failing.
   It lists the changed files that match `humanPaths` in `factory/config.json` as `humanPaths` in `gate.json`, without
-  failing; `/workshop` then escalates the job at Approve instead of spawning the approver.
+  failing; `/workshop` then escalates the job at Approve instead of spawning the approver. The ones that match
+  `uiPaths` go into `gate.json` as `uiPaths`, also without failing.
   Code and tests are the folders in `gate.codeFolders` and `gate.testFolders` (`src/` and `tests/` without them), and
   the line limit is `gate.maxLineWidth`.
   It reads the job's `kind` from `intake.json`: refactor and test-fix jobs skip test-first, a refactor may not touch
@@ -69,8 +72,9 @@
   `isSidechain`, so no agent run is counted twice.
 - `retro.cs [--since <issue> | --since <yyyy-mm-dd>]` counts what happened to the jobs (every one, or those from an
   issue on, or started on a day or later) from their folders and prints Markdown for `/workshop retro`: how they ended,
-  Rounds and send-backs, escalations, cost by role and Kind, every Round's findings (`JobFolder.ReadAnswers` reads
-  `rounds/` too) and follow-ups. It only reads; an answer it can't read is listed under "Not counted".
+  Rounds and send-backs, escalations and the `risks` each escalating approval listed, cost by role and Kind, every
+  Round's findings (`JobFolder.ReadAnswers` reads `rounds/` too) and follow-ups. It only reads; an answer it can't
+  read is listed under "Not counted".
 - `summary.cs <results folder>` writes `summary.md` there from `checks.sh`'s `steps.tsv` (outcome, milliseconds and
   name per step), the test projects' `*.trx` reports and `coverage/SummaryGithub.md`. It lists at most 30 failed tests,
   with 5 stack-trace lines each, and lists apart the flaky ones `flaky.tsv` names, counting them as passed.
@@ -92,7 +96,8 @@
   the repository in `X-Workshop-Repository`. With `--open`, a port this repository's dashboard already serves isn't an
   error, and its page is opened only if no tab has loaded it in the last 90 seconds; a port another repository's board
   or any other program holds fails, naming the holder, so give each repository that runs the Workshop its own port.
-  Run `cost.cs` first for a job's cost to show. `DashboardJobs` reads what the board shows through `JobFolder`, and
+  Run `cost.cs` first for a job's cost to show. An escalated job's card counts the `risks` in its `approval.json`, and
+  its panel lists them. `DashboardJobs` reads what the board shows through `JobFolder`, and
   `DashboardTabs` holds the 90-second and whose-board rules, so only `DashboardCli`'s tests need a port.
 - `doctor.cs [--fix] [--repo <path>]` checks what a repository needs beyond its files: config and `humanPaths`, a
   `Checks` job, the repository tests' lock file, the seeded Markdown files still holding their `<!-- Seeded by` comment,
@@ -104,8 +109,11 @@
   tests script git and gh. `apply.sh` runs it from its own clone at the end (`--setup-github` adds `--fix`).
 - `route.cs <issue>` reads intake's `kind`, `risk` and `surfaces` and writes `route.json`: the spec-writer's model
   (`specWriter`, from `routing.spec` in `factory/config.json`, the first override matching the kind and risk or else the
-  default) and the reviewers with theirs. `Router` makes both choices; `RouteCli` refuses an intake without all three
-  with `Route.BadIntake`.
+  default), the builder's (`builder`, from `routing.builder` by risk, left out with no `routing.builder`) and the
+  reviewers with theirs. Once `gate.json` exists, a protected path the branch changed or a `humanPaths` file it touched
+  adds the security reviewer, and a `uiPaths` file adds the UX and UI reviewers, so `/workshop` runs it again at
+  Review. `Router` makes every choice; `RouteCli`
+  refuses an intake without all three with `Route.BadIntake`.
 - The engine (`factory/src`, `factory/tests/Workshop.Tests.Unit`, `factory/bin`) is meant to be the same bytes in every
   repository that runs the Workshop: what differs between them goes in `factory/config.json`, and its files carry the
   header with `Solution Name : Workshop`. Don't name this app's paths or pages in it. A test that reads this

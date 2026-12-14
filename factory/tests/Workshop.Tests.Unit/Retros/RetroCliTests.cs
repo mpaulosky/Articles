@@ -142,6 +142,47 @@ public sealed class RetroCliTests : IDisposable
 	}
 
 	[Fact]
+	public async Task RunAsync_EscalationWithRisks_ListsEachUnderItsJobAndRound()
+	{
+		// Arrange
+		Job(1, "feature", (JobStage.Spec, JobStage.Build, null),
+			(JobStage.Approve, JobStage.Escalated, "a removed Admin keeps access"));
+		WriteAnswer(1, "approval.json", """
+			{ "issue": 1, "decision": "escalate", "reason": "r", "mustFix": [], "followUps": [],
+			  "risks": ["src/A.cs: a removed Admin keeps access", "tests/B.cs: criterion 2 unproven"] }
+			""");
+		Job(2, "fix", (JobStage.Approve, JobStage.Merged, "merged"));
+		WriteAnswer(2, "approval.json", """
+			{ "issue": 2, "decision": "approve", "reason": "ok", "mustFix": [], "followUps": [] }
+			""");
+
+		// Act
+		await _cli.RunAsync([], TestContext.Current.CancellationToken);
+
+		// Assert
+		Lines().Should().ContainInOrder(
+			"### Risks the approver escalated",
+			"- #1 round 1: src/A.cs: a removed Admin keeps access",
+			"- #1 round 1: tests/B.cs: criterion 2 unproven");
+	}
+
+	[Fact]
+	public async Task RunAsync_EscalationsWithoutRisks_LeavesOutTheRisksHeading()
+	{
+		// Arrange
+		Job(1, "feature", (JobStage.Approve, JobStage.Escalated, "a product call"));
+		WriteAnswer(1, "approval.json", """
+			{ "issue": 1, "decision": "escalate", "reason": "r", "mustFix": [], "followUps": [] }
+			""");
+
+		// Act
+		await _cli.RunAsync([], TestContext.Current.CancellationToken);
+
+		// Assert
+		Lines().Should().NotContain("### Risks the approver escalated");
+	}
+
+	[Fact]
 	public async Task RunAsync_JobCosts_AddsThemUpByRoleWhateverItsSpacingAndByKind()
 	{
 		// Arrange
@@ -202,6 +243,23 @@ public sealed class RetroCliTests : IDisposable
 			"## Manual jobs",
 			"- #2 change: Merged after 2 rounds; 1 critical, 0 warning, 0 advisory findings");
 		lines.Should().NotContain(line => line.StartsWith("- code:", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public async Task RunAsync_DeliveredManualJob_CountsItAsEndedWithWhatDeliveredIt()
+	{
+		// Arrange
+		Job(4, "change", (JobStage.Intake, JobStage.Spec, null), (JobStage.Spec, JobStage.Build, null),
+			(JobStage.Build, JobStage.Delivered, "delivered by the reapply"));
+		_jobs.For(4).WriteJob(_jobs.For(4).ReadJob().Value! with { Track = JobTrack.Manual });
+
+		// Act
+		await _cli.RunAsync([], TestContext.Current.CancellationToken);
+
+		// Assert
+		Lines().Should().ContainInOrder(
+			"## Manual jobs",
+			"- #4 change: Delivered after 1 round (delivered by the reapply); 0 critical, 0 warning, 0 advisory findings");
 	}
 
 	[Fact]
