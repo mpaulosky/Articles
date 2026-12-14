@@ -13,20 +13,21 @@ using Workshop.Jobs;
 namespace Workshop.Routing;
 
 /// <summary>
-///   Picks a job's spec-writer model, and its reviewers and their models, from intake's triage.
+///   Picks a job's spec-writer and builder models, and its reviewers and their models, from intake's triage.
 /// </summary>
 public static class Router
 {
 	/// <summary>
 	///   Code review always, by risk; security when the job touches security or changed protected paths; UX and UI
-	///   when it touches the UI.
+	///   when it touches the UI or changed a file a person sees.
 	/// </summary>
 	/// <param name="triage">Intake's triage.</param>
 	/// <param name="routing">The routing table from <c>factory/config.json</c>.</param>
 	/// <param name="protectedChanged">Whether the Manual Gate listed protected paths the job changed.</param>
+	/// <param name="uiChanged">Whether the Gate listed changed files that match <c>uiPaths</c>.</param>
 	/// <returns>The reviewers, in a fixed order: code, security, UX, UI.</returns>
 	public static IReadOnlyList<ReviewerAssignment> Assign(
-		Triage triage, ReviewRouting routing, bool protectedChanged = false)
+		Triage triage, ReviewRouting routing, bool protectedChanged = false, bool uiChanged = false)
 	{
 		ArgumentNullException.ThrowIfNull(triage);
 		ArgumentNullException.ThrowIfNull(routing);
@@ -42,7 +43,7 @@ public static class Router
 			reviewers.Add(new ReviewerAssignment(Reviewer.Security, routing.Security));
 		}
 
-		if (triage.Surfaces.Contains(Surface.Ui))
+		if (uiChanged || triage.Surfaces.Contains(Surface.Ui))
 		{
 			reviewers.Add(new ReviewerAssignment(Reviewer.Ux, routing.Ux));
 			reviewers.Add(new ReviewerAssignment(Reviewer.Ui, routing.Ui));
@@ -65,5 +66,26 @@ public static class Router
 			JobKinds.Parse(rule.Kind) == triage.Kind
 			&& string.Equals(rule.Risk, triage.Risk.ToString(), StringComparison.OrdinalIgnoreCase));
 		return match?.Model ?? routing.Spec.Default;
+	}
+
+	/// <summary>
+	///   The builder's model for the job's risk, or null when <c>routing.builder</c> is left out, so the builder keeps
+	///   the model its agent file names.
+	/// </summary>
+	/// <param name="triage">Intake's triage.</param>
+	/// <param name="routing">The routing table from <c>factory/config.json</c>.</param>
+	/// <returns>The model alias, or null.</returns>
+	public static string? Builder(Triage triage, ReviewRouting routing)
+	{
+		ArgumentNullException.ThrowIfNull(triage);
+		ArgumentNullException.ThrowIfNull(routing);
+		return routing.Builder is not BuilderModels builder
+			? null
+			: triage.Risk switch
+			{
+				Risk.Low => builder.Low,
+				Risk.Medium => builder.Medium,
+				_ => builder.High,
+			};
 	}
 }

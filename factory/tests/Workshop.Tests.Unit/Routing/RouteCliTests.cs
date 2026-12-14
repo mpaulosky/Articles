@@ -78,6 +78,42 @@ public sealed class RouteCliTests : IDisposable
 			$"spec-writer\topus{Environment.NewLine}code\thaiku{Environment.NewLine}security\topus{Environment.NewLine}");
 	}
 
+	[Fact]
+	public async Task RunAsync_GateListsHumanPaths_AddsTheSecurityReviewer()
+	{
+		// Arrange
+		await WriteIntakeAsync("""{ "decision": "accept", "kind": "refactor", "risk": "low", "surfaces": [] }""");
+		new JobFolders(_root.Path).For(42).WriteGate(
+			new GateReport(42, "abc", true, FixedTime.Noon, [], ["src/Access/AccessCheck.cs"]), "log", null);
+
+		// Act
+		int exitCode = await _cli.RunAsync(["42"], TestContext.Current.CancellationToken);
+
+		// Assert
+		exitCode.Should().Be(0);
+		_output.ToString().Should().Be(
+			$"spec-writer\topus{Environment.NewLine}code\thaiku{Environment.NewLine}security\topus{Environment.NewLine}");
+	}
+
+	[Fact]
+	public async Task RunAsync_GateListsUiPaths_AddsTheUxAndUiReviewers()
+	{
+		// Arrange
+		await WriteIntakeAsync("""{ "decision": "accept", "kind": "fix", "risk": "low", "surfaces": [] }""");
+		new JobFolders(_root.Path).For(42).WriteGate(
+			new GateReport(42, "abc", true, FixedTime.Noon, [], [], UiPaths: ["src/Web/Components/Table.razor"]), "log",
+			null);
+
+		// Act
+		int exitCode = await _cli.RunAsync(["42"], TestContext.Current.CancellationToken);
+
+		// Assert
+		exitCode.Should().Be(0);
+		_output.ToString().Should().Be(
+			$"spec-writer\topus{Environment.NewLine}code\thaiku{Environment.NewLine}ux\tsonnet{Environment.NewLine}"
+			+ $"ui\thaiku{Environment.NewLine}");
+	}
+
 	[Theory]
 	[InlineData("""["security"]""", new[] { "factory/checks.sh" })]
 	[InlineData("[]", new string[0])]
@@ -112,6 +148,42 @@ public sealed class RouteCliTests : IDisposable
 		_output.ToString().Should().StartWith($"spec-writer\tsonnet{Environment.NewLine}");
 		string route = await File.ReadAllTextAsync(Path.Combine(JobFolder, "route.json"), TestContext.Current.CancellationToken);
 		route.Should().Contain("\"specWriter\": \"sonnet\"");
+	}
+
+	[Fact]
+	public async Task RunAsync_BuilderRouted_WritesAndPrintsTheBuilderAfterTheSpecWriter()
+	{
+		// Arrange
+		await WriteIntakeAsync("""{ "decision": "accept", "kind": "feature", "risk": "high", "surfaces": [] }""");
+		ReviewRouting routing = Routing with { Builder = new BuilderModels("opus", "opus", "fable") };
+		RouteCli cli = new(new JobFolders(_root.Path), routing, _output, _error);
+
+		// Act
+		int exitCode = await cli.RunAsync(["42"], TestContext.Current.CancellationToken);
+
+		// Assert
+		exitCode.Should().Be(0);
+		_output.ToString().Should().Be(
+			$"spec-writer\topus{Environment.NewLine}builder\tfable{Environment.NewLine}code\tsonnet{Environment.NewLine}");
+		string route = await File.ReadAllTextAsync(
+			Path.Combine(JobFolder, "route.json"), TestContext.Current.CancellationToken);
+		route.Should().Contain("\"builder\": \"fable\"");
+	}
+
+	[Fact]
+	public async Task RunAsync_NoBuilderRouting_LeavesTheBuilderOutOfRouteJson()
+	{
+		// Arrange
+		await WriteIntakeAsync("""{ "decision": "accept", "kind": "feature", "risk": "high", "surfaces": [] }""");
+
+		// Act
+		await _cli.RunAsync(["42"], TestContext.Current.CancellationToken);
+
+		// Assert
+		_output.ToString().Should().NotContain("builder");
+		string route = await File.ReadAllTextAsync(
+			Path.Combine(JobFolder, "route.json"), TestContext.Current.CancellationToken);
+		route.Should().NotContain("builder");
 	}
 
 	[Fact]
