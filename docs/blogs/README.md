@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-15 | [docs(triage): Bring the filing rules up to the Workshop's current seed](2026-12-15-pr-474-docs-triage-bring-the-filing-rules-up-to-the-workshop-s-current-seed.md) | release,automation |
 | 2026-12-15 | [chore(workshop): Reapply the Workshop v0.2.66](2026-12-15-pr-472-chore-workshop-reapply-the-workshop-v0-2-66.md) | release,automation |
 | 2026-12-14 | [chore(workshop): Reapply the Workshop v0.2.62](2026-12-14-pr-468-chore-workshop-reapply-the-workshop-v0-2-62.md) | release,automation |
 | 2026-12-14 | [docs: Drop the Squad mention from the testing rules](2026-12-14-pr-466-docs-drop-the-squad-mention-from-the-testing-rules.md) | release,automation |
