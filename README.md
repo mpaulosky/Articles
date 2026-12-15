@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.172](https://github.com/mpaulosky/Articles/releases/tag/v0.1.172) | 2026-12-15 | docs(triage): Bring the filing rules up to the Workshop's current seed | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-474-docs-triage-bring-the-filing-rules-up-to-the-workshop-s-current-seed.md) |
 | [v0.1.171](https://github.com/mpaulosky/Articles/releases/tag/v0.1.171) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.66 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-472-chore-workshop-reapply-the-workshop-v0-2-66.md) |
 | [v0.1.170](https://github.com/mpaulosky/Articles/releases/tag/v0.1.170) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.62 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-468-chore-workshop-reapply-the-workshop-v0-2-62.md) |
 | [v0.1.169](https://github.com/mpaulosky/Articles/releases/tag/v0.1.169) | 2026-12-14 | docs: Drop the Squad mention from the testing rules | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-466-docs-drop-the-squad-mention-from-the-testing-rules.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.165](https://github.com/mpaulosky/Articles/releases/tag/v0.1.165) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.53 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-456-chore-workshop-reapply-the-workshop-v0-2-53.md) |
 | [v0.1.164](https://github.com/mpaulosky/Articles/releases/tag/v0.1.164) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.47 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-453-chore-workshop-reapply-the-workshop-v0-2-47.md) |
 | [v0.1.163](https://github.com/mpaulosky/Articles/releases/tag/v0.1.163) | 2026-12-14 | feat(workshop): Route a change to UI files to the UX and UI reviewers | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-450-feat-workshop-route-a-change-to-ui-files-to-the-ux-and-ui-reviewers.md) |
-| [v0.1.162](https://github.com/mpaulosky/Articles/releases/tag/v0.1.162) | 2026-12-14 | feat(workshop): Route high-risk Jobs' builder to Fable | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-448-feat-workshop-route-high-risk-jobs-builder-to-fable.md) |
 
 <!-- RELEASES_END -->
 
