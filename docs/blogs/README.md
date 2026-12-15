@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-15 | [chore(workshop): Reapply the Workshop v0.2.66](2026-12-15-pr-472-chore-workshop-reapply-the-workshop-v0-2-66.md) | release,automation |
 | 2026-12-14 | [chore(workshop): Reapply the Workshop v0.2.62](2026-12-14-pr-468-chore-workshop-reapply-the-workshop-v0-2-62.md) | release,automation |
 | 2026-12-14 | [docs: Drop the Squad mention from the testing rules](2026-12-14-pr-466-docs-drop-the-squad-mention-from-the-testing-rules.md) | release,automation |
 | 2026-12-14 | [chore(workshop): Add the ci section to factory/config.json](2026-12-14-pr-464-chore-workshop-add-the-ci-section-to-factory-config-json.md) | release,automation |
