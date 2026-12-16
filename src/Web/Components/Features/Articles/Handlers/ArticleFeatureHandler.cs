@@ -7,12 +7,17 @@
 // Project Name :  Web
 // =============================================
 
+using System.Security.Claims;
+
 using Domain.Abstractions;
 
 using FluentValidation;
 
+using Microsoft.AspNetCore.Components.Authorization;
+
 using MongoDB.Bson;
 
+using Web.Components.Features.Articles.Authorization;
 using Web.Components.Features.Articles.Commands;
 using Web.Components.Features.Articles.Entities;
 using Web.Components.Features.Articles.Models;
@@ -24,12 +29,15 @@ namespace Web.Components.Features.Articles.Handlers;
 
 /// <summary>
 ///     Handles the article CQRS feature contract for create, read, update, and delete operations.
+///     Publish, Unpublish, Archive and Unarchive check the rights of the server's own signed-in user, read from
+///     <see cref="AuthenticationStateProvider" />; without one, nobody is signed in and they are refused.
 /// </summary>
 internal sealed class ArticleFeatureHandler(
 	ArticleRepository repository,
 	IValidator<CreateArticleCommand>? createValidator = null,
 	IValidator<UpdateArticleCommand>? updateValidator = null,
-	IFileStorage? fileStorage = null)
+	IFileStorage? fileStorage = null,
+	AuthenticationStateProvider? authenticationStateProvider = null)
 	: IRequestHandler<CreateArticleCommand, Result<ArticleDto>>,
 		IRequestHandler<GetArticlesQuery, Result<IReadOnlyList<ArticleDto>>>,
 		IRequestHandler<GetArticleByIdQuery, Result<ArticleDto>>,
@@ -41,6 +49,9 @@ internal sealed class ArticleFeatureHandler(
 		IRequestHandler<ArchiveArticleCommand, Result<ArticleDto>>,
 		IRequestHandler<UnarchiveArticleCommand, Result<ArticleDto>>
 {
+	private const string EditRefused = "You don't have permission to publish or unpublish this article.";
+	private const string ArchiveRefused = "Only administrators can archive or unarchive articles.";
+
 	/// <inheritdoc />
 	public async Task<Result<ArticleDto>> Handle(CreateArticleCommand request, CancellationToken cancellationToken)
 	{
@@ -184,6 +195,20 @@ internal sealed class ArticleFeatureHandler(
 		}
 	}
 
+	/// <summary>
+	///     Gets the server's signed-in user, or <c>null</c> when the handler was given no sign-in state.
+	/// </summary>
+	private async Task<ClaimsPrincipal?> GetCurrentUserAsync()
+	{
+		if (authenticationStateProvider is null)
+		{
+			return null;
+		}
+
+		var state = await authenticationStateProvider.GetAuthenticationStateAsync().ConfigureAwait(false);
+		return state.User;
+	}
+
 	/// <inheritdoc />
 	public async Task<Result<ArticleDto>> Handle(PublishArticleCommand request, CancellationToken cancellationToken)
 	{
@@ -196,6 +221,12 @@ internal sealed class ArticleFeatureHandler(
 		if (article is null)
 		{
 			return Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound);
+		}
+
+		var user = await GetCurrentUserAsync().ConfigureAwait(false);
+		if (!ArticleAuthorizationService.CanEditArticle(user, ArticleDto.FromEntity(article)))
+		{
+			return Result.Fail<ArticleDto>(EditRefused, ResultErrorCode.Unauthorized);
 		}
 
 		article.Publish();
@@ -217,6 +248,12 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound);
 		}
 
+		var user = await GetCurrentUserAsync().ConfigureAwait(false);
+		if (!ArticleAuthorizationService.CanEditArticle(user, ArticleDto.FromEntity(article)))
+		{
+			return Result.Fail<ArticleDto>(EditRefused, ResultErrorCode.Unauthorized);
+		}
+
 		article.Unpublish();
 		var updated = await repository.UpdateAsync(article, cancellationToken).ConfigureAwait(false);
 		return Result.Ok(ArticleDto.FromEntity(updated));
@@ -236,6 +273,12 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound);
 		}
 
+		var user = await GetCurrentUserAsync().ConfigureAwait(false);
+		if (!ArticleAuthorizationService.CanArchiveArticle(user, ArticleDto.FromEntity(article)))
+		{
+			return Result.Fail<ArticleDto>(ArchiveRefused, ResultErrorCode.Unauthorized);
+		}
+
 		article.Archive();
 		var updated = await repository.UpdateAsync(article, cancellationToken).ConfigureAwait(false);
 		return Result.Ok(ArticleDto.FromEntity(updated));
@@ -253,6 +296,12 @@ internal sealed class ArticleFeatureHandler(
 		if (article is null)
 		{
 			return Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound);
+		}
+
+		var user = await GetCurrentUserAsync().ConfigureAwait(false);
+		if (!ArticleAuthorizationService.CanArchiveArticle(user, ArticleDto.FromEntity(article)))
+		{
+			return Result.Fail<ArticleDto>(ArchiveRefused, ResultErrorCode.Unauthorized);
 		}
 
 		article.Unarchive();
