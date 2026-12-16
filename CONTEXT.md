@@ -1,6 +1,6 @@
 # Articles
 
-Articles is a .NET 10 starter repository for Aspire-hosted, Auth0-enabled Blazor applications, paired with a public docs site (`docs/index.html`) that surfaces the project's release history and dev blog.
+Articles is a .NET 11 starter repository for Aspire-hosted, Auth0-enabled Blazor applications, paired with a public docs site (`docs/index.html`) that surfaces the project's release history and dev blog.
 
 ## Language
 

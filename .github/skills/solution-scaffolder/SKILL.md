@@ -15,7 +15,7 @@ This skill provides an interactive guided experience that ensures consistency ac
 
 Use this skill when:
 
-- Creating a new .NET 10 solution from scratch
+- Creating a new .NET 11 solution from scratch
 - Starting a new project that should follow Articles conventions
 - Onboarding team members to consistent project structure
 - Establishing standardized folder layouts, configurations, and dependencies
@@ -29,7 +29,7 @@ Use this skill when:
 2. **Convention Over Configuration**: Use Articles patterns as defaults, allowing overrides when needed
 3. **Interactive Guidance**: Ask targeted questions to understand project requirements before generating scaffolds
 4. **Completeness**: Create a production-ready structure with all necessary files and configurations
-5. **Standards Compliance**: Enforce C# 14, .NET 10, and established coding guidelines
+5. **Standards Compliance**: Enforce C# 14, .NET 11, and established coding guidelines
 6. **Minimal Bloat**: Generate only necessary files; avoid boilerplate that's not used
 
 ---
@@ -210,7 +210,7 @@ MyWebApp/                                    (Solution Root)
 │   └── MyWebApp.Tests.E2E/                (End-to-end tests, if selected)
 ├── .editorconfig                          (Copy from Articles)
 ├── .gitignore                             (Customized for selections)
-├── Directory.Build.props                  (C# 14, .NET 10 config)
+├── Directory.Build.props                  (C# 14, .NET 11 config)
 ├── Directory.Packages.props                (Centralized versions)
 ├── global.json                            (SDK version lock)
 ├── MyWebApp.sln                           (Solution file)
@@ -250,7 +250,7 @@ After generation:
 
 All `.csproj` files must include:
 
-- Target framework: `<TargetFramework>net10.0</TargetFramework>`
+- Target framework: `<TargetFramework>net11.0</TargetFramework>`
 - Language version: `<LangVersion>14.0</LangVersion>`
 - Nullable reference types: `<Nullable>enable</Nullable>`
 - ImplicitUsings: `<ImplicitUsings>enable</ImplicitUsings>`
@@ -565,7 +565,7 @@ After scaffolding, verify:
 
 ### Current Scope
 
-- Creates .NET 10 solutions only
+- Creates .NET 11 solutions only
 - Focuses on Articles patterns
 - Interactive CLI-based generation only
 
@@ -664,7 +664,7 @@ What actually happens.
 
 ## Environment
 - OS: [e.g., Windows 11]
-- .NET Version: 10.0
+- .NET Version: 11.0
 ```
 
 ##### feature.md
