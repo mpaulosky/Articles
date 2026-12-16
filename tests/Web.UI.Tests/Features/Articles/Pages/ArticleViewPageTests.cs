@@ -250,6 +250,31 @@ public class ArticleViewPageTests : BunitContext
 		await _mediator.Received(1).Send(Arg.Any<GetArticleBySlugQuery>(), Arg.Any<CancellationToken>());
 	}
 
+	[Fact]
+	public void AuthenticationStateChanged_ReloadThrows_ShowsLoadErrorAndNoArticle()
+	{
+		// Arrange
+		var article = CreateArticle("Draft Article", "author1", isPublished: false);
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		_mediator.Send(Arg.Any<GetArticleBySlugQuery>(), Arg.Any<CancellationToken>())
+			.Returns(
+				_ => Task.FromResult(Result.Ok(article)),
+				_ => Task.FromException<Result<ArticleDto>>(new InvalidOperationException("The database is down.")));
+		var cut = Render<ArticleViewPage>(parameters => parameters.Add(p => p.Slug, article.Slug));
+
+		// Act
+		authStateProvider.ChangeUser(CreateAnonymousUser());
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("Unable to load this article.");
+			cut.FindAll("h2.app-h1").Should().BeEmpty();
+		});
+	}
+
 	// Helper methods
 
 	private void SetupAuthState(ClaimsPrincipal user)

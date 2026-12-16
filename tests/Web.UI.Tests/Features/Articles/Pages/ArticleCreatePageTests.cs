@@ -173,6 +173,26 @@ public class ArticleCreatePageTests : BunitContext
 		});
 	}
 
+	[Fact]
+	public void AuthenticationStateChanged_NewStateFails_ShowsPermissionMessage()
+	{
+		// Arrange
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		var cut = Render<ArticleCreatePage>();
+
+		// Act
+		authStateProvider.FailNextState(new InvalidOperationException("The sign-in state is unavailable."));
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("You don't have permission to create articles.");
+			cut.FindAll("form").Should().BeEmpty();
+		});
+	}
+
 	// Helper methods
 
 	private void SetupAuthState(ClaimsPrincipal user)

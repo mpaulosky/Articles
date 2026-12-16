@@ -36,4 +36,12 @@ internal sealed class ChangeableAuthenticationStateProvider : AuthenticationStat
 		_user = user;
 		NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
 	}
+
+	/// <summary>
+	///     Raises a sign-in change whose new state can't be read: its task fails with <paramref name="exception" />.
+	/// </summary>
+	public void FailNextState(Exception exception)
+	{
+		NotifyAuthenticationStateChanged(Task.FromException<AuthenticationState>(exception));
+	}
 }

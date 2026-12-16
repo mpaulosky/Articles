@@ -235,6 +235,31 @@ public class ArticleEditPageTests : BunitContext
 		await _mediator.Received(1).Send(Arg.Any<GetArticleBySlugQuery>(), Arg.Any<CancellationToken>());
 	}
 
+	[Fact]
+	public void AuthenticationStateChanged_ReloadThrows_ShowsLoadErrorAndNoForm()
+	{
+		// Arrange
+		var article = CreateArticle("Original Title", "author1", "Original content");
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		_mediator.Send(Arg.Any<GetArticleBySlugQuery>(), Arg.Any<CancellationToken>())
+			.Returns(
+				_ => Task.FromResult(Result.Ok(article)),
+				_ => Task.FromException<Result<ArticleDto>>(new InvalidOperationException("The database is down.")));
+		var cut = Render<ArticleEditPage>(parameters => parameters.Add(p => p.Slug, article.Slug));
+
+		// Act
+		authStateProvider.ChangeUser(CreateAuthorUser("author2"));
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("Unable to load this article.");
+			cut.FindAll("form").Should().BeEmpty();
+		});
+	}
+
 	// Helper methods
 
 	private void SetupAuthState(ClaimsPrincipal user)
