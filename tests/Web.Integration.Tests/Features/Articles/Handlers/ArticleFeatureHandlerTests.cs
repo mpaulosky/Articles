@@ -7,6 +7,8 @@
 // Project Name :  Web.Integration.Tests
 // =============================================
 
+using System.Security.Claims;
+
 using Web.Components.Features.Articles.Commands;
 using Web.Components.Features.Articles.Queries;
 using Web.Components.Features.Categories.Models;
@@ -191,7 +193,7 @@ public class ArticleFeatureHandlerTests
 	public async Task SendAsync_PublishArticleCommand_SetsPublishedOnAgainstTheRealMongoContainerAsync()
 	{
 		// Arrange
-		await using var host = CreateHost();
+		await using var host = CreateHost(CreateAdminUser());
 		var created = await host.Mediator.Send(CreateCommand("first-article"), TestContext.Current.CancellationToken);
 
 		// Act
@@ -209,7 +211,7 @@ public class ArticleFeatureHandlerTests
 	public async Task SendAsync_UnpublishArticleCommand_ClearsPublishedOnAgainstTheRealMongoContainerAsync()
 	{
 		// Arrange
-		await using var host = CreateHost();
+		await using var host = CreateHost(CreateAdminUser());
 		var created = await host.Mediator.Send(CreateCommand("first-article"), TestContext.Current.CancellationToken);
 		await host.Mediator.Send(new PublishArticleCommand(created.Value!.Id), TestContext.Current.CancellationToken);
 
@@ -228,7 +230,7 @@ public class ArticleFeatureHandlerTests
 	public async Task SendAsync_ArchiveArticleCommand_SetsIsArchivedAgainstTheRealMongoContainerAsync()
 	{
 		// Arrange
-		await using var host = CreateHost();
+		await using var host = CreateHost(CreateAdminUser());
 		var created = await host.Mediator.Send(CreateCommand("first-article"), TestContext.Current.CancellationToken);
 
 		// Act
@@ -245,7 +247,7 @@ public class ArticleFeatureHandlerTests
 	public async Task SendAsync_UnarchiveArticleCommand_ClearsIsArchivedAgainstTheRealMongoContainerAsync()
 	{
 		// Arrange
-		await using var host = CreateHost();
+		await using var host = CreateHost(CreateAdminUser());
 		var created = await host.Mediator.Send(CreateCommand("first-article"), TestContext.Current.CancellationToken);
 		await host.Mediator.Send(new ArchiveArticleCommand(created.Value!.Id), TestContext.Current.CancellationToken);
 
@@ -264,8 +266,14 @@ public class ArticleFeatureHandlerTests
 		return ArticleTestData.CreateCommand(title: "First Article", slug: slug, category: CategoryDto.Empty);
 	}
 
-	private MediatorTestHost CreateHost()
+	private static ClaimsPrincipal CreateAdminUser()
 	{
-		return MediatorTestHost.Create(_fixture, $"{nameof(ArticleFeatureHandlerTests)}-{Guid.NewGuid()}");
+		Claim[] claims = [new(ClaimTypes.NameIdentifier, "admin-1"), new(ClaimTypes.Role, "Admin")];
+		return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
+	}
+
+	private MediatorTestHost CreateHost(ClaimsPrincipal? user = null)
+	{
+		return MediatorTestHost.Create(_fixture, $"{nameof(ArticleFeatureHandlerTests)}-{Guid.NewGuid()}", user);
 	}
 }
