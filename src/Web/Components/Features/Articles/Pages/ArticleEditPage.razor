@@ -12,6 +12,7 @@
 @inject IMediator Sender
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
+@implements IDisposable
 
 <PageTitle>@(_article is null ? "Edit article" : $"Edit {_article.Title}")</PageTitle>
 
@@ -69,10 +70,26 @@
 
 	protected override async Task OnInitializedAsync()
 	{
+		AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
 		var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 		_currentUser = authState.User;
 		await LoadCategoriesAsync();
 		await LoadArticleAsync();
+	}
+
+	private void OnAuthenticationStateChanged(Task<AuthenticationState> authenticationState)
+	{
+		_ = InvokeAsync(async () =>
+		{
+			_currentUser = (await authenticationState).User;
+			await LoadArticleAsync();
+			StateHasChanged();
+		});
+	}
+
+	public void Dispose()
+	{
+		AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
 	}
 
 	private async Task LoadCategoriesAsync()

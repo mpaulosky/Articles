@@ -56,7 +56,17 @@
 	{
 		if (firstRender)
 		{
-			var theme = await Js.InvokeAsync<string>("getTheme");
+			string theme;
+			try
+			{
+				theme = await Js.InvokeAsync<string>("getTheme");
+			}
+			catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+			{
+				// No script or no circuit: keep the light-theme default.
+				return;
+			}
+
 			var isDarkMode = string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase);
 			if (_isDarkMode != isDarkMode)
 			{
@@ -69,8 +79,15 @@
 	private async Task ToggleTheme()
 	{
 		_isDarkMode = !_isDarkMode;
-		await Js.InvokeVoidAsync("applyTheme", _isDarkMode ? "dark" : "light");
-		StateHasChanged();
+		try
+		{
+			await Js.InvokeVoidAsync("applyTheme", _isDarkMode ? "dark" : "light");
+		}
+		catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+		{
+			// The page kept its theme, so the toggle goes back to describing it.
+			_isDarkMode = !_isDarkMode;
+		}
 	}
 
 }

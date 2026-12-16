@@ -11,6 +11,7 @@
 @inject IMediator Sender
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
+@implements IDisposable
 
 <PageTitle>Articles</PageTitle>
 
@@ -273,11 +274,28 @@
 
 	protected override async Task OnInitializedAsync()
 	{
+		AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
 		var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 		_currentUser = authState.User;
 		_canCreateArticle = ArticleAuthorizationService.CanCreateArticle(_currentUser);
 		await LoadCategoriesAsync();
 		await LoadAsync();
+	}
+
+	private void OnAuthenticationStateChanged(Task<AuthenticationState> authenticationState)
+	{
+		_ = InvokeAsync(async () =>
+		{
+			_currentUser = (await authenticationState).User;
+			_canCreateArticle = ArticleAuthorizationService.CanCreateArticle(_currentUser);
+			await LoadAsync();
+			StateHasChanged();
+		});
+	}
+
+	public void Dispose()
+	{
+		AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
 	}
 
 	private bool IsOwnedByCurrentUser(ArticleDto article)
