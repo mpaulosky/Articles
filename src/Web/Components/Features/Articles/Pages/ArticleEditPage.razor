@@ -81,9 +81,21 @@
 	{
 		_ = InvokeAsync(async () =>
 		{
-			_currentUser = (await authenticationState).User;
-			await LoadArticleAsync();
-			StateHasChanged();
+			try
+			{
+				_currentUser = (await authenticationState).User;
+				await LoadArticleAsync();
+			}
+			catch (Exception)
+			{
+				_article = null;
+				_loading = false;
+				_error = "Unable to load this article.";
+			}
+			finally
+			{
+				StateHasChanged();
+			}
 		});
 	}
 

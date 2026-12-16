@@ -72,9 +72,20 @@
 	{
 		_ = InvokeAsync(async () =>
 		{
-			_currentUser = (await authenticationState).User;
-			_canCreateArticle = ArticleAuthorizationService.CanCreateArticle(_currentUser);
-			StateHasChanged();
+			try
+			{
+				_currentUser = (await authenticationState).User;
+				_canCreateArticle = ArticleAuthorizationService.CanCreateArticle(_currentUser);
+			}
+			catch (Exception)
+			{
+				_currentUser = null;
+				_canCreateArticle = false;
+			}
+			finally
+			{
+				StateHasChanged();
+			}
 		});
 	}
 
