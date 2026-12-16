@@ -179,7 +179,16 @@
 	public async Task OnCustomButtonClicked(MarkdownButtonEventArgs args)
 	{
 		// Get the selected text using JavaScript
-		var selectedText = await JsRuntime.InvokeAsync<string>("getSelectedText", ".EasyMDEContainer textarea");
+		string selectedText;
+		try
+		{
+			selectedText = await JsRuntime.InvokeAsync<string>("getSelectedText", ".EasyMDEContainer textarea");
+		}
+		catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+		{
+			// No script or no circuit: there's no selection to align.
+			return;
+		}
 
 		if (!string.IsNullOrEmpty(selectedText))
 		{

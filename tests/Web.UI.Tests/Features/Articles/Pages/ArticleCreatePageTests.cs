@@ -30,6 +30,7 @@ using Web.Components.Features.Articles.Services;
 using Web.Components.Features.Categories.Models;
 using Web.Components.Features.Categories.Queries;
 using Web.MyMediator;
+using Web.UI.Tests.Fakes;
 
 namespace Web.UI.Tests.Features.Articles.Pages;
 
@@ -150,6 +151,46 @@ public class ArticleCreatePageTests : BunitContext
 		// Assert
 		cut.Markup.Should().Contain("Title is too short.");
 		cut.Find("input.rounded-lg").GetAttribute("value").Should().Be("Up");
+	}
+
+	[Fact]
+	public void AuthenticationStateChanged_UserSignsOut_ShowsPermissionMessage()
+	{
+		// Arrange
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		var cut = Render<ArticleCreatePage>();
+
+		// Act
+		authStateProvider.ChangeUser(CreateAnonymousUser());
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("You don't have permission to create articles.");
+			cut.FindAll("form").Should().BeEmpty();
+		});
+	}
+
+	[Fact]
+	public void AuthenticationStateChanged_NewStateFails_ShowsPermissionMessage()
+	{
+		// Arrange
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		var cut = Render<ArticleCreatePage>();
+
+		// Act
+		authStateProvider.FailNextState(new InvalidOperationException("The sign-in state is unavailable."));
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("You don't have permission to create articles.");
+			cut.FindAll("form").Should().BeEmpty();
+		});
 	}
 
 	// Helper methods

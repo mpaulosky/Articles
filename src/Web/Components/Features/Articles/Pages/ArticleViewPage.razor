@@ -9,6 +9,7 @@
 @inject IMediator Sender
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
+@implements IDisposable
 
 <PageTitle>@(_article is null ? "Article" : _article.Title)</PageTitle>
 
@@ -89,9 +90,37 @@
 
 	protected override async Task OnInitializedAsync()
 	{
+		AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
 		var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 		_currentUser = authState.User;
 		await LoadAsync();
+	}
+
+	private void OnAuthenticationStateChanged(Task<AuthenticationState> authenticationState)
+	{
+		_ = InvokeAsync(async () =>
+		{
+			try
+			{
+				_currentUser = (await authenticationState).User;
+				await LoadAsync();
+			}
+			catch (Exception)
+			{
+				_article = null;
+				_loading = false;
+				_error = "Unable to load this article.";
+			}
+			finally
+			{
+				StateHasChanged();
+			}
+		});
+	}
+
+	public void Dispose()
+	{
+		AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
 	}
 
 	private async Task LoadAsync()

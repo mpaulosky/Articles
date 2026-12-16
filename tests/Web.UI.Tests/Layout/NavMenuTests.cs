@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 
 using NSubstitute;
 
@@ -197,6 +198,48 @@ public sealed class NavMenuTests : BunitContext
 		cut.Markup.Should().Contain("app-header");
 		cut.Markup.Should().Contain("<nav");
 		cut.Markup.Should().Contain("</nav>");
+	}
+
+	[Theory]
+	[InlineData(typeof(JSException))]
+	[InlineData(typeof(JSDisconnectedException))]
+	public void OnAfterRenderAsync_GetThemeFails_KeepsLightThemeToggle(Type exceptionType)
+	{
+		// Arrange
+		SetupServices(CreateAnonymousUser());
+		JSInterop.Setup<string>("getTheme").SetException(CreateJsFailure(exceptionType));
+
+		// Act
+		var cut = Render<NavMenu>();
+
+		// Assert
+		cut.FindAll("button.theme-toggle").Should().ContainSingle()
+			.Which.GetAttribute("aria-label").Should().Be("Switch to dark theme");
+	}
+
+	[Theory]
+	[InlineData(typeof(JSException))]
+	[InlineData(typeof(JSDisconnectedException))]
+	[InlineData(typeof(TaskCanceledException))]
+	public void ToggleTheme_ApplyThemeFails_KeepsCurrentTheme(Type exceptionType)
+	{
+		// Arrange
+		SetupServices(CreateAnonymousUser());
+		JSInterop.SetupVoid("applyTheme", _ => true).SetException(CreateJsFailure(exceptionType));
+		var cut = Render<NavMenu>();
+
+		// Act
+		var act = () => cut.Find("button.theme-toggle").Click();
+
+		// Assert
+		act.Should().NotThrow();
+		cut.FindAll("button.theme-toggle").Should().ContainSingle()
+			.Which.GetAttribute("aria-label").Should().Be("Switch to dark theme");
+	}
+
+	private static Exception CreateJsFailure(Type exceptionType)
+	{
+		return (Exception)Activator.CreateInstance(exceptionType, "The JS call failed.")!;
 	}
 
 	private IRenderedComponent<NavMenu> Render<T>() where T : NavMenu

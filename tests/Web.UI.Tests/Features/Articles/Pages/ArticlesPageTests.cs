@@ -33,6 +33,7 @@ using Web.Components.Features.AuthInfo.Entities;
 using Web.Components.Features.Categories.Models;
 using Web.Components.Features.Categories.Queries;
 using Web.MyMediator;
+using Web.UI.Tests.Fakes;
 
 namespace Web.UI.Tests.Features.Articles.Pages;
 
@@ -812,6 +813,139 @@ public class ArticlesPageTests : BunitContext
 		cut.Markup.Should().Contain("Draft Article");
 	}
 
+	[Fact]
+	public void AuthenticationStateChanged_UserBecomesReader_HidesDraftAndCreateButton()
+	{
+		// Arrange
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticles(
+		[
+			CreateArticle("Published article", "author1", isPublished: true),
+			CreateArticle("Draft article", "author1", isPublished: false)
+		]);
+		var cut = Render<ArticlesPage>();
+
+		// Act
+		authStateProvider.ChangeUser(CreateReaderUser());
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			// QuickGrid pads a page with empty rows; an Article's row is one with text.
+			cut.FindAll("tbody tr").Where(tr => !string.IsNullOrWhiteSpace(tr.TextContent))
+				.Should().ContainSingle()
+				.Which.QuerySelector("td")!.TextContent.Trim().Should().Be("Published article");
+			cut.FindAll("button").Should().NotContain(b => b.TextContent.Trim() == "Create New Article");
+		});
+	}
+
+	[Fact]
+	public async Task AuthenticationStateChanged_AfterPageDisposed_DoesNotReloadArticles()
+	{
+		// Arrange
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticles(CreateTestArticles());
+		Render<ArticlesPage>();
+		await DisposeComponentsAsync();
+
+		// Act
+		authStateProvider.ChangeUser(CreateReaderUser());
+
+		// Assert
+		await _mediator.Received(1).Send(Arg.Any<GetArticlesQuery>(), Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public void AuthenticationStateChanged_ReloadReturnsFailure_HidesDraftRow()
+	{
+		// Arrange
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		IReadOnlyList<ArticleDto> articles =
+		[
+			CreateArticle("Published article", "author1", isPublished: true),
+			CreateArticle("Draft article", "author1", isPublished: false)
+		];
+		_mediator.Send(Arg.Any<GetArticlesQuery>(), Arg.Any<CancellationToken>())
+			.Returns(
+				Result.Ok(articles),
+				Result.Fail<IReadOnlyList<ArticleDto>>("The articles are unavailable."));
+		var cut = Render<ArticlesPage>();
+
+		// Act
+		authStateProvider.ChangeUser(CreateReaderUser());
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("The articles are unavailable.");
+			cut.FindAll("tbody tr").Where(tr => !string.IsNullOrWhiteSpace(tr.TextContent))
+				.Should().ContainSingle()
+				.Which.QuerySelector("td")!.TextContent.Trim().Should().Be("Published article");
+		});
+	}
+
+	[Fact]
+	public void AuthenticationStateChanged_ReloadThrows_ShowsLoadErrorAndNoArticles()
+	{
+		// Arrange
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		IReadOnlyList<ArticleDto> articles =
+		[
+			CreateArticle("Published article", "author1", isPublished: true),
+			CreateArticle("Draft article", "author1", isPublished: false)
+		];
+		_mediator.Send(Arg.Any<GetArticlesQuery>(), Arg.Any<CancellationToken>())
+			.Returns(
+				_ => Task.FromResult(Result.Ok(articles)),
+				_ => Task.FromException<Result<IReadOnlyList<ArticleDto>>>(
+					new InvalidOperationException("The database is down.")));
+		var cut = Render<ArticlesPage>();
+
+		// Act
+		authStateProvider.ChangeUser(CreateReaderUser());
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("Unable to load articles.");
+			cut.FindAll("tbody tr").Should().BeEmpty();
+			cut.FindAll("p.app-copy").Should().ContainSingle()
+				.Which.TextContent.Should().Be("No articles to show yet.");
+		});
+	}
+
+	[Fact]
+	public void AuthenticationStateChanged_NewStateFails_ShowsLoadErrorAndNoArticlesOrCreateButton()
+	{
+		// Arrange
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticles(
+		[
+			CreateArticle("Published article", "author1", isPublished: true),
+			CreateArticle("Draft article", "author1", isPublished: false)
+		]);
+		var cut = Render<ArticlesPage>();
+
+		// Act
+		authStateProvider.FailNextState(new InvalidOperationException("The sign-in state is unavailable."));
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("Unable to load articles.");
+			cut.FindAll("tbody tr").Should().BeEmpty();
+			cut.FindAll("button").Should().NotContain(b => b.TextContent.Trim() == "Create New Article");
+		});
+	}
+
 	// Helper methods
 
 	private static IElement FindColumnHeader(IRenderedComponent<ArticlesPage> cut, string columnTitle)
@@ -882,6 +1016,16 @@ public class ArticlesPageTests : BunitContext
 	private static ClaimsPrincipal CreateAuthenticatedUser(string userId)
 	{
 		var claims = new[] { new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Name, "Regular User") };
+		return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
+	}
+
+	private static ClaimsPrincipal CreateReaderUser()
+	{
+		var claims = new[]
+		{
+			new Claim(ClaimTypes.NameIdentifier, "reader1"), new Claim(ClaimTypes.Name, "Reader User"),
+			new Claim(ClaimTypes.Role, "Reader")
+		};
 		return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
 	}
 

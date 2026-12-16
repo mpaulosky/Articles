@@ -11,6 +11,7 @@
 @inject IMediator Sender
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
+@implements IDisposable
 
 <PageTitle>Articles</PageTitle>
 
@@ -273,11 +274,46 @@
 
 	protected override async Task OnInitializedAsync()
 	{
+		AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
 		var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 		_currentUser = authState.User;
 		_canCreateArticle = ArticleAuthorizationService.CanCreateArticle(_currentUser);
 		await LoadCategoriesAsync();
 		await LoadAsync();
+	}
+
+	private void OnAuthenticationStateChanged(Task<AuthenticationState> authenticationState)
+	{
+		_ = InvokeAsync(async () =>
+		{
+			try
+			{
+				// Nobody is signed in until the new state is known, so a failure below leaves no rights behind.
+				_currentUser = null;
+				_canCreateArticle = false;
+				_currentUser = (await authenticationState).User;
+				_canCreateArticle = ArticleAuthorizationService.CanCreateArticle(_currentUser);
+
+				// A reload that returns a failure keeps the rows it had: keep only those the new user may see.
+				_articles.RemoveAll(article => !ArticleAuthorizationService.CanViewArticle(_currentUser, article));
+				await LoadAsync();
+			}
+			catch (Exception)
+			{
+				_articles.Clear();
+				_loading = false;
+				_loadError = "Unable to load articles.";
+			}
+			finally
+			{
+				StateHasChanged();
+			}
+		});
+	}
+
+	public void Dispose()
+	{
+		AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
 	}
 
 	private bool IsOwnedByCurrentUser(ArticleDto article)
