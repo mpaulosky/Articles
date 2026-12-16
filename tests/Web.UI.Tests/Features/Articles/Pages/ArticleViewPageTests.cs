@@ -275,6 +275,28 @@ public class ArticleViewPageTests : BunitContext
 		});
 	}
 
+	[Fact]
+	public void AuthenticationStateChanged_NewStateFails_ShowsLoadErrorAndNoArticle()
+	{
+		// Arrange
+		var article = CreateArticle("Draft Article", "author1", isPublished: false);
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticle(article);
+		var cut = Render<ArticleViewPage>(parameters => parameters.Add(p => p.Slug, article.Slug));
+
+		// Act
+		authStateProvider.FailNextState(new InvalidOperationException("The sign-in state is unavailable."));
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("Unable to load this article.");
+			cut.FindAll("h2.app-h1").Should().BeEmpty();
+		});
+	}
+
 	// Helper methods
 
 	private void SetupAuthState(ClaimsPrincipal user)
