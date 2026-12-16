@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.174](https://github.com/mpaulosky/Articles/releases/tag/v0.1.174) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.69 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-480-chore-workshop-reapply-the-workshop-v0-2-69.md) |
 | [v0.1.173](https://github.com/mpaulosky/Articles/releases/tag/v0.1.173) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.68 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-477-chore-workshop-reapply-the-workshop-v0-2-68.md) |
 | [v0.1.172](https://github.com/mpaulosky/Articles/releases/tag/v0.1.172) | 2026-12-15 | docs(triage): Bring the filing rules up to the Workshop's current seed | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-474-docs-triage-bring-the-filing-rules-up-to-the-workshop-s-current-seed.md) |
 | [v0.1.171](https://github.com/mpaulosky/Articles/releases/tag/v0.1.171) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.66 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-472-chore-workshop-reapply-the-workshop-v0-2-66.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.167](https://github.com/mpaulosky/Articles/releases/tag/v0.1.167) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.57 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-462-chore-workshop-reapply-the-workshop-v0-2-57.md) |
 | [v0.1.166](https://github.com/mpaulosky/Articles/releases/tag/v0.1.166) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.54 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-459-chore-workshop-reapply-the-workshop-v0-2-54.md) |
 | [v0.1.165](https://github.com/mpaulosky/Articles/releases/tag/v0.1.165) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.53 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-456-chore-workshop-reapply-the-workshop-v0-2-53.md) |
-| [v0.1.164](https://github.com/mpaulosky/Articles/releases/tag/v0.1.164) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.47 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-453-chore-workshop-reapply-the-workshop-v0-2-47.md) |
 
 <!-- RELEASES_END -->
 
