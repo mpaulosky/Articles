@@ -49,9 +49,7 @@ internal static class RoleClaimsHelper
 			return true;
 		}
 
-		var lastSlash = claimType.LastIndexOf('/');
-		var lastColon = claimType.LastIndexOf(':');
-		var separatorIndex = Math.Max(lastSlash, lastColon);
+		var separatorIndex = claimType.AsSpan().LastIndexOfAny('/', ':');
 		var tail = separatorIndex >= 0 ? claimType[(separatorIndex + 1)..] : claimType;
 
 		return tail.Equals("roles", StringComparison.OrdinalIgnoreCase)
@@ -76,7 +74,7 @@ internal static class RoleClaimsHelper
 
 		var trimmed = claimValue.Trim();
 
-		if (trimmed.StartsWith('['))
+		if (trimmed[0] == '[')
 		{
 			try
 			{

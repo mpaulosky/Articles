@@ -170,7 +170,7 @@ public static class ArticleAuthorizationService
 		}
 
 		var trimmed = raw.Trim();
-		if (trimmed.StartsWith('['))
+		if (trimmed[0] == '[')
 		{
 			try
 			{

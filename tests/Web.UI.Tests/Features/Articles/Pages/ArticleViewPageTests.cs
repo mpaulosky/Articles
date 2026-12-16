@@ -26,6 +26,7 @@ using Web.Components.Features.Articles.Queries;
 using Web.Components.Features.AuthInfo.Entities;
 using Web.Components.Features.Categories.Models;
 using Web.MyMediator;
+using Web.UI.Tests.Fakes;
 
 namespace Web.UI.Tests.Features.Articles.Pages;
 
@@ -207,6 +208,93 @@ public class ArticleViewPageTests : BunitContext
 
 		// Complete the async operation
 		tcs.SetResult(Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound));
+	}
+
+	[Fact]
+	public void AuthenticationStateChanged_UserSignsOut_ShowsPermissionMessage()
+	{
+		// Arrange
+		var article = CreateArticle("Draft Article", "author1", isPublished: false);
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticle(article);
+		var cut = Render<ArticleViewPage>(parameters => parameters.Add(p => p.Slug, article.Slug));
+
+		// Act
+		authStateProvider.ChangeUser(CreateAnonymousUser());
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("You don't have permission to view this article.");
+			cut.FindAll("h2.app-h1").Should().BeEmpty();
+		});
+	}
+
+	[Fact]
+	public async Task AuthenticationStateChanged_AfterPageDisposed_DoesNotReloadArticle()
+	{
+		// Arrange
+		var article = CreateArticle("Draft Article", "author1", isPublished: false);
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticle(article);
+		Render<ArticleViewPage>(parameters => parameters.Add(p => p.Slug, article.Slug));
+		await DisposeComponentsAsync();
+
+		// Act
+		authStateProvider.ChangeUser(CreateAnonymousUser());
+
+		// Assert
+		await _mediator.Received(1).Send(Arg.Any<GetArticleBySlugQuery>(), Arg.Any<CancellationToken>());
+	}
+
+	[Fact]
+	public void AuthenticationStateChanged_ReloadThrows_ShowsLoadErrorAndNoArticle()
+	{
+		// Arrange
+		var article = CreateArticle("Draft Article", "author1", isPublished: false);
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		_mediator.Send(Arg.Any<GetArticleBySlugQuery>(), Arg.Any<CancellationToken>())
+			.Returns(
+				_ => Task.FromResult(Result.Ok(article)),
+				_ => Task.FromException<Result<ArticleDto>>(new InvalidOperationException("The database is down.")));
+		var cut = Render<ArticleViewPage>(parameters => parameters.Add(p => p.Slug, article.Slug));
+
+		// Act
+		authStateProvider.ChangeUser(CreateAnonymousUser());
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("Unable to load this article.");
+			cut.FindAll("h2.app-h1").Should().BeEmpty();
+		});
+	}
+
+	[Fact]
+	public void AuthenticationStateChanged_NewStateFails_ShowsLoadErrorAndNoArticle()
+	{
+		// Arrange
+		var article = CreateArticle("Draft Article", "author1", isPublished: false);
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticle(article);
+		var cut = Render<ArticleViewPage>(parameters => parameters.Add(p => p.Slug, article.Slug));
+
+		// Act
+		authStateProvider.FailNextState(new InvalidOperationException("The sign-in state is unavailable."));
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("Unable to load this article.");
+			cut.FindAll("h2.app-h1").Should().BeEmpty();
+		});
 	}
 
 	// Helper methods

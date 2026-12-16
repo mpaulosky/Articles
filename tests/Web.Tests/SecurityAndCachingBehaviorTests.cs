@@ -222,6 +222,25 @@ public class RoleClaimsHelperTests
 		roleClaims.Should().Contain(["Admin", "Editor", "Author", "Reader", "SuperUser"]);
 	}
 
+	[Theory]
+	[InlineData("https://unlisted.example/roles", "Admin", new[] { "Admin" })]
+	[InlineData("urn:unlisted:role", "Editor", new[] { "Editor" })]
+	[InlineData("https://unlisted.example/app:roles", "Author", new[] { "Author" })]
+	[InlineData("urn:unlisted/ROLES", "Reader", new[] { "Reader" })]
+	[InlineData("https://unlisted.example/rolesx", "Admin", new string[0])]
+	public void GetRoles_ClaimTypeEndsInRoleSegment_ReturnsItsRoles(string claimType, string claimValue,
+		string[] expectedRoles)
+	{
+		// Arrange
+		var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(claimType, claimValue)], "TestAuth"));
+
+		// Act
+		var roles = RoleClaimsHelper.GetRoles(principal);
+
+		// Assert
+		roles.Should().Equal(expectedRoles);
+	}
+
 	[Fact]
 	public void GetRoles_ReturnsOrderedDistinctRoles()
 	{

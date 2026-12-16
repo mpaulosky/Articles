@@ -13,6 +13,7 @@ using FluentAssertions;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 
 using PSC.Blazor.Components.MarkdownEditor;
 using PSC.Blazor.Components.MarkdownEditor.EventsArgs;
@@ -246,6 +247,28 @@ public class TextEditorTests : BunitContext
 
 		// Assert
 		cut.Instance.Content.Should().Be("<div style='text-align:left'>hello</div> world");
+	}
+
+	[Theory]
+	[InlineData(typeof(JSException))]
+	[InlineData(typeof(JSDisconnectedException))]
+	[InlineData(typeof(TaskCanceledException))]
+	public async Task OnCustomButtonClicked_GetSelectedTextFails_LeavesContentUnchanged(Type exceptionType)
+	{
+		// Arrange
+		Services.AddSingleton<IFileStorage>(new FakeFileStorage("stored.png"));
+		var failure = (Exception)Activator.CreateInstance(exceptionType, "The JS call failed.")!;
+		JSInterop.Setup<string>("getSelectedText", _ => true).SetException(failure);
+		var cut = Render<TextEditor>(parameters => parameters
+			.Add(p => p.AlignmentOptionsEnabled, true)
+			.Add(p => p.Content, "original"));
+
+		// Act
+		var act = () => cut.Instance.OnCustomButtonClicked(new MarkdownButtonEventArgs("align", "left"));
+
+		// Assert
+		await act.Should().NotThrowAsync();
+		cut.Instance.Content.Should().Be("original");
 	}
 
 	private sealed class FakeFileStorage(string fileNameToReturn) : IFileStorage

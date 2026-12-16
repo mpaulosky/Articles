@@ -69,7 +69,7 @@ public sealed class RoleClaimNormalizer : IClaimsTransformation
 
 		var trimmed = claimValue.Trim();
 
-		if (trimmed.StartsWith('['))
+		if (trimmed[0] == '[')
 		{
 			try
 			{
