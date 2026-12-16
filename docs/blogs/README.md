@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-16 | [fix(web): Fix the .NET 11 analyzer errors and re-apply rights on sign-in changes](2026-12-16-pr-491-fix-web-fix-the-net-11-analyzer-errors-and-re-apply-rights-on-sign-in-changes.md) | release,automation |
 | 2026-12-16 | [chore(workshop): Reapply the Workshop v0.2.71](2026-12-16-pr-486-chore-workshop-reapply-the-workshop-v0-2-71.md) | release,automation |
 | 2026-12-16 | [chore(workshop): Reapply the Workshop v0.2.70](2026-12-16-pr-483-chore-workshop-reapply-the-workshop-v0-2-70.md) | release,automation |
 | 2026-12-16 | [chore(workshop): Reapply the Workshop v0.2.69](2026-12-16-pr-480-chore-workshop-reapply-the-workshop-v0-2-69.md) | release,automation |
