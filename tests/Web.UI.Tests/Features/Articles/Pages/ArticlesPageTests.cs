@@ -832,7 +832,9 @@ public class ArticlesPageTests : BunitContext
 		// Assert
 		cut.WaitForAssertion(() =>
 		{
-			cut.FindAll("tbody tr").Should().ContainSingle()
+			// QuickGrid pads a page with empty rows; an Article's row is one with text.
+			cut.FindAll("tbody tr").Where(tr => !string.IsNullOrWhiteSpace(tr.TextContent))
+				.Should().ContainSingle()
 				.Which.QuerySelector("td")!.TextContent.Trim().Should().Be("Published article");
 			cut.FindAll("button").Should().NotContain(b => b.TextContent.Trim() == "Create New Article");
 		});
