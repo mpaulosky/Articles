@@ -32,6 +32,7 @@ using Web.Components.Features.AuthInfo.Entities;
 using Web.Components.Features.Categories.Models;
 using Web.Components.Features.Categories.Queries;
 using Web.MyMediator;
+using Web.UI.Tests.Fakes;
 
 namespace Web.UI.Tests.Features.Articles.Pages;
 
@@ -192,6 +193,46 @@ public class ArticleEditPageTests : BunitContext
 		// Assert
 		cut.Markup.Should().Contain("Title is too short.");
 		cut.Find("input.rounded-lg").GetAttribute("value").Should().Be("Up");
+	}
+
+	[Fact]
+	public void AuthenticationStateChanged_UserBecomesOtherAuthor_ShowsPermissionMessage()
+	{
+		// Arrange
+		var article = CreateArticle("Original Title", "author1", "Original content");
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticle(article);
+		var cut = Render<ArticleEditPage>(parameters => parameters.Add(p => p.Slug, article.Slug));
+
+		// Act
+		authStateProvider.ChangeUser(CreateAuthorUser("author2"));
+
+		// Assert
+		cut.WaitForAssertion(() =>
+		{
+			cut.FindAll("div.alert-error[role='alert']").Should().ContainSingle()
+				.Which.TextContent.Should().Be("You don't have permission to edit this article.");
+			cut.FindAll("form").Should().BeEmpty();
+		});
+	}
+
+	[Fact]
+	public async Task AuthenticationStateChanged_AfterPageDisposed_DoesNotReloadArticle()
+	{
+		// Arrange
+		var article = CreateArticle("Original Title", "author1", "Original content");
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticle(article);
+		Render<ArticleEditPage>(parameters => parameters.Add(p => p.Slug, article.Slug));
+		await DisposeComponentsAsync();
+
+		// Act
+		authStateProvider.ChangeUser(CreateAuthorUser("author2"));
+
+		// Assert
+		await _mediator.Received(1).Send(Arg.Any<GetArticleBySlugQuery>(), Arg.Any<CancellationToken>());
 	}
 
 	// Helper methods
