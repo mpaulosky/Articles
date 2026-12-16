@@ -209,6 +209,30 @@ internal sealed class ArticleFeatureHandler(
 		return state.User;
 	}
 
+	/// <summary>
+	///     Refuses the command unless the signed-in user may edit <paramref name="article" />: an Admin or its own
+	///     Author. Returns <c>null</c> when the user is allowed.
+	/// </summary>
+	private async Task<Result<ArticleDto>?> RefuseUnlessCanEditAsync(Article article)
+	{
+		var user = await GetCurrentUserAsync().ConfigureAwait(false);
+		return ArticleAuthorizationService.CanEditArticle(user, ArticleDto.FromEntity(article))
+			? null
+			: Result.Fail<ArticleDto>(EditRefused, ResultErrorCode.Unauthorized);
+	}
+
+	/// <summary>
+	///     Refuses the command unless the signed-in user may Archive or Unarchive <paramref name="article" />: an
+	///     Admin. Returns <c>null</c> when the user is allowed.
+	/// </summary>
+	private async Task<Result<ArticleDto>?> RefuseUnlessCanArchiveAsync(Article article)
+	{
+		var user = await GetCurrentUserAsync().ConfigureAwait(false);
+		return ArticleAuthorizationService.CanArchiveArticle(user, ArticleDto.FromEntity(article))
+			? null
+			: Result.Fail<ArticleDto>(ArchiveRefused, ResultErrorCode.Unauthorized);
+	}
+
 	/// <inheritdoc />
 	public async Task<Result<ArticleDto>> Handle(PublishArticleCommand request, CancellationToken cancellationToken)
 	{
@@ -223,10 +247,9 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound);
 		}
 
-		var user = await GetCurrentUserAsync().ConfigureAwait(false);
-		if (!ArticleAuthorizationService.CanEditArticle(user, ArticleDto.FromEntity(article)))
+		if (await RefuseUnlessCanEditAsync(article).ConfigureAwait(false) is { } refused)
 		{
-			return Result.Fail<ArticleDto>(EditRefused, ResultErrorCode.Unauthorized);
+			return refused;
 		}
 
 		article.Publish();
@@ -248,10 +271,9 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound);
 		}
 
-		var user = await GetCurrentUserAsync().ConfigureAwait(false);
-		if (!ArticleAuthorizationService.CanEditArticle(user, ArticleDto.FromEntity(article)))
+		if (await RefuseUnlessCanEditAsync(article).ConfigureAwait(false) is { } refused)
 		{
-			return Result.Fail<ArticleDto>(EditRefused, ResultErrorCode.Unauthorized);
+			return refused;
 		}
 
 		article.Unpublish();
@@ -273,10 +295,9 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound);
 		}
 
-		var user = await GetCurrentUserAsync().ConfigureAwait(false);
-		if (!ArticleAuthorizationService.CanArchiveArticle(user, ArticleDto.FromEntity(article)))
+		if (await RefuseUnlessCanArchiveAsync(article).ConfigureAwait(false) is { } refused)
 		{
-			return Result.Fail<ArticleDto>(ArchiveRefused, ResultErrorCode.Unauthorized);
+			return refused;
 		}
 
 		article.Archive();
@@ -298,10 +319,9 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound);
 		}
 
-		var user = await GetCurrentUserAsync().ConfigureAwait(false);
-		if (!ArticleAuthorizationService.CanArchiveArticle(user, ArticleDto.FromEntity(article)))
+		if (await RefuseUnlessCanArchiveAsync(article).ConfigureAwait(false) is { } refused)
 		{
-			return Result.Fail<ArticleDto>(ArchiveRefused, ResultErrorCode.Unauthorized);
+			return refused;
 		}
 
 		article.Unarchive();
