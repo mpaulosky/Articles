@@ -4,6 +4,8 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [fix(web): Sign out blocked users and expired sessions](2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md) | release,automation |
+| 2026-12-17 | [docs(context): Record that only the Author or an Admin may delete an Article](2026-12-17-pr-550-docs-context-record-that-only-the-author-or-an-admin-may-delete-an-article.md) | release,automation |
 | 2026-12-17 | [fix(web): Ask Auth0 that the caller is still Admin before a Role change](2026-12-17-pr-544-fix-web-ask-auth0-that-the-caller-is-still-admin-before-a-role-change.md) | release,automation |
 | 2026-12-17 | [fix(web): Delete a removed upload only for its uploader or an Admin](2026-12-17-pr-546-fix-web-delete-a-removed-upload-only-for-its-uploader-or-an-admin.md) | release,automation |
 | 2026-12-17 | [test(web): Guard the change tracker clear in ArticleRepository.UpdateAsync](2026-12-17-pr-540-test-web-guard-the-change-tracker-clear-in-articlerepository-updateasync.md) | release,automation |

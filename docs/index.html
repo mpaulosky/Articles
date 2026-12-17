@@ -349,6 +349,22 @@
           <ul class="post-grid">
             <li class="post-card">
               <article>
+                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.197</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md">fix(web): Sign out blocked users and expired sessions</a></h3>
+                <p class="post-excerpt">A user blocked in Auth0, or whose auth cookie has expired, is now signed out of the circuit at sign-in or within the revalidation interval.</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/553">PR #553</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
+                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.196</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-550-docs-context-record-that-only-the-author-or-an-admin-may-delete-an-article.md">docs(context): Record that only the Author or an Admin may delete an Article</a></h3>
+                <p class="post-excerpt">CONTEXT.md now states the delete rule the code already enforces through ArticleAuthorizationService.CanEditArticle, next to the matching Archive rule. No code or tests change.</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/550">PR #550</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
                 <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.195</span></p>
                 <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-544-fix-web-ask-auth0-that-the-caller-is-still-admin-before-a-role-change.md">fix(web): Ask Auth0 that the caller is still Admin before a Role change</a></h3>
                 <p class="post-excerpt">AssignRoleCommand and RemoveRoleCommand trusted only the circuit&#x27;s cached principal, which Auth0 rechecks every 5 minutes. An Admin whose Role was just removed could still change Roles in that…</p>
@@ -411,22 +427,6 @@
                 <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/529">PR #529</a></p>
               </article>
             </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.187</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md">fix(web): Check the Admin Role on the server before changing a user&#x27;s Roles</a></h3>
-                <p class="post-excerpt">UserManagementHandler changed users&#x27; Roles with only the ManageRoles page&#x27;s [Authorize(Roles = &quot;Admin&quot;)] in front of it. Any other way into the handler let a non-Admin change Roles. The handler now…</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/526">PR #526</a></p>
-              </article>
-            </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.186</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md">fix(web): Share and limit Auth0 role lookups across circuits</a></h3>
-                <p class="post-excerpt">Sign-in checks and revalidation each asked the Management API for a user&#x27;s Roles on their own. Two circuits signing in at once sent two lookups, and nothing limited lookups across users, so a burst…</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/522">PR #522</a></p>
-              </article>
-            </li>
           </ul>
           <!-- BLOGS_HTML_END -->
         </section>
@@ -445,6 +445,18 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.197">v0.1.197</a></td>
+                  <td>2026-12-17</td>
+                  <td>fix(web): Sign out blocked users and expired sessions</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md">Post</a></td>
+                </tr>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.196">v0.1.196</a></td>
+                  <td>2026-12-17</td>
+                  <td>docs(context): Record that only the Author or an Admin may delete an Article</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-550-docs-context-record-that-only-the-author-or-an-admin-may-delete-an-article.md">Post</a></td>
+                </tr>
                 <tr>
                   <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.195">v0.1.195</a></td>
                   <td>2026-12-17</td>
@@ -492,18 +504,6 @@
                   <td>2026-12-17</td>
                   <td>fix(service-defaults): Keep Auth0 user ids out of HttpClient traces</td>
                   <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.187">v0.1.187</a></td>
-                  <td>2026-12-17</td>
-                  <td>fix(web): Check the Admin Role on the server before changing a user&#x27;s Roles</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.186">v0.1.186</a></td>
-                  <td>2026-12-17</td>
-                  <td>fix(web): Share and limit Auth0 role lookups across circuits</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md">Post</a></td>
                 </tr>
               </tbody>
             </table>
