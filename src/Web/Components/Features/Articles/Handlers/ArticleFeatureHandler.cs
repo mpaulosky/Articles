@@ -171,7 +171,8 @@ internal sealed class ArticleFeatureHandler(
 			var previousImages = article.ArticleImages;
 			article.Update(request.Title, request.Content, request.Category, request.ClearCategory, request.Slug);
 			var updated = await repository.UpdateAsync(article, cancellationToken).ConfigureAwait(false);
-			await DeleteOrphanedImagesAsync(previousImages, updated.ArticleImages).ConfigureAwait(false);
+			await DeleteOrphanedImagesAsync(updated.Id, previousImages, updated.ArticleImages, cancellationToken)
+				.ConfigureAwait(false);
 			return Result.Ok(ArticleDto.FromEntity(updated));
 		}
 		catch (ArgumentException ex)
@@ -205,17 +206,21 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail("Article not found.", ResultErrorCode.NotFound);
 		}
 
-		await DeleteOrphanedImagesAsync(article.ArticleImages, []).ConfigureAwait(false);
+		await DeleteOrphanedImagesAsync(id, article.ArticleImages, [], cancellationToken).ConfigureAwait(false);
 		return Result.Ok();
 	}
 
 	/// <summary>
 	///     Removes uploaded images that <paramref name="previousImages" /> referenced but
-	///     <paramref name="updatedImages" /> no longer does, once that change is actually persisted.
+	///     <paramref name="updatedImages" /> no longer does, once that change is actually persisted. A removed file
+	///     that any Article other than <paramref name="articleId" /> still lists in its ArticleImages, in any state,
+	///     is kept; only a file no other Article lists is deleted.
 	/// </summary>
 	private async Task DeleteOrphanedImagesAsync(
+		ObjectId articleId,
 		IReadOnlyList<ArticleImage> previousImages,
-		IReadOnlyList<ArticleImage> updatedImages)
+		IReadOnlyList<ArticleImage> updatedImages,
+		CancellationToken cancellationToken)
 	{
 		if (fileStorage is null)
 		{
@@ -224,6 +229,12 @@ internal sealed class ArticleFeatureHandler(
 
 		foreach (var fileName in ArticleImageParser.FindRemoved(previousImages, updatedImages))
 		{
+			if (await repository.IsImageReferencedByOtherArticleAsync(fileName, articleId, cancellationToken)
+				.ConfigureAwait(false))
+			{
+				continue;
+			}
+
 			await fileStorage.DeleteFile(fileName).ConfigureAwait(false);
 		}
 	}

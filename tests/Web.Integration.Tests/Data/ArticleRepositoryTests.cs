@@ -243,8 +243,102 @@ public class ArticleRepositoryTests
 		retrieved.Should().BeNull();
 	}
 
+	[Theory]
+	[InlineData("Draft")]
+	[InlineData("Published")]
+	[InlineData("Archived")]
+	public async Task IsImageReferencedByOtherArticleAsync_AnotherArticleInAnyStateListsTheFile_ReturnsTrue(
+		string otherArticleState)
+	{
+		// Arrange
+		var databaseName = NewDatabaseName();
+		var excluded = await AddArticleAsync(databaseName, "Excluded", "Has ![](/uploads/x.jpg) image");
+		var other = Article.Create(
+			"Other",
+			"Also ![](/uploads/x.jpg) image",
+			new AuthorDto("user-2", "Author 2", "author2@example.com"));
+		switch (otherArticleState)
+		{
+			case "Published":
+				other.Publish();
+				break;
+			case "Archived":
+				other.Archive();
+				break;
+		}
+
+		await AddArticleAsync(databaseName, other);
+		await using var context = _fixture.CreateContext(databaseName);
+		var repository = new ArticleRepository(context);
+
+		// Act
+		var referenced = await repository.IsImageReferencedByOtherArticleAsync(
+			"x.jpg",
+			excluded.Id,
+			TestContext.Current.CancellationToken);
+
+		// Assert
+		referenced.Should().BeTrue();
+	}
+
+	[Theory]
+	[InlineData("OnlyTheExcludedArticleListsIt")]
+	[InlineData("AnotherArticleListsOnlyAx")]
+	[InlineData("NoArticleListsAnyImage")]
+	public async Task IsImageReferencedByOtherArticleAsync_NoOtherArticleListsTheFile_ReturnsFalse(string setup)
+	{
+		// Arrange
+		var databaseName = NewDatabaseName();
+		var (excludedContent, otherContent) = setup switch
+		{
+			"OnlyTheExcludedArticleListsIt" => ("Has ![](/uploads/x.jpg) image", (string?)null),
+			"AnotherArticleListsOnlyAx" => ("No image here", "Has ![](/uploads/ax.jpg) image"),
+			"NoArticleListsAnyImage" => ("No image here", "No image there either"),
+			_ => throw new ArgumentOutOfRangeException(nameof(setup), setup, "Unknown setup.")
+		};
+		var excluded = await AddArticleAsync(databaseName, "Excluded", excludedContent);
+		if (otherContent is not null)
+		{
+			await AddArticleAsync(databaseName, "Other", otherContent);
+		}
+
+		await using var context = _fixture.CreateContext(databaseName);
+		var repository = new ArticleRepository(context);
+
+		// Act
+		var referenced = await repository.IsImageReferencedByOtherArticleAsync(
+			"x.jpg",
+			excluded.Id,
+			TestContext.Current.CancellationToken);
+
+		// Assert
+		referenced.Should().BeFalse();
+	}
+
 	private ArticlesMongoDbContext CreateContext()
 	{
-		return _fixture.CreateContext($"{nameof(ArticleRepositoryTests)}-{Guid.NewGuid()}");
+		return _fixture.CreateContext(NewDatabaseName());
+	}
+
+	private static string NewDatabaseName()
+	{
+		return $"{nameof(ArticleRepositoryTests)}-{Guid.NewGuid()}";
+	}
+
+	private Task<Article> AddArticleAsync(string databaseName, string title, string content)
+	{
+		return AddArticleAsync(
+			databaseName,
+			Article.Create(title, content, new AuthorDto("user-1", "Author", "author@example.com")));
+	}
+
+	/// <summary>
+	///     Adds <paramref name="article" /> through its own context: one context can't track two Articles that list
+	///     the same file, since an ArticleImage's key is its file name.
+	/// </summary>
+	private async Task<Article> AddArticleAsync(string databaseName, Article article)
+	{
+		await using var context = _fixture.CreateContext(databaseName);
+		return await new ArticleRepository(context).AddAsync(article, TestContext.Current.CancellationToken);
 	}
 }

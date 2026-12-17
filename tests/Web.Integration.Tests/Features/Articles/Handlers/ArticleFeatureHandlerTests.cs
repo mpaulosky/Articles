@@ -9,8 +9,13 @@
 
 using System.Security.Claims;
 
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
 using Web.Components.Features.Articles.Commands;
+using Web.Components.Features.Articles.Handlers;
 using Web.Components.Features.Articles.Queries;
+using Web.Components.Features.Articles.Services;
 using Web.Components.Features.Categories.Models;
 using Web.Integration.Tests.Fixtures;
 using Web.TestData;
@@ -23,7 +28,8 @@ namespace Web.Integration.Tests.Features.Articles.Handlers;
 ///     container, instead of calling the handler directly. Business-logic edge cases (NotFound,
 ///     idempotency, category swaps, etc.) are already covered at the unit level in
 ///     <c>Web.Tests</c>; these tests confirm the pipeline wiring itself works for every request
-///     type the handler serves.
+///     type the handler serves. The tests of uploaded images another Article still lists call the handler
+///     itself, on a context per request, because one context can't track two Articles that list the same file.
 /// </summary>
 [Collection(MongoTestCollectionDefinition.Name)]
 public class ArticleFeatureHandlerTests
@@ -261,6 +267,71 @@ public class ArticleFeatureHandlerTests
 		result.Value!.IsArchived.Should().BeFalse();
 	}
 
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	public async Task Handle_UpdateOrDeleteRemovingAFileAnotherArticleReferences_KeepsTheFile(string commandName)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		var firstId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-a",
+			slug: "first-article",
+			content: "First ![](/uploads/x.jpg) body");
+		var secondId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-b",
+			slug: "second-article",
+			content: "Second ![](/uploads/x.jpg) body");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().BeEmpty();
+		await using var readContext = _fixture.CreateContext(databaseName);
+		var first = await CreateHandler(readContext, CreateSignedInUser("author-a", "Author"))
+			.Handle(new GetArticleByIdQuery(firstId), TestContext.Current.CancellationToken);
+		first.Value!.Content.Should().Be("First ![](/uploads/x.jpg) body");
+		var stored = await new ArticleRepository(readContext)
+			.GetByIdAsync(ObjectId.Parse(firstId), TestContext.Current.CancellationToken);
+		stored!.ArticleImages.Select(image => image.FileName).Should().Equal("x.jpg");
+	}
+
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	public async Task Handle_UpdateOrDeleteRemovingAFileNoOtherArticleReferences_DeletesTheFile(string commandName)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-a",
+			slug: "first-article",
+			content: "First ![](/uploads/ay.jpg) body");
+		var secondId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-b",
+			slug: "second-article",
+			content: "Second ![](/uploads/y.jpg) body");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().Equal("y.jpg");
+	}
+
 	private static CreateArticleCommand CreateCommand(string slug, string authorUserId = "user-1")
 	{
 		return ArticleTestData.CreateCommand(
@@ -290,6 +361,74 @@ public class ArticleFeatureHandlerTests
 	}
 
 	/// <summary>
+	///     Builds the handler as the app's DI does, on <paramref name="context" />, with <paramref name="user" /> as
+	///     the server's signed-in user and <paramref name="fileStorage" />, when given, as its file storage.
+	/// </summary>
+	private static ArticleFeatureHandler CreateHandler(
+		ArticlesMongoDbContext context,
+		ClaimsPrincipal user,
+		IFileStorage? fileStorage = null)
+	{
+		var services = new ServiceCollection()
+			.AddSingleton<AuthenticationStateProvider>(new FixedAuthenticationStateProvider(user));
+		if (fileStorage is not null)
+		{
+			services.AddSingleton(fileStorage);
+		}
+
+		return ActivatorUtilities.CreateInstance<ArticleFeatureHandler>(
+			services.BuildServiceProvider(),
+			new ArticleRepository(context));
+	}
+
+	/// <summary>
+	///     Removes every image of the Article <paramref name="articleId" />, by an Update to Content without them or by
+	///     deleting the Article, as <paramref name="commandName" /> says.
+	/// </summary>
+	private static async Task<Result> RemoveTheArticlesImagesAsync(
+		ArticleFeatureHandler handler,
+		string commandName,
+		string articleId)
+	{
+		return commandName switch
+		{
+			"Update" => await handler.Handle(
+				ArticleTestData.UpdateCommand(articleId, slug: "second-article", content: "Second body, without the image."),
+				TestContext.Current.CancellationToken),
+			"Delete" => await handler.Handle(new DeleteArticleCommand(articleId), TestContext.Current.CancellationToken),
+			_ => throw new ArgumentOutOfRangeException(nameof(commandName), commandName, "Unknown command.")
+		};
+	}
+
+	private static string CreateDatabaseName()
+	{
+		return $"{nameof(ArticleFeatureHandlerTests)}-{Guid.NewGuid()}";
+	}
+
+	/// <summary>
+	///     Creates a Draft Article written by <paramref name="authorUserId" /> on its own context of the named
+	///     database, as one request of the app would, and returns its id.
+	/// </summary>
+	private async Task<string> CreateArticleInDatabaseAsync(
+		string databaseName,
+		string authorUserId,
+		string slug,
+		string content)
+	{
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(context, CreateSignedInUser(authorUserId, "Author"));
+		var created = await handler.Handle(
+			ArticleTestData.CreateCommand(
+				slug: slug,
+				content: content,
+				author: AuthorTestData.Create(userId: authorUserId),
+				category: CategoryDto.Empty),
+			TestContext.Current.CancellationToken);
+
+		return created.Value!.Id;
+	}
+
+	/// <summary>
 	///     Builds the host with <paramref name="user" /> as the signed-in user, or the Author <c>user-1</c>.
 	/// </summary>
 	private MediatorTestHost CreateHost(ClaimsPrincipal? user = null)
@@ -298,5 +437,26 @@ public class ArticleFeatureHandlerTests
 			_fixture,
 			$"{nameof(ArticleFeatureHandlerTests)}-{Guid.NewGuid()}",
 			user ?? CreateAuthorUser());
+	}
+
+	private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+	{
+		public override Task<AuthenticationState> GetAuthenticationStateAsync()
+		{
+			return Task.FromResult(new AuthenticationState(user));
+		}
+	}
+
+	private sealed class RecordingFileStorage : IFileStorage
+	{
+		public List<string> DeletedFileNames { get; } = [];
+
+		public Task<string> AddFile(FileData fileData) => Task.FromResult(Guid.NewGuid().ToString());
+
+		public Task DeleteFile(string fileName)
+		{
+			DeletedFileNames.Add(fileName);
+			return Task.CompletedTask;
+		}
 	}
 }
