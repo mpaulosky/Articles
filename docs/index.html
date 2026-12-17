@@ -349,6 +349,14 @@
           <ul class="post-grid">
             <li class="post-card">
               <article>
+                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.186</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md">fix(web): Share and limit Auth0 role lookups across circuits</a></h3>
+                <p class="post-excerpt">Sign-in checks and revalidation each asked the Management API for a user&#x27;s Roles on their own. Two circuits signing in at once sent two lookups, and nothing limited lookups across users, so a burst…</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/522">PR #522</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
                 <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.185</span></p>
                 <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-521-fix-web-clear-the-change-tracker-after-each-article-save.md">fix(web): Clear the change tracker after each Article save</a></h3>
                 <p class="post-excerpt">One context per circuit kept every Article it saved tracked. An ArticleImage is keyed on FileName alone, so two tracked Articles listing the same file clashed (&quot;another instance with the same key…</p>
@@ -419,14 +427,6 @@
                 <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/491">PR #491</a></p>
               </article>
             </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-16">16 Dec 2026</time><span class="post-tag">v0.1.176</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-486-chore-workshop-reapply-the-workshop-v0-2-71.md">chore(workshop): Reapply the Workshop v0.2.71</a></h3>
-                <p class="post-excerpt">Reapplies the Workshop from v0.2.70 to v0.2.71.</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/486">PR #486</a></p>
-              </article>
-            </li>
           </ul>
           <!-- BLOGS_HTML_END -->
         </section>
@@ -445,6 +445,12 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.186">v0.1.186</a></td>
+                  <td>2026-12-17</td>
+                  <td>fix(web): Share and limit Auth0 role lookups across circuits</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md">Post</a></td>
+                </tr>
                 <tr>
                   <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.185">v0.1.185</a></td>
                   <td>2026-12-17</td>
@@ -498,12 +504,6 @@
                   <td>2026-12-16</td>
                   <td>fix(web): Fix the .NET 11 analyzer errors and re-apply rights on sign-in changes</td>
                   <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-491-fix-web-fix-the-net-11-analyzer-errors-and-re-apply-rights-on-sign-in-changes.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.176">v0.1.176</a></td>
-                  <td>2026-12-16</td>
-                  <td>chore(workshop): Reapply the Workshop v0.2.71</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-486-chore-workshop-reapply-the-workshop-v0-2-71.md">Post</a></td>
                 </tr>
               </tbody>
             </table>
