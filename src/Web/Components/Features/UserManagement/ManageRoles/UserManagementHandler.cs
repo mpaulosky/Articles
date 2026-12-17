@@ -8,24 +8,35 @@
 // =============================================
 
 using System.Globalization;
+using System.Security.Claims;
 
 using Auth0.ManagementApi;
 using Auth0.ManagementApi.Users;
 
 using Domain.Abstractions;
 
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 
+using Web.Components.Features.Articles.Authorization;
 using Web.Components.Features.UserManagement.Auth0;
 using Web.Components.Features.UserManagement.Caching.Interfaces;
 using Web.Components.Features.UserManagement.Models;
 
 namespace Web.Components.Features.UserManagement.ManageRoles;
 
+/// <summary>
+///     Handles the user management requests through the Auth0 Management API. The requests that read or change
+///     users' Roles (<see cref="GetUsersWithRolesQuery" />, <see cref="AssignRoleCommand" /> and
+///     <see cref="RemoveRoleCommand" />) check that the server's own signed-in user, read from
+///     <see cref="AuthenticationStateProvider" />, is an Admin; without one, nobody is signed in and they are
+///     refused. <see cref="GetAvailableRolesQuery" /> checks no rights.
+/// </summary>
 internal sealed class UserManagementHandler(
 IManagementApiClientFactory managementApiClientFactory,
 IUserManagementCacheService cache,
-IConfiguration? configuration = null)
+IConfiguration? configuration = null,
+AuthenticationStateProvider? authenticationStateProvider = null)
 : IRequestHandler<GetUsersWithRolesQuery, Result<IReadOnlyList<UserWithRolesDto>>>,
 IRequestHandler<AssignRoleCommand, Result>,
 IRequestHandler<RemoveRoleCommand, Result>,
@@ -35,9 +46,16 @@ IRequestHandler<GetAvailableRolesQuery, Result<IReadOnlyList<RoleDto>>>
 	// tenants, so this stays small by default; override via "Auth0:Management:RolesFetchConcurrency".
 	private const int DefaultRolesFetchConcurrency = 5;
 
+	private const string NotAdminRefused = "Only administrators can view or change users' Roles.";
+
 	public async Task<Result<IReadOnlyList<UserWithRolesDto>>> Handle(
 	GetUsersWithRolesQuery request, CancellationToken cancellationToken)
 	{
+		if (!await IsSignedInAdminAsync().ConfigureAwait(false))
+		{
+			return Result.Fail<IReadOnlyList<UserWithRolesDto>>(NotAdminRefused, ResultErrorCode.Unauthorized);
+		}
+
 		try
 		{
 			var users = await cache.GetOrFetchUsersAsync(async () =>
@@ -90,6 +108,11 @@ IRequestHandler<GetAvailableRolesQuery, Result<IReadOnlyList<RoleDto>>>
 
 	public async Task<Result> Handle(AssignRoleCommand request, CancellationToken cancellationToken)
 	{
+		if (!await IsSignedInAdminAsync().ConfigureAwait(false))
+		{
+			return Result.Fail(NotAdminRefused, ResultErrorCode.Unauthorized);
+		}
+
 		try
 		{
 			var client = await managementApiClientFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
@@ -122,6 +145,11 @@ IRequestHandler<GetAvailableRolesQuery, Result<IReadOnlyList<RoleDto>>>
 
 	public async Task<Result> Handle(RemoveRoleCommand request, CancellationToken cancellationToken)
 	{
+		if (!await IsSignedInAdminAsync().ConfigureAwait(false))
+		{
+			return Result.Fail(NotAdminRefused, ResultErrorCode.Unauthorized);
+		}
+
 		try
 		{
 			var client = await managementApiClientFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
@@ -187,6 +215,25 @@ IRequestHandler<GetAvailableRolesQuery, Result<IReadOnlyList<RoleDto>>>
 			return Result.Fail<IReadOnlyList<RoleDto>>("An unexpected error occurred.");
 		}
 #pragma warning restore CA1031
+	}
+
+	/// <summary>
+	///     Gets a value indicating whether the server's signed-in user is an Admin. Nobody is signed in when the
+	///     handler was given no sign-in state, or when the user's identity isn't authenticated.
+	/// </summary>
+	private async Task<bool> IsSignedInAdminAsync()
+	{
+		if (authenticationStateProvider is null)
+		{
+			return false;
+		}
+
+		// A handler keeps no state between requests: it reads the user afresh on every call, so it can't go stale.
+#pragma warning disable BL0013
+		var state = await authenticationStateProvider.GetAuthenticationStateAsync().ConfigureAwait(false);
+#pragma warning restore BL0013
+		ClaimsPrincipal user = state.User;
+		return user.Identity?.IsAuthenticated == true && ArticleAuthorizationService.IsInRole(user, "Admin");
 	}
 
 	internal static int GetRolesFetchConcurrency(IConfiguration? configuration)
