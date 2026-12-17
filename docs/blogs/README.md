@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [fix(web): Ask Auth0 that the caller is still Admin before the Role read queries](2026-12-17-pr-558-fix-web-ask-auth0-that-the-caller-is-still-admin-before-the-role-read-queries.md) | release,automation |
 | 2026-12-17 | [chore(workshop): Reapply the Workshop v0.3.3](2026-12-17-pr-561-chore-workshop-reapply-the-workshop-v0-3-3.md) | release,automation |
 | 2026-12-17 | [fix(web): Delete an Upload record with its file and save it on its own context](2026-12-17-pr-552-fix-web-delete-an-upload-record-with-its-file-and-save-it-on-its-own-context.md) | release,automation |
 | 2026-12-17 | [fix(web): Sign out blocked users and expired sessions](2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md) | release,automation |
