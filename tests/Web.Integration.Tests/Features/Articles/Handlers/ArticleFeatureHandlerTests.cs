@@ -29,7 +29,7 @@ namespace Web.Integration.Tests.Features.Articles.Handlers;
 ///     idempotency, category swaps, etc.) are already covered at the unit level in
 ///     <c>Web.Tests</c>; these tests confirm the pipeline wiring itself works for every request
 ///     type the handler serves. The tests of uploaded images another Article still lists call the handler
-///     itself, on a context per request, because one context can't track two Articles that list the same file.
+///     itself, on a context per request, as separate requests would.
 /// </summary>
 [Collection(MongoTestCollectionDefinition.Name)]
 public class ArticleFeatureHandlerTests

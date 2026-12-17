@@ -55,4 +55,44 @@ public class ArticleImageBackfillMigrationTests
 			.FirstAsync(a => a.Id == article.Id, TestContext.Current.CancellationToken);
 		stored.ArticleImages.Should().ContainSingle(image => image.FileName == "a1b2.jpg");
 	}
+
+	[Fact]
+	public async Task RunAsync_TwoArticlesNeedingBackfillListTheSameFile_BothArticlesListTheFile()
+	{
+		// Arrange: persist each article through its own context, then strip their "articleImages"
+		// fields to simulate documents written before that field existed, per ADR-0003.
+		var databaseName = $"ArticleImageBackfill-{Guid.NewGuid()}";
+		var first = Article.Create("First", "![alt](https://example.com/uploads/a1b2.jpg)",
+			new AuthorDto("author-1", "Ada", "ada@example.com"));
+		var second = Article.Create("Second", "Also ![alt](https://example.com/uploads/a1b2.jpg)",
+			new AuthorDto("author-2", "Grace", "grace@example.com"));
+		foreach (var article in new[] { first, second })
+		{
+			await using var addContext = _fixture.CreateContext(databaseName);
+			await addContext.Articles.AddAsync(article, TestContext.Current.CancellationToken);
+			await addContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+		}
+
+		var collection = new MongoClient(_fixture.ConnectionString)
+			.GetDatabase(databaseName)
+			.GetCollection<BsonDocument>("articles");
+		await collection.UpdateManyAsync(
+			Builders<BsonDocument>.Filter.In("_id", new[] { first.Id, second.Id }),
+			Builders<BsonDocument>.Update.Unset("articleImages"),
+			cancellationToken: TestContext.Current.CancellationToken);
+
+		// Act: a tracking clash or a transaction the test MongoDB can't run throws here and fails the test.
+		await using var migrationContext = _fixture.CreateContext(databaseName);
+		await ArticleImageBackfillMigration.RunAsync(migrationContext, TestContext.Current.CancellationToken);
+
+		// Assert
+		await using var verifyContext = _fixture.CreateContext(databaseName);
+		var stored = await verifyContext.Articles.AsNoTracking()
+			.ToListAsync(TestContext.Current.CancellationToken);
+		stored.Should().HaveCount(2);
+		stored.Single(a => a.Id == first.Id).ArticleImages
+			.Should().ContainSingle().Which.FileName.Should().Be("a1b2.jpg");
+		stored.Single(a => a.Id == second.Id).ArticleImages
+			.Should().ContainSingle().Which.FileName.Should().Be("a1b2.jpg");
+	}
 }
