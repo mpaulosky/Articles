@@ -52,6 +52,8 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.200](https://github.com/mpaulosky/Articles/releases/tag/v0.1.200) | 2026-12-17 | fix(web): Ask Auth0 that the caller is still Admin before the Role read queries | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-558-fix-web-ask-auth0-that-the-caller-is-still-admin-before-the-role-read-queries.md) |
+| [v0.1.199](https://github.com/mpaulosky/Articles/releases/tag/v0.1.199) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.3 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-561-chore-workshop-reapply-the-workshop-v0-3-3.md) |
 | [v0.1.198](https://github.com/mpaulosky/Articles/releases/tag/v0.1.198) | 2026-12-17 | fix(web): Delete an Upload record with its file and save it on its own context | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-552-fix-web-delete-an-upload-record-with-its-file-and-save-it-on-its-own-context.md) |
 | [v0.1.197](https://github.com/mpaulosky/Articles/releases/tag/v0.1.197) | 2026-12-17 | fix(web): Sign out blocked users and expired sessions | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md) |
 | [v0.1.196](https://github.com/mpaulosky/Articles/releases/tag/v0.1.196) | 2026-12-17 | docs(context): Record that only the Author or an Admin may delete an Article | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-550-docs-context-record-that-only-the-author-or-an-admin-may-delete-an-article.md) |
@@ -60,8 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.193](https://github.com/mpaulosky/Articles/releases/tag/v0.1.193) | 2026-12-17 | test(web): Guard the change tracker clear in ArticleRepository.UpdateAsync | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-540-test-web-guard-the-change-tracker-clear-in-articlerepository-updateasync.md) |
 | [v0.1.192](https://github.com/mpaulosky/Articles/releases/tag/v0.1.192) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.1 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-541-chore-workshop-reapply-the-workshop-v0-3-1.md) |
 | [v0.1.191](https://github.com/mpaulosky/Articles/releases/tag/v0.1.191) | 2026-12-17 | chore(workshop): Send Auth0 sign-in Roles caching to a person | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-536-chore-workshop-send-auth0-sign-in-roles-caching-to-a-person.md) |
-| [v0.1.190](https://github.com/mpaulosky/Articles/releases/tag/v0.1.190) | 2026-12-17 | docs(adr): Record that each stored ArticleImage keeps its ArticleId | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-535-docs-adr-record-that-each-stored-articleimage-keeps-its-articleid.md) |
-| [v0.1.189](https://github.com/mpaulosky/Articles/releases/tag/v0.1.189) | 2026-12-17 | fix(web): Compare uploaded file names one way, ignoring case | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-531-fix-web-compare-uploaded-file-names-one-way-ignoring-case.md) |
 
 <!-- RELEASES_END -->
 

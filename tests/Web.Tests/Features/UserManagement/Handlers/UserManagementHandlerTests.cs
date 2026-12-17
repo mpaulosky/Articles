@@ -56,6 +56,7 @@ public class UserManagementHandlerTests
 			.Returns(Task.FromResult<Pager<Role>>(new FakePager<Role>([
 				new Role { Id = "rol_2", Name = "Editor" }, new Role { Id = "rol_3", Name = "Viewer" }
 			])));
+		StubUserRoles(userRolesClient, "admin-1", "Admin");
 		usersClient.Roles.Returns(userRolesClient);
 
 		var managementClient = Substitute.For<IManagementApiClient>();
@@ -136,8 +137,14 @@ public class UserManagementHandlerTests
 				new Role { Id = "rol_1", Name = "Admin" }, new Role { Id = "rol_2", Name = "Editor" }
 			])));
 
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		StubUserRoles(userRolesClient, "admin-1", "Admin");
+		var usersClient = Substitute.For<IUsersClient>();
+		usersClient.Roles.Returns(userRolesClient);
+
 		var managementClient = Substitute.For<IManagementApiClient>();
 		managementClient.Roles.Returns(rolesClient);
+		managementClient.Users.Returns(usersClient);
 
 		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
@@ -780,6 +787,289 @@ public class UserManagementHandlerTests
 			Arg.Any<Func<Task<IReadOnlyList<RoleDto>>>>(),
 			Arg.Any<CancellationToken>());
 		await managementApiClientFactory.DidNotReceive().CreateAsync(Arg.Any<CancellationToken>());
+	}
+
+	[Theory]
+	[InlineData("NoRoles")]
+	[InlineData("EditorAndAdministrators")]
+	[InlineData("LowercaseAdmin")]
+	public async Task
+		Handle_GetUsersWithRolesQuery_WhenAuth0NoLongerListsCallerAsAdmin_ReturnsUnauthorizedWithoutReadingUsers(
+			string callerRolesKind)
+	{
+		// Arrange
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		// Every other user still holds Admin: looking up anyone but the caller would let the query through.
+		StubEveryUserAsAdmin(userRolesClient);
+		StubUserRoles(userRolesClient, "admin-1", GetRolesThatAreNotAdmin(callerRolesKind));
+		var managementApiClientFactory = CreateFactoryFor(userRolesClient);
+		var cache = CreateCacheHoldingUsers();
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
+
+		// Act
+		var result = await handler.Handle(new GetUsersWithRolesQuery(), CancellationToken.None);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("Only administrators can view or change users' Roles.");
+		result.Value.Should().BeNull();
+		await cache.DidNotReceive().GetOrFetchUsersAsync(
+			Arg.Any<Func<Task<IReadOnlyList<UserWithRolesDto>>>>(),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Theory]
+	[InlineData("NoRoles")]
+	[InlineData("EditorAndAdministrators")]
+	public async Task
+		Handle_GetAvailableRolesQuery_WhenAuth0NoLongerListsCallerAsAdmin_ReturnsUnauthorizedWithoutReadingRoles(
+			string callerRolesKind)
+	{
+		// Arrange
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		// Every other user still holds Admin: looking up anyone but the caller would let the query through.
+		StubEveryUserAsAdmin(userRolesClient);
+		StubUserRoles(userRolesClient, "admin-1", GetRolesThatAreNotAdmin(callerRolesKind));
+		var managementApiClientFactory = CreateFactoryFor(userRolesClient);
+		var cache = CreateCacheHoldingRoles();
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
+
+		// Act
+		var result = await handler.Handle(new GetAvailableRolesQuery(), CancellationToken.None);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("Only administrators can view or change users' Roles.");
+		result.Value.Should().BeNull();
+		await cache.DidNotReceive().GetOrFetchRolesAsync(
+			Arg.Any<Func<Task<IReadOnlyList<RoleDto>>>>(),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Theory]
+	[InlineData("HttpRequestException")]
+	[InlineData("InvalidOperationException")]
+	[InlineData("UnexpectedException")]
+	[InlineData("TooManyRequestsError")]
+	[InlineData("PagerThrowsHttpRequestException")]
+	public async Task Handle_GetUsersWithRolesQuery_WhenAdminLookupFails_ReturnsUnauthorizedWithoutReadingUsers(
+		string failureKind)
+	{
+		// Arrange
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(CreateFailedAdminLookup(failureKind));
+		var managementApiClientFactory = CreateFactoryFor(userRolesClient);
+		var cache = CreateCacheHoldingUsers();
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
+
+		// Act
+		var result = await handler.Handle(new GetUsersWithRolesQuery(), CancellationToken.None);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("Only administrators can view or change users' Roles.");
+		result.Value.Should().BeNull();
+		await cache.DidNotReceive().GetOrFetchUsersAsync(
+			Arg.Any<Func<Task<IReadOnlyList<UserWithRolesDto>>>>(),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Theory]
+	[InlineData("HttpRequestException")]
+	[InlineData("InvalidOperationException")]
+	[InlineData("UnexpectedException")]
+	[InlineData("TooManyRequestsError")]
+	[InlineData("PagerThrowsHttpRequestException")]
+	public async Task Handle_GetAvailableRolesQuery_WhenAdminLookupFails_ReturnsUnauthorizedWithoutReadingRoles(
+		string failureKind)
+	{
+		// Arrange
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(CreateFailedAdminLookup(failureKind));
+		var managementApiClientFactory = CreateFactoryFor(userRolesClient);
+		var cache = CreateCacheHoldingRoles();
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
+
+		// Act
+		var result = await handler.Handle(new GetAvailableRolesQuery(), CancellationToken.None);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("Only administrators can view or change users' Roles.");
+		result.Value.Should().BeNull();
+		await cache.DidNotReceive().GetOrFetchRolesAsync(
+			Arg.Any<Func<Task<IReadOnlyList<RoleDto>>>>(),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Theory]
+	[InlineData("Users")]
+	[InlineData("Roles")]
+	public async Task Handle_RoleQuery_WhenCallerHasNoUserId_ReturnsUnauthorizedWithoutReadingCache(string queryKind)
+	{
+		// Arrange
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		// Auth0 lists Admin for any user id, the empty one included: only the guard on the id can refuse.
+		StubEveryUserAsAdmin(userRolesClient);
+		var managementApiClientFactory = CreateFactoryFor(userRolesClient);
+		var cache = CreateCacheHoldingUsersAndRoles();
+		// An authenticated Admin whose principal carries no NameIdentifier, sub or user_id claim.
+		var adminWithoutId = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, "Admin")], "TestAuth"));
+		var handler = CreateHandler(managementApiClientFactory, cache, adminWithoutId);
+
+		// Act
+		var (result, value) = await SendRoleQueryAsync(handler, queryKind);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		value.Should().BeNull();
+		await cache.DidNotReceive().GetOrFetchUsersAsync(
+			Arg.Any<Func<Task<IReadOnlyList<UserWithRolesDto>>>>(),
+			Arg.Any<CancellationToken>());
+		await cache.DidNotReceive().GetOrFetchRolesAsync(
+			Arg.Any<Func<Task<IReadOnlyList<RoleDto>>>>(),
+			Arg.Any<CancellationToken>());
+	}
+
+	[Theory]
+	[InlineData("Users")]
+	[InlineData("Roles")]
+	public async Task Handle_RoleQuery_WhenAdminLookupIsCanceled_PropagatesException(string queryKind)
+	{
+		// Arrange
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(Task.FromException<Pager<Role>>(new OperationCanceledException()));
+		var managementApiClientFactory = CreateFactoryFor(userRolesClient);
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, CreateCacheHoldingUsersAndRoles());
+
+		// Act
+		var act = () => SendRoleQueryAsync(handler, queryKind);
+
+		// Assert
+		await act.Should().ThrowAsync<OperationCanceledException>();
+	}
+
+	/// <summary>
+	///     Makes Auth0 list the Admin Role for every user id, the empty one included. A later
+	///     <see cref="StubUserRoles" /> for one user replaces it for that user.
+	/// </summary>
+	private static void StubEveryUserAsAdmin(UserRolesClient userRolesClient)
+	{
+		userRolesClient.ListAsync(Arg.Any<string>(), Arg.Any<ListUserRolesRequestParameters>(),
+				Arg.Any<RequestOptions>(), Arg.Any<CancellationToken>())
+			.Returns(_ => Task.FromResult<Pager<Role>>(
+				new FakePager<Role>([new Role { Id = "rol_admin", Name = "Admin" }])));
+	}
+
+	/// <summary>
+	///     Gets the Roles Auth0 lists for a caller who is no longer an Admin. None of them is the Admin Role,
+	///     though some names start with it, contain it or differ from it only in case.
+	/// </summary>
+	private static string[] GetRolesThatAreNotAdmin(string callerRolesKind)
+	{
+		return callerRolesKind switch
+		{
+			"NoRoles" => [],
+			"EditorAndAdministrators" => ["Editor", "Administrators"],
+			"LowercaseAdmin" => ["admin"],
+			_ => throw new ArgumentOutOfRangeException(nameof(callerRolesKind), callerRolesKind, "Unknown Roles.")
+		};
+	}
+
+	/// <summary>
+	///     Creates the answer to the lookup of the caller's Roles for one way it can fail.
+	/// </summary>
+	private static Task<Pager<Role>> CreateFailedAdminLookup(string failureKind)
+	{
+		return failureKind switch
+		{
+			"HttpRequestException" => Task.FromException<Pager<Role>>(new HttpRequestException("Connection refused.")),
+			"InvalidOperationException" => Task.FromException<Pager<Role>>(new InvalidOperationException("No token.")),
+			"UnexpectedException" => Task.FromException<Pager<Role>>(new InvalidCastException("boom")),
+			// What the SDK throws for HTTP 429, when Auth0 rate-limits the Management API.
+			"TooManyRequestsError" => Task.FromException<Pager<Role>>(
+				new TooManyRequestsError(new { message = "Too many requests." }, CreateRawResponse())),
+			"PagerThrowsHttpRequestException" => Task.FromResult<Pager<Role>>(
+				new ThrowingPager<Role>(new HttpRequestException("Connection reset."))),
+			_ => throw new ArgumentOutOfRangeException(nameof(failureKind), failureKind, "Unknown kind of failure.")
+		};
+	}
+
+	/// <summary>
+	///     Creates a cache that already holds the users: it answers without running the fetch, as it does on a hit.
+	/// </summary>
+	private static IUserManagementCacheService CreateCacheHoldingUsers()
+	{
+		var cache = Substitute.For<IUserManagementCacheService>();
+		StubCachedUsers(cache);
+		return cache;
+	}
+
+	/// <summary>
+	///     Creates a cache that already holds the Roles: it answers without running the fetch, as it does on a hit.
+	/// </summary>
+	private static IUserManagementCacheService CreateCacheHoldingRoles()
+	{
+		var cache = Substitute.For<IUserManagementCacheService>();
+		StubCachedRoles(cache);
+		return cache;
+	}
+
+	private static IUserManagementCacheService CreateCacheHoldingUsersAndRoles()
+	{
+		var cache = Substitute.For<IUserManagementCacheService>();
+		StubCachedUsers(cache);
+		StubCachedRoles(cache);
+		return cache;
+	}
+
+	private static void StubCachedUsers(IUserManagementCacheService cache)
+	{
+		IReadOnlyList<UserWithRolesDto> cachedUsers =
+		[
+			new UserWithRolesDto("auth0|alice", "alice@example.com", "Alice", ["Admin"])
+		];
+		cache.GetOrFetchUsersAsync(Arg.Any<Func<Task<IReadOnlyList<UserWithRolesDto>>>>(), Arg.Any<CancellationToken>())
+			.Returns(new ValueTask<IReadOnlyList<UserWithRolesDto>>(cachedUsers));
+	}
+
+	private static void StubCachedRoles(IUserManagementCacheService cache)
+	{
+		IReadOnlyList<RoleDto> cachedRoles = [new RoleDto("rol_1", "Admin")];
+		cache.GetOrFetchRolesAsync(Arg.Any<Func<Task<IReadOnlyList<RoleDto>>>>(), Arg.Any<CancellationToken>())
+			.Returns(new ValueTask<IReadOnlyList<RoleDto>>(cachedRoles));
+	}
+
+	/// <summary>
+	///     Sends the query for the users with their Roles, or for the available Roles, and returns its result with
+	///     the value it carries.
+	/// </summary>
+	private static async Task<(Result Result, object? Value)> SendRoleQueryAsync(
+		UserManagementHandler handler,
+		string queryKind)
+	{
+		switch (queryKind)
+		{
+			case "Users":
+				var users = await handler.Handle(new GetUsersWithRolesQuery(), CancellationToken.None);
+				return (users, users.Value);
+			case "Roles":
+				var roles = await handler.Handle(new GetAvailableRolesQuery(), CancellationToken.None);
+				return (roles, roles.Value);
+			default:
+				throw new ArgumentOutOfRangeException(nameof(queryKind), queryKind, "Unknown kind of query.");
+		}
 	}
 
 	/// <summary>
