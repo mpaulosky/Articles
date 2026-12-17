@@ -2,7 +2,7 @@
 
 ## Project context
 
-- This repository is a .NET 10 application and workflow-standard distribution repository.
+- This repository is a .NET 11 application and workflow-standard distribution repository.
 - Treat repository configuration as authoritative. Check `Directory.Build.props`, `global.json`, `Directory.Packages.props`, and the relevant project file before making framework or package assumptions.
 - The main implementation is under `src/`; tests are under `tests/`; repository automation and agent guidance are under `.github/`.
 - Review `ARCHITECTURE.md` and the relevant documentation under `docs/` when a change crosses project or policy boundaries.
@@ -20,7 +20,7 @@
 
 ## .NET and C\#
 
-- Target .NET 10 and use the repository's configured latest C# language version.
+- Target .NET 11 and use the repository's configured latest C# language version.
 - Nullable reference types, analyzers, code style enforcement, and warnings-as-errors are enabled by `Directory.Build.props`.
 - Use central package management through `Directory.Packages.props`; make the smallest justified package change.
 - Follow the repository `.editorconfig`, including tabs for C# and Razor files and two-space Markdown indentation.

@@ -238,7 +238,10 @@ internal sealed class ArticleFeatureHandler(
 			return null;
 		}
 
+		// A handler keeps no state between requests: it reads the user afresh on every call, so it can't go stale.
+#pragma warning disable BL0013
 		var state = await authenticationStateProvider.GetAuthenticationStateAsync().ConfigureAwait(false);
+#pragma warning restore BL0013
 		return state.User;
 	}
 

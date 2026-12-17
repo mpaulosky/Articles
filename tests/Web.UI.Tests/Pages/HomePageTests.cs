@@ -36,7 +36,7 @@ public class HomePageTests : BunitContext
 		var cut = Render<Home>();
 
 		// Assert
-		cut.Markup.Should().Contain(".NET 10");
+		cut.Find("[data-stat='stack'] .app-stat-value").TextContent.Trim().Should().Be(".NET 11");
 		cut.Markup.Should().Contain("Tailwind");
 		cut.Markup.Should().Contain("Production ready");
 		cut.Markup.Should().Contain("Project overview");
