@@ -52,9 +52,9 @@ public sealed class RepositoryConfigTests
 		]);
 	}
 
-	// factory/docs/workshop.md records this number as a decision, and the /workshop skill's steps are written for it.
+	// Raised from 2 to 3 by #516; factory/docs/workshop.md, owned by the Workshop, still records the trial's 2.
 	[Fact]
-	public void Load_TheRepositorysConfig_AllowsTwoJobsAtOnce()
+	public void Load_TheRepositorysConfig_AllowsThreeJobsAtOnce()
 	{
 		// Arrange
 		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
@@ -63,7 +63,7 @@ public sealed class RepositoryConfigTests
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.Concurrency.Should().Be(2);
+		outcome.Value!.Concurrency.Should().Be(3);
 	}
 
 	// factory/docs/workshop.md: low-risk test-fix and refactor jobs write their spec on Sonnet, every other job on Opus.
