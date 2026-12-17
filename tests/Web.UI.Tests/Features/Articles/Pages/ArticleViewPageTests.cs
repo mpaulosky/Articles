@@ -302,8 +302,11 @@ public class ArticleViewPageTests : BunitContext
 	private void SetupAuthState(ClaimsPrincipal user)
 	{
 		var authState = new AuthenticationState(user);
+		// An NSubstitute setup must call the method it sets up, so this test double can't subscribe to changes.
+#pragma warning disable BL0013
 		_authStateProvider.GetAuthenticationStateAsync()
 			.Returns(Task.FromResult(authState));
+#pragma warning restore BL0013
 	}
 
 	private void SetupArticle(ArticleDto article)

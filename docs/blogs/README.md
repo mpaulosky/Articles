@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [chore(tests): Turn BL0013 back on in the UI tests and share FollowLink](2026-12-17-pr-506-chore-tests-turn-bl0013-back-on-in-the-ui-tests-and-share-followlink.md) | release,automation |
 | 2026-12-17 | [fix(web): Check the user's rights on the server for Update, Delete and Create](2026-12-17-pr-500-fix-web-check-the-user-s-rights-on-the-server-for-update-delete-and-create.md) | release,automation |
 | 2026-12-17 | [build: Target .NET 11 and its 11.x packages](2026-12-17-pr-499-build-target-net-11-and-its-11-x-packages.md) | release,automation |
 | 2026-12-16 | [fix(web): Check the user's rights on the server for Archive, Unarchive, Publish and Unpublish](2026-12-16-pr-494-fix-web-check-the-user-s-rights-on-the-server-for-archive-unarchive-publish-and-unpublish.md) | release,automation |

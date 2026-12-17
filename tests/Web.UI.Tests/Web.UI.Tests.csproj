@@ -8,10 +8,6 @@
 		<IsTestProject>true</IsTestProject>
 		<OutputType>Exe</OutputType>
 		<RootNamespace>Web.UI.Tests</RootNamespace>
-		<!-- BL0013 flags reading the sign-in state without subscribing to its changes. Here those reads are
-		     NSubstitute setups of AuthenticationStateProvider.GetAuthenticationStateAsync, which must call the
-		     method they set up, so the rule can't be met in test doubles. src/ keeps it on. -->
-		<NoWarn>$(NoWarn);BL0013</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>
