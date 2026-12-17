@@ -18,6 +18,12 @@ IHttpClientFactory httpClientFactory) : IManagementApiClientFactory, IDisposable
 {
 	private readonly Lock gate = new();
 
+	/// <summary>
+	///     The named HttpClient the Management API calls go through, registered without request logging, since each
+	///     request's URL carries a user id.
+	/// </summary>
+	internal const string HttpClientName = "Auth0Management";
+
 	// Auth0Management:* is what CI's TEST_ENV provides (Auth0Management__Domain and the like); Auth0:Management:*
 	// stays for setups that already use it. All the settings come from one of the two, the one whose Domain is set,
 	// so a Domain from one and credentials from the other never send one tenant's secret to another tenant.
@@ -43,7 +49,7 @@ IHttpClientFactory httpClientFactory) : IManagementApiClientFactory, IDisposable
 		{
 			Domain = domain,
 			TokenProvider = GetOrCreateTokenProvider(domain),
-			HttpClient = httpClientFactory.CreateClient()
+			HttpClient = httpClientFactory.CreateClient(HttpClientName)
 		});
 
 		return Task.FromResult<IManagementApiClient>(client);
@@ -75,7 +81,7 @@ IHttpClientFactory httpClientFactory) : IManagementApiClientFactory, IDisposable
 				GetRequiredManagementSetting("ClientId"),
 				GetRequiredManagementSetting("ClientSecret"),
 				GetOptionalManagementSetting("Audience"),
-				httpClientFactory.CreateClient());
+				httpClientFactory.CreateClient(HttpClientName));
 #pragma warning restore CA2000
 #pragma warning restore CA1508
 		}

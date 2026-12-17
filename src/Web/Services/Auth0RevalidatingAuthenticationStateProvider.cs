@@ -29,7 +29,8 @@ namespace Web.Services;
 ///     a Role Auth0 has since removed: the first check runs before the circuit gets the user. Each check compares every
 ///     Role claim the app's Role checks read (<see cref="RoleClaimsHelper.GetRoles" />), ignoring case, with Auth0's
 ///     current Roles, read afresh from the Management API each time, so a Role removed a moment ago is never let
-///     through. Any failure to confirm the user signs the circuit out (fails closed). Nothing here logs a claim value.
+///     through. Any failure to confirm the user signs the circuit out (fails closed), and so does a sign-in check Auth0
+///     doesn't answer within ten seconds. Nothing here logs a claim value.
 /// </remarks>
 internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	: RevalidatingServerAuthenticationStateProvider, IHostEnvironmentAuthenticationStateProvider
@@ -40,29 +41,35 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 	private static readonly TimeSpan DefaultInterval = TimeSpan.FromMinutes(5);
 
+	private static readonly TimeSpan DefaultSignInTimeout = TimeSpan.FromSeconds(10);
+
 	private readonly IManagementApiClientFactory managementApiClientFactory;
 
 	private readonly ILogger logger;
 
+	private readonly TimeSpan signInTimeout;
+
 	public Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
 		IManagementApiClientFactory managementApiClientFactory)
-		: this(loggerFactory, managementApiClientFactory, DefaultInterval)
+		: this(loggerFactory, managementApiClientFactory, DefaultInterval, DefaultSignInTimeout)
 	{
 	}
 
 	/// <summary>
-	///     Builds the provider with another revalidation interval, for tests.
+	///     Builds the provider with another revalidation interval and sign-in time limit, for tests.
 	/// </summary>
 	internal Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
 		IManagementApiClientFactory managementApiClientFactory,
-		TimeSpan revalidationInterval)
+		TimeSpan revalidationInterval,
+		TimeSpan signInTimeout)
 		: base(loggerFactory)
 	{
 		this.managementApiClientFactory = managementApiClientFactory;
 		logger = loggerFactory.CreateLogger<Auth0RevalidatingAuthenticationStateProvider>();
 		RevalidationInterval = revalidationInterval;
+		this.signInTimeout = signInTimeout;
 	}
 
 	protected override TimeSpan RevalidationInterval { get; }
@@ -80,7 +87,24 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 		AuthenticationState authenticationState,
 		CancellationToken cancellationToken)
 	{
-		var user = authenticationState.User;
+		try
+		{
+			return await ConfirmAsync(authenticationState.User, cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			// The circuit is closing, or a new user replaced this one: the loop ends without signing anyone out.
+			return true;
+		}
+	}
+
+	/// <summary>
+	///     Whether Auth0 still lists every Role the user holds; throws <see cref="OperationCanceledException" /> only
+	///     when <paramref name="cancellationToken" /> is cancelled, and answers <see langword="false" /> on any other
+	///     failure.
+	/// </summary>
+	private async Task<bool> ConfirmAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
+	{
 		var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
 		if (string.IsNullOrEmpty(userId))
@@ -97,8 +121,7 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
-			// The circuit is closing, or a new user replaced this one: the loop ends without signing anyone out.
-			return true;
+			throw;
 		}
 #pragma warning disable CA1031 // Fails closed on any failure. The exception isn't logged: its message can hold the
 		// user id from the request's URL.
@@ -122,13 +145,27 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	{
 		var state = await MapRolesAsync(authenticationStateTask).ConfigureAwait(false);
 
-		if (state.User.Identity?.IsAuthenticated != true
-			|| await ValidateAuthenticationStateAsync(state, CancellationToken.None).ConfigureAwait(false))
+		if (state.User.Identity?.IsAuthenticated != true)
 		{
 			return state;
 		}
 
-		return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
+		bool confirmed;
+		using (var timeout = new CancellationTokenSource(signInTimeout))
+		{
+			try
+			{
+				// WaitAsync ends the wait even when a lookup ignores its token.
+				confirmed = await ConfirmAsync(state.User, timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false);
+			}
+			catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+			{
+				LogSignInTimedOut();
+				confirmed = false;
+			}
+		}
+
+		return confirmed ? state : new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
 	}
 
 	private async Task<HashSet<string>> ListAuth0RolesAsync(string userId, CancellationToken cancellationToken)
@@ -182,6 +219,9 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 	[LoggerMessage(LogLevel.Debug, "Auth0 check could not reach Auth0; signing the circuit out")]
 	private partial void LogLookupFailed();
+
+	[LoggerMessage(LogLevel.Debug, "Auth0 check timed out at sign-in; starting the circuit signed out")]
+	private partial void LogSignInTimedOut();
 
 	[LoggerMessage(LogLevel.Debug, "Auth0 no longer lists a role the circuit's user holds; signing the circuit out")]
 	private partial void LogRoleNoLongerListed();
