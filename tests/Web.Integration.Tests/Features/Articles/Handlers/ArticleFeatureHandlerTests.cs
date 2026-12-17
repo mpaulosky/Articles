@@ -352,6 +352,7 @@ public class ArticleFeatureHandlerTests
 			authorUserId: "author-b",
 			slug: "second-article",
 			content: "Second ![](/uploads/X.jpg) body");
+		var secondFileNames = await ReadStoredImageFileNamesAsync(databaseName, secondId);
 		var fileStorage = new RecordingFileStorage();
 		await using var context = _fixture.CreateContext(databaseName);
 		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
@@ -362,6 +363,7 @@ public class ArticleFeatureHandlerTests
 		// Assert
 		result.Success.Should().BeTrue();
 		fileStorage.DeletedFileNames.Should().BeEmpty();
+		secondFileNames.Should().Equal("x.jpg");
 		await using var readContext = _fixture.CreateContext(databaseName);
 		var stored = await new ArticleRepository(readContext)
 			.GetByIdAsync(ObjectId.Parse(firstId), TestContext.Current.CancellationToken);
@@ -518,6 +520,20 @@ public class ArticleFeatureHandlerTests
 			TestContext.Current.CancellationToken);
 
 		return created.Value!.Id;
+	}
+
+	/// <summary>
+	///     Reads the file names in an Article's stored <c>articleImages</c> straight from MongoDB, as they were saved.
+	/// </summary>
+	private async Task<List<string>> ReadStoredImageFileNamesAsync(string databaseName, string articleId)
+	{
+		var articles = new MongoClient(_fixture.ConnectionString)
+			.GetDatabase(databaseName)
+			.GetCollection<BsonDocument>("articles");
+		var document = await articles
+			.Find(Builders<BsonDocument>.Filter.Eq("_id", ObjectId.Parse(articleId)))
+			.SingleAsync(TestContext.Current.CancellationToken);
+		return [.. document["articleImages"].AsBsonArray.Select(image => image["fileName"].AsString)];
 	}
 
 	/// <summary>
