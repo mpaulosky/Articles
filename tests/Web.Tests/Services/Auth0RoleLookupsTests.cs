@@ -446,6 +446,35 @@ public class Auth0RoleLookupsTests
 		auth0.CallsFor(AdaId).Should().Be(expectedCalls);
 	}
 
+	[Fact]
+	public async Task ListRolesAsync_WhenTheLookupThrowsOutsideItsRequest_EndsFailedInsteadOfLeavingItsCallersWaiting()
+	{
+		// Arrange: a slot wait no semaphore accepts, so the lookup throws while asking for its slot, before the part
+		// of it that turns a failed request into an answer.
+		var lookups = new Auth0RoleLookups(4, TimeSpan.FromMilliseconds(-5), WaitLimit);
+		var auth0 = new FakeAuth0();
+		auth0.Answer(AdaId, 1, "Admin");
+
+		// Act: a sign-in check and a second one that joins it, then a revalidation once they've ended.
+		var first = lookups.ListRolesAsync(AdaId, auth0.ListAsync, mayJoinSent: true, TestContext.Current.CancellationToken);
+		var second = lookups.ListRolesAsync(AdaId, auth0.ListAsync, mayJoinSent: true, TestContext.Current.CancellationToken);
+		var signIns = await Task.WhenAll(first, second).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var revalidation = await lookups
+			.ListRolesAsync(AdaId, auth0.ListAsync, mayJoinSent: false, TestContext.Current.CancellationToken)
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Assert
+		signIns.Should().HaveCount(2);
+		foreach (var answer in signIns.Append(revalidation))
+		{
+			answer.Outcome.Should().Be(Auth0RoleLookups.Outcome.Failed);
+			answer.Roles.Should().BeNull();
+			answer.Blocked.Should().BeFalse();
+		}
+
+		auth0.CallsFor(AdaId).Should().Be(0);
+	}
+
 	/// <summary>
 	///     Three sign-in checks for Ada: the first one's lookup is held at Auth0 while the other two start, long enough
 	///     for a lookup of their own, or a retry after the answer, to reach Auth0 too.
