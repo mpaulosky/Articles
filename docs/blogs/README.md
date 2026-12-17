@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [fix(web): Share and limit Auth0 role lookups across circuits](2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md) | release,automation |
 | 2026-12-17 | [fix(web): Clear the change tracker after each Article save](2026-12-17-pr-521-fix-web-clear-the-change-tracker-after-each-article-save.md) | release,automation |
 | 2026-12-17 | [chore(workshop): Run up to three jobs at once](2026-12-17-pr-517-chore-workshop-run-up-to-three-jobs-at-once.md) | release,automation |
 | 2026-12-17 | [fix(web): Revalidate the signed-in user and stop logging claim values](2026-12-17-pr-498-fix-web-revalidate-the-signed-in-user-and-stop-logging-claim-values.md) | release,automation |
