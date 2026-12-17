@@ -75,13 +75,20 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	protected override TimeSpan RevalidationInterval { get; }
 
 	/// <summary>
-	///     Sets the circuit's user, with their Auth0 Roles mapped and confirmed by Auth0, as Blazor does for prerendering
-	///     and for the interactive circuit through <see cref="IHostEnvironmentAuthenticationStateProvider" />; a user
-	///     Auth0 doesn't confirm starts the circuit signed out.
+	///     Sets the circuit's user, with their Auth0 Roles mapped and confirmed by Auth0; a user Auth0 doesn't confirm
+	///     starts the circuit signed out. It hides the base class's setter, which takes a user unchecked, so a call on
+	///     this type is checked too.
+	/// </summary>
+	public new void SetAuthenticationState(Task<AuthenticationState> authenticationStateTask) =>
+		base.SetAuthenticationState(MapAndConfirmAsync(authenticationStateTask));
+
+	/// <summary>
+	///     Sets the circuit's user the same checked way, as Blazor does for prerendering and for the interactive circuit
+	///     through <see cref="IHostEnvironmentAuthenticationStateProvider" />.
 	/// </summary>
 	void IHostEnvironmentAuthenticationStateProvider.SetAuthenticationState(
 		Task<AuthenticationState> authenticationStateTask) =>
-		SetAuthenticationState(MapAndConfirmAsync(authenticationStateTask));
+		SetAuthenticationState(authenticationStateTask);
 
 	protected override async Task<bool> ValidateAuthenticationStateAsync(
 		AuthenticationState authenticationState,
