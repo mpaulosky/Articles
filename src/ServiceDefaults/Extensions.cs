@@ -111,18 +111,53 @@ public static class ServiceDefaultsExtensions
 			return false;
 		}
 
+		var requestHost = requestUri.Host.TrimEnd('.');
+
 		foreach (var key in Auth0DomainKeys)
 		{
-			var domain = configuration[key];
+			var domain = ToBareHost(configuration[key]);
 
-			if (!string.IsNullOrWhiteSpace(domain)
-				&& string.Equals(domain.Trim(), requestUri.Host, StringComparison.OrdinalIgnoreCase))
+			if (domain.Length > 0 && string.Equals(domain, requestHost, StringComparison.OrdinalIgnoreCase))
 			{
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	// Reduces a configured Auth0 domain to its bare host, so "https://tenant.auth0.com/", "tenant.auth0.com/",
+	// "tenant.auth0.com:443" and "tenant.auth0.com." all match a request to tenant.auth0.com.
+	private static string ToBareHost(string? domain)
+	{
+		if (string.IsNullOrWhiteSpace(domain))
+		{
+			return string.Empty;
+		}
+
+		var value = domain.Trim();
+
+		// "tenant.auth0.com:443" parses as an absolute URI whose scheme is the domain and whose host is empty.
+		if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Host.Length > 0)
+		{
+			return uri.Host.TrimEnd('.');
+		}
+
+		var slash = value.IndexOf('/', StringComparison.Ordinal);
+
+		if (slash >= 0)
+		{
+			value = value[..slash];
+		}
+
+		var colon = value.LastIndexOf(':', StringComparison.Ordinal);
+
+		if (colon >= 0 && value[(colon + 1)..].All(char.IsAsciiDigit))
+		{
+			value = value[..colon];
+		}
+
+		return value.TrimEnd('.');
 	}
 
 	private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder)
