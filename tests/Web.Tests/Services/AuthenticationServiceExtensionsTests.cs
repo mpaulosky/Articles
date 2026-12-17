@@ -137,7 +137,8 @@ public class AuthenticationServiceExtensionsTests
 	/// </summary>
 	private static async Task<string> SignInAsync(HttpClient client, string path)
 	{
-		using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+		using var response = await client.GetAsync(
+			new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
 		response.EnsureSuccessStatusCode();
 		return CookiesSetBy(response);
 	}
