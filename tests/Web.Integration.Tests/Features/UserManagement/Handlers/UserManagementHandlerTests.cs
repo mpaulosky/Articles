@@ -89,7 +89,9 @@ public class UserManagementHandlerTests
 		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
 
-		await using var host = UserManagementTestHost.Create(managementApiClientFactory);
+		await using var host = UserManagementTestHost.Create(
+			managementApiClientFactory,
+			CreateSignedInUser("admin-1", "Admin"));
 
 		// Act
 		var result = await host.Mediator.Send(new GetAvailableRolesQuery(), TestContext.Current.CancellationToken);
@@ -108,6 +110,9 @@ public class UserManagementHandlerTests
 		userRolesClient.AssignAsync(Arg.Any<string>(), Arg.Any<AssignUserRolesRequestContent>(),
 				Arg.Any<RequestOptions>(), Arg.Any<CancellationToken>())
 			.Returns(new WithRawResponseTask(Task.FromResult(CreateRawResponse())));
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(Task.FromResult<Pager<Role>>(new FakePager<Role>([new Role { Id = "rol_1", Name = "Admin" }])));
 
 		var usersClient = Substitute.For<IUsersClient>();
 		usersClient.Roles.Returns(userRolesClient);
@@ -143,6 +148,9 @@ public class UserManagementHandlerTests
 		userRolesClient.DeleteAsync(Arg.Any<string>(), Arg.Any<DeleteUserRolesRequestContent>(),
 				Arg.Any<RequestOptions>(), Arg.Any<CancellationToken>())
 			.Returns(new WithRawResponseTask(Task.FromResult(CreateRawResponse())));
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(Task.FromResult<Pager<Role>>(new FakePager<Role>([new Role { Id = "rol_1", Name = "Admin" }])));
 
 		var usersClient = Substitute.For<IUsersClient>();
 		usersClient.Roles.Returns(userRolesClient);
