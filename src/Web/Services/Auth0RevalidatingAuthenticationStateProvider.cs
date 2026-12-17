@@ -47,7 +47,10 @@ namespace Web.Services;
 ///     answer within ten seconds and a sign-in check that gets no free lookup slot within ten seconds. A revalidation
 ///     that gets no free slot in that time is the one exception: every slot taken is a matter of availability, not of
 ///     access, so it keeps the circuit as it was, drops the user's <see cref="Auth0SignInRolesCache" /> entry, and the
-///     next revalidation asks Auth0 again. Nothing here logs a claim value.
+///     next revalidation asks Auth0 again. That exception is capped, so a circuit never keeps Roles Auth0 can't be
+///     asked about for long: the circuit counts its revalidations in a row that got no free slot, the third
+///     (<see cref="MaxNoFreeSlotRevalidationsInARow" />) signs the circuit out, and a revalidation Auth0 answers sets
+///     the count back to zero. Nothing here logs a claim value.
 /// </remarks>
 internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	: RevalidatingServerAuthenticationStateProvider, IHostEnvironmentAuthenticationStateProvider
@@ -65,6 +68,12 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 	private const string Auth0RolesClaim = "roles";
 
+	/// <summary>
+	///     How many revalidations in a row may get no free lookup slot: the first two keep the circuit, and this one
+	///     signs it out.
+	/// </summary>
+	private const int MaxNoFreeSlotRevalidationsInARow = 3;
+
 	private static readonly TimeSpan DefaultInterval = TimeSpan.FromMinutes(5);
 
 	private static readonly TimeSpan DefaultSignInTimeout = TimeSpan.FromSeconds(10);
@@ -80,6 +89,12 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	private readonly TimeSpan signInTimeout;
 
 	private readonly TimeProvider timeProvider;
+
+	/// <summary>
+	///     The circuit's revalidations in a row that got no free lookup slot. A circuit's revalidations run one at a
+	///     time, so nothing else reads or writes it meanwhile.
+	/// </summary>
+	private int noFreeSlotRevalidationsInARow;
 
 	public Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
@@ -152,7 +167,9 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	///     <see cref="OperationCanceledException" /> only when <paramref name="cancellationToken" /> is cancelled, and
 	///     answers <see langword="false" /> on any other failure, but for one: a revalidation (not
 	///     <paramref name="atSignIn" />) whose lookup got no free slot in time never asked Auth0, and answers
-	///     <see langword="true" />, so the circuit stays as it was until the next revalidation asks again.
+	///     <see langword="true" />, so the circuit stays as it was until the next revalidation asks again. Only the
+	///     first two such revalidations in a row do: the third answers <see langword="false" />, and a revalidation
+	///     Auth0 answers starts the count again.
 	/// </summary>
 	private async Task<bool> ConfirmAsync(ClaimsPrincipal user, bool atSignIn, CancellationToken cancellationToken)
 	{
@@ -196,9 +213,22 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 					return false;
 				}
 
+				noFreeSlotRevalidationsInARow++;
+				if (noFreeSlotRevalidationsInARow >= MaxNoFreeSlotRevalidationsInARow)
+				{
+					// Auth0 couldn't be asked for too long to go on trusting Roles from before.
+					LogNoFreeLookupSlotTooOften();
+					return false;
+				}
+
 				// Auth0 was never asked, so nothing says the user lost access: the next revalidation asks again.
 				LogNoFreeLookupSlotAtRevalidation();
 				return true;
+			}
+
+			if (!atSignIn)
+			{
+				noFreeSlotRevalidationsInARow = 0;
 			}
 
 			auth0Roles = lookup.Roles;
@@ -333,6 +363,10 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	[LoggerMessage(LogLevel.Debug,
 		"Auth0 revalidation got no free lookup slot in time; keeping the circuit until the next revalidation")]
 	private partial void LogNoFreeLookupSlotAtRevalidation();
+
+	[LoggerMessage(LogLevel.Debug,
+		"Auth0 revalidation got no free lookup slot three times in a row; signing the circuit out")]
+	private partial void LogNoFreeLookupSlotTooOften();
 
 	[LoggerMessage(LogLevel.Debug, "Auth0 check timed out at sign-in; starting the circuit signed out")]
 	private partial void LogSignInTimedOut();
