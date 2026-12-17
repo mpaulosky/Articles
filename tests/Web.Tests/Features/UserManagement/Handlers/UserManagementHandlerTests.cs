@@ -7,13 +7,19 @@
 // Project Name :  Web.Tests
 // =============================================
 
+using System.Security.Claims;
+
 using Auth0.ManagementApi;
 using Auth0.ManagementApi.Core;
 using Auth0.ManagementApi.Users;
 
+using Domain.Abstractions;
+
 using FluentAssertions;
 
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 using NSubstitute;
 
@@ -59,7 +65,7 @@ public class UserManagementHandlerTests
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
 
 		var cache = CreatePassThroughUsersCache();
-		var handler = new UserManagementHandler(managementApiClientFactory, cache);
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
 
 		// Act
 		var result = await handler.Handle(new GetUsersWithRolesQuery(), CancellationToken.None);
@@ -171,7 +177,7 @@ public class UserManagementHandlerTests
 		var cache = Substitute.For<IUserManagementCacheService>();
 		cache.InvalidateUsersAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
-		var handler = new UserManagementHandler(managementApiClientFactory, cache);
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
 
 		// Act
 		var result = await handler.Handle(new AssignRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -210,7 +216,7 @@ public class UserManagementHandlerTests
 		var cache = Substitute.For<IUserManagementCacheService>();
 		cache.InvalidateUsersAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
-		var handler = new UserManagementHandler(managementApiClientFactory, cache);
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
 
 		// Act
 		var result = await handler.Handle(new RemoveRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -235,7 +241,7 @@ public class UserManagementHandlerTests
 			.Returns(Task.FromException<IManagementApiClient>(
 				new InvalidOperationException("Auth0:Management:Domain not configured.")));
 
-		var handler = new UserManagementHandler(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
 
 		// Act
 		var result = await handler.Handle(new AssignRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -253,7 +259,7 @@ public class UserManagementHandlerTests
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromException<IManagementApiClient>(new HttpRequestException("Connection refused.")));
 
-		var handler = new UserManagementHandler(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
 
 		// Act
 		var result = await handler.Handle(new AssignRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -271,7 +277,7 @@ public class UserManagementHandlerTests
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromException<IManagementApiClient>(new InvalidCastException("boom")));
 
-		var handler = new UserManagementHandler(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
 
 		// Act
 		var result = await handler.Handle(new AssignRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -289,7 +295,7 @@ public class UserManagementHandlerTests
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromException<IManagementApiClient>(new OperationCanceledException()));
 
-		var handler = new UserManagementHandler(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
 
 		// Act
 		var act = () => handler.Handle(new AssignRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -308,7 +314,7 @@ public class UserManagementHandlerTests
 				new InvalidOperationException("Auth0:Management:Domain not configured.")));
 
 		var cache = CreatePassThroughUsersCache();
-		var handler = new UserManagementHandler(managementApiClientFactory, cache);
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
 
 		// Act
 		var result = await handler.Handle(new GetUsersWithRolesQuery(), CancellationToken.None);
@@ -327,7 +333,7 @@ public class UserManagementHandlerTests
 			.Returns(Task.FromException<IManagementApiClient>(new HttpRequestException("Connection refused.")));
 
 		var cache = CreatePassThroughUsersCache();
-		var handler = new UserManagementHandler(managementApiClientFactory, cache);
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
 
 		// Act
 		var result = await handler.Handle(new GetUsersWithRolesQuery(), CancellationToken.None);
@@ -346,7 +352,7 @@ public class UserManagementHandlerTests
 			.Returns(Task.FromException<IManagementApiClient>(new InvalidCastException("boom")));
 
 		var cache = CreatePassThroughUsersCache();
-		var handler = new UserManagementHandler(managementApiClientFactory, cache);
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
 
 		// Act
 		var result = await handler.Handle(new GetUsersWithRolesQuery(), CancellationToken.None);
@@ -365,7 +371,7 @@ public class UserManagementHandlerTests
 			.Returns(Task.FromException<IManagementApiClient>(new OperationCanceledException()));
 
 		var cache = CreatePassThroughUsersCache();
-		var handler = new UserManagementHandler(managementApiClientFactory, cache);
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, cache);
 
 		// Act
 		var act = () => handler.Handle(new GetUsersWithRolesQuery(), CancellationToken.None);
@@ -383,7 +389,7 @@ public class UserManagementHandlerTests
 			.Returns(Task.FromException<IManagementApiClient>(
 				new InvalidOperationException("Auth0:Management:Domain not configured.")));
 
-		var handler = new UserManagementHandler(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
 
 		// Act
 		var result = await handler.Handle(new RemoveRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -401,7 +407,7 @@ public class UserManagementHandlerTests
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromException<IManagementApiClient>(new HttpRequestException("Connection refused.")));
 
-		var handler = new UserManagementHandler(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
 
 		// Act
 		var result = await handler.Handle(new RemoveRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -419,7 +425,7 @@ public class UserManagementHandlerTests
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromException<IManagementApiClient>(new InvalidCastException("boom")));
 
-		var handler = new UserManagementHandler(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
 
 		// Act
 		var result = await handler.Handle(new RemoveRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -437,7 +443,7 @@ public class UserManagementHandlerTests
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>())
 			.Returns(Task.FromException<IManagementApiClient>(new OperationCanceledException()));
 
-		var handler = new UserManagementHandler(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
+		var handler = CreateHandlerAsAdmin(managementApiClientFactory, Substitute.For<IUserManagementCacheService>());
 
 		// Act
 		var act = () => handler.Handle(new RemoveRoleCommand("auth0|12345", "rol_abc123"), CancellationToken.None);
@@ -522,6 +528,94 @@ public class UserManagementHandlerTests
 		await act.Should().ThrowAsync<OperationCanceledException>();
 	}
 
+	[Theory]
+	[InlineData("Assign", "Reader")]
+	[InlineData("Assign", "Anonymous")]
+	[InlineData("Assign", "UnauthenticatedWithAdminClaim")]
+	[InlineData("Assign", "NoProvider")]
+	[InlineData("Remove", "Reader")]
+	[InlineData("Remove", "Anonymous")]
+	[InlineData("Remove", "UnauthenticatedWithAdminClaim")]
+	[InlineData("Remove", "NoProvider")]
+	public async Task Handle_RoleChangeCommand_WhenCallerIsNotSignedInAdmin_ReturnsUnauthorizedWithoutCallingAuth0(
+		string commandKind,
+		string callerKind)
+	{
+		// Arrange
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		userRolesClient.AssignAsync(Arg.Any<string>(), Arg.Any<AssignUserRolesRequestContent>(),
+				Arg.Any<RequestOptions>(), Arg.Any<CancellationToken>())
+			.Returns(new WithRawResponseTask(Task.FromResult(CreateRawResponse())));
+		userRolesClient.DeleteAsync(Arg.Any<string>(), Arg.Any<DeleteUserRolesRequestContent>(),
+				Arg.Any<RequestOptions>(), Arg.Any<CancellationToken>())
+			.Returns(new WithRawResponseTask(Task.FromResult(CreateRawResponse())));
+
+		var usersClient = Substitute.For<IUsersClient>();
+		usersClient.Roles.Returns(userRolesClient);
+
+		var managementClient = Substitute.For<IManagementApiClient>();
+		managementClient.Users.Returns(usersClient);
+
+		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
+		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
+
+		var cache = Substitute.For<IUserManagementCacheService>();
+		cache.InvalidateUsersAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+
+		var handler = CreateHandlerAs(callerKind, managementApiClientFactory, cache);
+
+		// Act
+		var result = commandKind switch
+		{
+			"Assign" => await handler.Handle(new AssignRoleCommand("auth0|12345", "rol_admin"), CancellationToken.None),
+			"Remove" => await handler.Handle(new RemoveRoleCommand("auth0|12345", "rol_admin"), CancellationToken.None),
+			_ => throw new ArgumentOutOfRangeException(nameof(commandKind), commandKind, "Unknown kind of command.")
+		};
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		await managementApiClientFactory.DidNotReceive().CreateAsync(Arg.Any<CancellationToken>());
+		await cache.DidNotReceive().InvalidateUsersAsync(Arg.Any<CancellationToken>());
+	}
+
+	[Theory]
+	[InlineData("Reader")]
+	[InlineData("Anonymous")]
+	[InlineData("UnauthenticatedWithAdminClaim")]
+	[InlineData("NoProvider")]
+	public async Task Handle_GetUsersWithRolesQuery_WhenCallerIsNotSignedInAdmin_ReturnsUnauthorizedWithoutReadingUsers(
+		string callerKind)
+	{
+		// Arrange
+		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
+		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>())
+			.Returns(Substitute.For<IManagementApiClient>());
+
+		// The users are already cached: the cache answers without running the fetch, as it does on a hit.
+		IReadOnlyList<UserWithRolesDto> cachedUsers =
+		[
+			new UserWithRolesDto("auth0|alice", "alice@example.com", "Alice", ["Admin"])
+		];
+		var cache = Substitute.For<IUserManagementCacheService>();
+		cache.GetOrFetchUsersAsync(Arg.Any<Func<Task<IReadOnlyList<UserWithRolesDto>>>>(), Arg.Any<CancellationToken>())
+			.Returns(new ValueTask<IReadOnlyList<UserWithRolesDto>>(cachedUsers));
+
+		var handler = CreateHandlerAs(callerKind, managementApiClientFactory, cache);
+
+		// Act
+		var result = await handler.Handle(new GetUsersWithRolesQuery(), CancellationToken.None);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Value.Should().BeNull();
+		await cache.DidNotReceive().GetOrFetchUsersAsync(
+			Arg.Any<Func<Task<IReadOnlyList<UserWithRolesDto>>>>(),
+			Arg.Any<CancellationToken>());
+		await managementApiClientFactory.DidNotReceive().CreateAsync(Arg.Any<CancellationToken>());
+	}
+
 	/// <summary>
 	///     Creates a <see cref="RawResponse" /> without going through its constructor, since its required
 	///     <c>Headers</c> member (<c>ResponseHeaders</c>) has no accessible public constructor for tests to supply.
@@ -546,6 +640,70 @@ public class UserManagementHandlerTests
 			.Returns(callInfo => new ValueTask<IReadOnlyList<RoleDto>>(
 				callInfo.Arg<Func<Task<IReadOnlyList<RoleDto>>>>()()));
 		return cache;
+	}
+
+	/// <summary>
+	///     Builds the handler as the app's DI does, with a signed-in Admin as the server's signed-in user.
+	/// </summary>
+	private static UserManagementHandler CreateHandlerAsAdmin(
+		IManagementApiClientFactory managementApiClientFactory,
+		IUserManagementCacheService cache)
+	{
+		return CreateHandler(managementApiClientFactory, cache, CreateSignedInUser("admin-1", "Admin"));
+	}
+
+	/// <summary>
+	///     Builds the handler for one kind of caller who isn't a signed-in Admin. <c>NoProvider</c> builds it with
+	///     no <see cref="AuthenticationStateProvider" /> at all.
+	/// </summary>
+	private static UserManagementHandler CreateHandlerAs(
+		string callerKind,
+		IManagementApiClientFactory managementApiClientFactory,
+		IUserManagementCacheService cache)
+	{
+		return callerKind switch
+		{
+			"Reader" => CreateHandler(managementApiClientFactory, cache, CreateSignedInUser("reader-1", "Reader")),
+			"Anonymous" => CreateHandler(managementApiClientFactory, cache, new ClaimsPrincipal(new ClaimsIdentity())),
+			// No authentication type, so the identity isn't authenticated, whatever Role it claims.
+			"UnauthenticatedWithAdminClaim" => CreateHandler(
+				managementApiClientFactory,
+				cache,
+				new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, "Admin")]))),
+			"NoProvider" => new UserManagementHandler(managementApiClientFactory, cache),
+			_ => throw new ArgumentOutOfRangeException(nameof(callerKind), callerKind, "Unknown kind of caller.")
+		};
+	}
+
+	/// <summary>
+	///     Builds the handler as the app's DI does, with <paramref name="user" /> as the server's signed-in user.
+	/// </summary>
+	private static UserManagementHandler CreateHandler(
+		IManagementApiClientFactory managementApiClientFactory,
+		IUserManagementCacheService cache,
+		ClaimsPrincipal user)
+	{
+		var services = new ServiceCollection()
+			.AddSingleton<AuthenticationStateProvider>(new FixedAuthenticationStateProvider(user));
+
+		return ActivatorUtilities.CreateInstance<UserManagementHandler>(
+			services.BuildServiceProvider(),
+			managementApiClientFactory,
+			cache);
+	}
+
+	private static ClaimsPrincipal CreateSignedInUser(string userId, string role)
+	{
+		Claim[] claims = [new(ClaimTypes.NameIdentifier, userId), new(ClaimTypes.Role, role)];
+		return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
+	}
+
+	private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+	{
+		public override Task<AuthenticationState> GetAuthenticationStateAsync()
+		{
+			return Task.FromResult(new AuthenticationState(user));
+		}
 	}
 
 	private sealed class FakePager<T>(IReadOnlyList<T> items) : Pager<T>
