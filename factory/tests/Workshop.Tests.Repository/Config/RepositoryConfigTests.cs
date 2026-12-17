@@ -45,7 +45,7 @@ public sealed class RepositoryConfigTests
 			"src/Web/Program.cs",
 			"src/Web/Security/**",
 			"src/Web/Auth0StartupExtensions.cs",
-			"src/Web/Services/Auth0AuthenticationStateProvider.cs",
+			"src/Web/Services/Auth0RevalidatingAuthenticationStateProvider.cs",
 			"src/Web/Services/AuthenticationServiceExtensions.cs",
 			"src/Web/Components/Features/UserManagement/Auth0/**",
 			"src/Web/Components/Features/Articles/Authorization/**",
