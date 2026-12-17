@@ -349,6 +349,14 @@
           <ul class="post-grid">
             <li class="post-card">
               <article>
+                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.189</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-531-fix-web-compare-uploaded-file-names-one-way-ignoring-case.md">fix(web): Compare uploaded file names one way, ignoring case</a></h3>
+                <p class="post-excerpt">Uploaded file names are now lowercase everywhere they&#x27;re compared, so one Author can&#x27;t delete a file another Article still uses by referencing it in a different case.</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/531">PR #531</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
                 <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.188</span></p>
                 <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md">fix(service-defaults): Keep Auth0 user ids out of HttpClient traces</a></h3>
                 <p class="post-excerpt">Requests to the Auth0 tenant carry the user id in their path (/api/v2/users/auth0|…/roles), so their HttpClient spans exported it as url.full. Those spans are now dropped. The three settings are…</p>
@@ -419,14 +427,6 @@
                 <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/500">PR #500</a></p>
               </article>
             </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.179</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-499-build-target-net-11-and-its-11-x-packages.md">build: Target .NET 11 and its 11.x packages</a></h3>
-                <p class="post-excerpt">The app moves from .NET 10 to .NET 11, the runtime of the SDK global.json already pins.</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/499">PR #499</a></p>
-              </article>
-            </li>
           </ul>
           <!-- BLOGS_HTML_END -->
         </section>
@@ -445,6 +445,12 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.189">v0.1.189</a></td>
+                  <td>2026-12-17</td>
+                  <td>fix(web): Compare uploaded file names one way, ignoring case</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-531-fix-web-compare-uploaded-file-names-one-way-ignoring-case.md">Post</a></td>
+                </tr>
                 <tr>
                   <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.188">v0.1.188</a></td>
                   <td>2026-12-17</td>
@@ -498,12 +504,6 @@
                   <td>2026-12-17</td>
                   <td>fix(web): Check the user&#x27;s rights on the server for Update, Delete and Create</td>
                   <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-500-fix-web-check-the-user-s-rights-on-the-server-for-update-delete-and-create.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.179">v0.1.179</a></td>
-                  <td>2026-12-17</td>
-                  <td>build: Target .NET 11 and its 11.x packages</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-499-build-target-net-11-and-its-11-x-packages.md">Post</a></td>
                 </tr>
               </tbody>
             </table>
