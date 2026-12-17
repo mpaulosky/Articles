@@ -158,7 +158,9 @@
 
 	/// <summary>
 	///     Deletes any uploads from this session that <paramref name="content" /> no longer
-	///     references - the user inserted an image, then removed or replaced it before saving.
+	///     references - the user inserted an image, then removed or replaced it before saving. Once a file
+	///     is deleted, its <see cref="Upload" /> record is deleted too; when deleting the file fails, the
+	///     record stays.
 	/// </summary>
 	private async Task DeleteUploadsNoLongerReferencedAsync(string content)
 	{
@@ -175,6 +177,7 @@
 			try
 			{
 				await FileStorage.DeleteFile(fileName);
+				await UploadRepository.DeleteByFileNameAsync(fileName);
 			}
 			catch (Exception ex)
 			{

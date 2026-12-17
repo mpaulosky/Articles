@@ -218,7 +218,9 @@ internal sealed class ArticleFeatureHandler(
 	///     it in its ArticleImages, in any state; an <see cref="Upload" /> record exists for it; and the signed-in
 	///     user is that record's uploader or an Admin. So a file with no record is always kept, whoever removes it,
 	///     and the right to edit the Article alone never deletes another user's upload. File names are compared regardless
-	///     of case, and the file is looked up and deleted under its lowercase name.
+	///     of case, and the file is looked up and deleted under its lowercase name. Once a file is deleted, its
+	///     <see cref="Upload" /> record is deleted too, under that same name; the record of a file that's kept, or
+	///     whose deletion fails, stays.
 	/// </summary>
 	private async Task DeleteOrphanedImagesAsync(
 		ObjectId articleId,
@@ -248,6 +250,7 @@ internal sealed class ArticleFeatureHandler(
 			}
 
 			await fileStorage.DeleteFile(fileName).ConfigureAwait(false);
+			await uploadRepository.DeleteByFileNameAsync(fileName, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
