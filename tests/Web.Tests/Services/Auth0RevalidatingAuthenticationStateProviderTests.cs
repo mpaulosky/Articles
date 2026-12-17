@@ -34,6 +34,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 {
 	private const string AdaId = "auth0|ada";
 
+	private const string BobId = "auth0|bob";
+
 	private const string CustomRolesClaim = "https://articlesite.com/roles";
 
 	private const string MyBlogRolesClaim = "https://myblog/roles";
@@ -70,7 +72,10 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		"lower-case admin in the myblog claim and Admin in Auth0"
 	};
 
-	public static TheoryData<string> LoggingCases => new() { "still valid", "no roles in Auth0", "lookup throws" };
+	public static TheoryData<string> LoggingCases => new()
+	{
+		"still valid", "no roles in Auth0", "lookup throws", "no free lookup slot"
+	};
 
 	public static TheoryData<Claim[], string[]> RoleMappingCases => new()
 	{
@@ -280,7 +285,10 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		// Arrange
 		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
 		var loggerFactory = new RecordingLoggerFactory();
-		using var provider = NewProvider(auth0, Interval, loggerFactory);
+		var roleLookups = scenario == "no free lookup slot"
+			? new Auth0RoleLookups(1, TimeSpan.FromMilliseconds(100), WaitLimit)
+			: new Auth0RoleLookups();
+		using var provider = NewProvider(auth0, Interval, loggerFactory, roleLookups: roleLookups);
 		var signedOut = WaitForSignOut(provider);
 		SetUser(provider, [
 			new Claim(ClaimTypes.NameIdentifier, AdaId),
@@ -299,6 +307,18 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 			case "no roles in Auth0":
 				auth0.ListRoles([]);
 				await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+				break;
+			case "no free lookup slot":
+				// Another circuit's lookup, for another user, holds the one slot until Ada's circuit is signed out.
+				auth0.ListRoles(BobId, ["Author"]);
+				auth0.Hold(BobId);
+				using (var other = NewProvider(auth0, Never, roleLookups: roleLookups))
+				{
+					SetUser(other, [new Claim(ClaimTypes.NameIdentifier, BobId), new Claim(ClaimTypes.Role, "Author")]);
+					await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+					auth0.Release();
+				}
+
 				break;
 			default:
 				auth0.Fail("Not found: /api/v2/users/auth0|ada/roles");
@@ -415,14 +435,288 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		auth0.Lookups.Should().Be(2);
 	}
 
+	[Fact]
+	public async Task SetAuthenticationState_TwoCircuitsSignInAtOnce_AsksAuth0Once()
+	{
+		// Arrange: a page load's two circuits check the same user while Auth0 has not yet answered the first.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.Hold();
+		var signInRoles = new Auth0SignInRolesCache(new FakeClock());
+		var roleLookups = new Auth0RoleLookups();
+		using var first = NewProvider(auth0, Never, signInRoles: signInRoles, roleLookups: roleLookups);
+		using var second = NewProvider(auth0, Never, signInRoles: signInRoles, roleLookups: roleLookups);
+		Claim[] claims = [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")];
+
+		// Act
+		SetUser(first, claims);
+		await auth0.WaitForLookupsAsync(1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		SetUser(second, claims);
+		auth0.Release();
+		var firstState = await first.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var secondState = await second.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Assert
+		ArticleAuthorizationService.IsInRole(firstState.User, "Admin").Should().BeTrue();
+		ArticleAuthorizationService.IsInRole(secondState.User, "Admin").Should().BeTrue();
+		auth0.Lookups.Should().Be(1);
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_WhenALookupSharedByTwoCircuitsFails_StartsBothSignedOutAndAsksAgainNext()
+	{
+		// Arrange
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.Hold();
+		var signInRoles = new Auth0SignInRolesCache(new FakeClock());
+		var roleLookups = new Auth0RoleLookups();
+		using var first = NewProvider(auth0, Never, signInRoles: signInRoles, roleLookups: roleLookups);
+		using var second = NewProvider(auth0, Never, signInRoles: signInRoles, roleLookups: roleLookups);
+		using var third = NewProvider(auth0, Never, signInRoles: signInRoles, roleLookups: roleLookups);
+		Claim[] claims = [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")];
+		SetUser(first, claims);
+		await auth0.WaitForLookupsAsync(1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		SetUser(second, claims);
+
+		// Act
+		auth0.Fail("Not found");
+		auth0.Release();
+		var firstState = await first.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var secondState = await second.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var lookupsWhileFailing = auth0.Lookups;
+		auth0.Recover();
+		SetUser(third, claims);
+		var thirdState = await third.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Assert
+		firstState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		secondState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		lookupsWhileFailing.Should().Be(1);
+		ArticleAuthorizationService.IsInRole(thirdState.User, "Admin").Should().BeTrue();
+		auth0.Lookups.Should().Be(2);
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_WhenOneCircuitSharingALookupTimesOut_StillConfirmsTheOther()
+	{
+		// Arrange: the first circuit gives up after 100 ms, while the lookup it started is still held.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.Hold();
+		var signInRoles = new Auth0SignInRolesCache(new FakeClock());
+		var roleLookups = new Auth0RoleLookups();
+		using var first = NewProvider(auth0, Never, signInTimeout: TimeSpan.FromMilliseconds(100),
+			signInRoles: signInRoles, roleLookups: roleLookups);
+		using var second = NewProvider(auth0, Never, signInTimeout: WaitLimit, signInRoles: signInRoles,
+			roleLookups: roleLookups);
+		Claim[] claims = [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")];
+		SetUser(first, claims);
+		await auth0.WaitForLookupsAsync(1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		SetUser(second, claims);
+
+		// Act
+		var firstState = await first.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		auth0.Release();
+		var secondState = await second.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Assert
+		firstState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(secondState.User, "Admin").Should().BeTrue();
+		auth0.Lookups.Should().Be(1);
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_ManyUsersSignInAtOnce_AsksAuth0AtMostFourAtATime()
+	{
+		// Arrange: six users, each with a Role of their own, so another user's answer can't confirm anyone.
+		string[] userIds = ["auth0|u1", "auth0|u2", "auth0|u3", "auth0|u4", "auth0|u5", "auth0|u6"];
+		string[] roles = ["Role1", "Role2", "Role3", "Role4", "Role5", "Role6"];
+		var auth0 = new FakeAuth0(userIds[0], [roles[0]]);
+		for (var i = 1; i < userIds.Length; i++)
+		{
+			auth0.ListRoles(userIds[i], [roles[i]]);
+		}
+
+		auth0.Hold();
+		var roleLookups = new Auth0RoleLookups();
+		var providers = userIds.Select(_ => NewProvider(auth0, Never, roleLookups: roleLookups)).ToList();
+
+		try
+		{
+			// Act
+			for (var i = 0; i < userIds.Length; i++)
+			{
+				SetUser(providers[i],
+					[new Claim(ClaimTypes.NameIdentifier, userIds[i]), new Claim(ClaimTypes.Role, roles[i])]);
+			}
+
+			await auth0.WaitForRunningAsync(4).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+			await GiveChecksTimeToStartAsync();
+			var runningWhileHeld = auth0.Running;
+			auth0.Release();
+			var states = new List<AuthenticationState>();
+			foreach (var provider in providers)
+			{
+				states.Add(await provider.GetAuthenticationStateAsync()
+					.WaitAsync(WaitLimit, TestContext.Current.CancellationToken));
+			}
+
+			// Assert
+			runningWhileHeld.Should().Be(4);
+			for (var i = 0; i < userIds.Length; i++)
+			{
+				ArticleAuthorizationService.IsInRole(states[i].User, roles[i]).Should().BeTrue();
+			}
+
+			auth0.Lookups.Should().Be(6);
+			auth0.MostRunningAtOnce.Should().Be(4);
+		}
+		finally
+		{
+			foreach (var provider in providers)
+			{
+				((IDisposable)provider).Dispose();
+			}
+		}
+	}
+
+	[Theory]
+	[InlineData("sign-in")]
+	[InlineData("revalidation")]
+	public async Task SetAuthenticationState_WhenNoLookupSlotFreesUpInTime_SignsTheCircuitOut(string scenario)
+	{
+		// Arrange: one slot, which Ada's held lookup takes. Bob's own lookups answer until then.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.ListRoles(BobId, ["Author"]);
+		var roleLookups = new Auth0RoleLookups(1, TimeSpan.FromMilliseconds(100), WaitLimit);
+		using var ada = NewProvider(auth0, Never, roleLookups: roleLookups);
+		using var bob = NewProvider(auth0, scenario == "revalidation" ? Interval : Never, roleLookups: roleLookups);
+		Claim[] adaClaims = [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")];
+		Claim[] bobClaims = [new Claim(ClaimTypes.NameIdentifier, BobId), new Claim(ClaimTypes.Role, "Author")];
+		var bobSignedOut = WaitForSignOut(bob);
+		if (scenario == "revalidation")
+		{
+			SetUser(bob, bobClaims);
+			ArticleAuthorizationService.IsInRole((await bob.GetAuthenticationStateAsync()).User, "Author")
+				.Should().BeTrue();
+		}
+
+		// Act
+		auth0.Hold(AdaId);
+		SetUser(ada, adaClaims);
+		await auth0.WaitForLookupsAsync(AdaId, 1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var bobLookupsBefore = auth0.LookupsFor(BobId);
+		AuthenticationState bobState;
+		if (scenario == "revalidation")
+		{
+			bobState = await bobSignedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		}
+		else
+		{
+			SetUser(bob, bobClaims);
+			bobState = await bob.GetAuthenticationStateAsync()
+				.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		}
+
+		var bobLookupsWhileTheSlotWasHeld = auth0.LookupsFor(BobId) - bobLookupsBefore;
+		auth0.Release();
+
+		// Assert
+		bobState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(bobState.User, "Author").Should().BeFalse();
+		bobLookupsWhileTheSlotWasHeld.Should().Be(0);
+	}
+
+	[Theory]
+	[InlineData("lookup throws")]
+	[InlineData("lookup hangs past its time limit")]
+	public async Task SetAuthenticationState_AfterALookupFailsOrHangsPastItsLimit_FreesItsSlotForTheNextUser(
+		string scenario)
+	{
+		// Arrange: one slot, and a lookup may run for 100 ms at most.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.ListRoles(BobId, ["Author"]);
+		var roleLookups = new Auth0RoleLookups(1, TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(100));
+		using var ada = NewProvider(auth0, Never, signInTimeout: TimeSpan.FromSeconds(1), roleLookups: roleLookups);
+		using var bob = NewProvider(auth0, Never, roleLookups: roleLookups);
+		if (scenario == "lookup throws")
+		{
+			auth0.Fail("Not found");
+		}
+		else
+		{
+			auth0.Hang();
+		}
+
+		SetUser(ada, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		var adaState = await ada.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		auth0.Recover();
+
+		// Act
+		SetUser(bob, [new Claim(ClaimTypes.NameIdentifier, BobId), new Claim(ClaimTypes.Role, "Author")]);
+		var bobState = await bob.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Assert
+		adaState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(bobState.User, "Author").Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_WhenRevalidationStartsWhileALookupIsAlreadyAtAuth0_AsksAuth0Afresh()
+	{
+		// Arrange: Ada's Roles are in one sign-in cache, so her revalidating circuit starts without a lookup, while
+		// another circuit's sign-in lookup for her, sent before that, is still unanswered at Auth0.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		var signInRoles = new Auth0SignInRolesCache(new FakeClock());
+		var roleLookups = new Auth0RoleLookups();
+		using var earlier = NewProvider(auth0, Never, signInRoles: signInRoles, roleLookups: roleLookups);
+		using var signingIn = NewProvider(auth0, Never, roleLookups: roleLookups);
+		using var revalidating = NewProvider(auth0, Interval, signInRoles: signInRoles, roleLookups: roleLookups);
+		Claim[] claims = [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")];
+		SetUser(earlier, claims);
+		await earlier.GetAuthenticationStateAsync().WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		auth0.Hold(AdaId);
+		SetUser(signingIn, claims);
+		await auth0.WaitForLookupsAsync(AdaId, 2).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Act: the revalidation starts after that lookup was sent, so its answer may be from before a Role was removed.
+		SetUser(revalidating, claims);
+		var revalidatingState = await revalidating.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var sentItsOwn = auth0.WaitForLookupsAsync(AdaId, 3);
+		await Task.WhenAny(sentItsOwn, Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
+		var lookupsWhileHeld = auth0.LookupsFor(AdaId);
+		var runningWhileHeld = auth0.Running;
+		auth0.Release();
+
+		// Assert
+		ArticleAuthorizationService.IsInRole(revalidatingState.User, "Admin").Should().BeTrue();
+		lookupsWhileHeld.Should().Be(3);
+		runningWhileHeld.Should().Be(2);
+	}
+
 	private static Auth0RevalidatingAuthenticationStateProvider NewProvider(
 		FakeAuth0 auth0,
 		TimeSpan interval,
 		RecordingLoggerFactory? loggerFactory = null,
 		TimeSpan? signInTimeout = null,
-		Auth0SignInRolesCache? signInRoles = null) =>
+		Auth0SignInRolesCache? signInRoles = null,
+		Auth0RoleLookups? roleLookups = null) =>
 		new(loggerFactory ?? new RecordingLoggerFactory(), auth0, signInRoles ?? new Auth0SignInRolesCache(new FakeClock()),
-			interval, signInTimeout ?? WaitLimit);
+			roleLookups ?? new Auth0RoleLookups(), interval, signInTimeout ?? WaitLimit);
+
+	/// <summary>
+	///     Long enough for a check that has been set going to reach Auth0, when nothing holds it back.
+	/// </summary>
+	private static Task GiveChecksTimeToStartAsync() =>
+		Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
 
 	private static void SetUser(Auth0RevalidatingAuthenticationStateProvider provider, Claim[] claims)
 	{
@@ -446,16 +740,30 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	}
 
 	/// <summary>
-	///     Auth0 at the system's edge: lists Roles only for the one user it knows, and throws for any other id, as the
-	///     Management API does for a user it doesn't have.
+	///     Auth0 at the system's edge: lists Roles per user id for the users it knows, and throws for any other id, as
+	///     the Management API does for a user it doesn't have.
 	/// </summary>
 	private sealed class FakeAuth0 : IManagementApiClientFactory
 	{
+		private const string EveryUser = "*";
+
 		private readonly IManagementApiClient client = Substitute.For<IManagementApiClient>();
+
+		private readonly string firstUserId;
+
+		private readonly ConcurrentDictionary<string, string[]> rolesByUser = new(StringComparer.Ordinal);
+
+		private readonly ConcurrentDictionary<string, int> lookupsByUser = new(StringComparer.Ordinal);
+
+		private readonly ConcurrentDictionary<string, TaskCompletionSource> holds = new(StringComparer.Ordinal);
+
+		private readonly Lock runningLock = new();
 
 		private int lookups;
 
-		private volatile string[] roles;
+		private int running;
+
+		private int mostRunningAtOnce;
 
 		private volatile string? failure;
 
@@ -463,27 +771,13 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		public FakeAuth0(string userId, string[] roles, string? failure = null)
 		{
-			this.roles = roles;
+			firstUserId = userId;
+			rolesByUser[userId] = roles;
 			this.failure = failure;
 			var userRoles = Substitute.For<UserRolesClient>();
 			userRoles.ListAsync(Arg.Any<string>(), Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
 					Arg.Any<CancellationToken>())
-				.Returns(callInfo =>
-				{
-					CountLookup();
-					if (hang)
-					{
-						return NeverAnswerAsync(callInfo.ArgAt<CancellationToken>(3));
-					}
-
-					if (this.failure is not null || callInfo.ArgAt<string>(0) != userId)
-					{
-						throw new InvalidOperationException(this.failure ?? "Not found");
-					}
-
-					return Task.FromResult<Pager<Role>>(
-						new FakePager<Role>([.. this.roles.Select((name, i) => new Role { Id = $"rol_{i}", Name = name })]));
-				});
+				.Returns(callInfo => AnswerAsync(callInfo.ArgAt<string>(0), callInfo.ArgAt<CancellationToken>(3)));
 			var users = Substitute.For<IUsersClient>();
 			users.Roles.Returns(userRoles);
 			client.Users.Returns(users);
@@ -491,18 +785,58 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		public int Lookups => Volatile.Read(ref lookups);
 
+		/// <summary>How many lookups Auth0 is answering right now.</summary>
+		public int Running => Volatile.Read(ref running);
+
+		/// <summary>The most lookups Auth0 was ever answering at the same time.</summary>
+		public int MostRunningAtOnce => Volatile.Read(ref mostRunningAtOnce);
+
 		public static FakeAuth0 Throwing(string message) => new(AdaId, [], message);
 
-		public void ListRoles(string[] newRoles) => roles = newRoles;
+		public int LookupsFor(string userId) => lookupsByUser.GetValueOrDefault(userId);
+
+		public void ListRoles(string[] newRoles) => rolesByUser[firstUserId] = newRoles;
+
+		public void ListRoles(string userId, string[] newRoles) => rolesByUser[userId] = newRoles;
 
 		public void Fail(string message) => failure = message;
 
-		public void Recover() => failure = null;
+		public void Recover()
+		{
+			failure = null;
+			hang = false;
+		}
 
 		/// <summary>
 		///     Auth0 stops answering; a lookup waits until its cancellation token fires, as an HTTP call does.
 		/// </summary>
 		public void Hang() => hang = true;
+
+		/// <summary>
+		///     Auth0 holds every lookup from now on until <see cref="Release" />; a held lookup ends when its
+		///     cancellation token fires, as an HTTP call does.
+		/// </summary>
+		public void Hold() => Hold(EveryUser);
+
+		/// <summary>
+		///     Auth0 holds the lookups for one user id; the other users' lookups still answer.
+		/// </summary>
+		public void Hold(string userId) =>
+			holds[userId] = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		/// <summary>
+		///     Ends every hold: the held lookups answer, with whatever Auth0 lists or fails with by now.
+		/// </summary>
+		public void Release()
+		{
+			foreach (var userId in holds.Keys)
+			{
+				if (holds.TryRemove(userId, out var hold))
+				{
+					hold.SetResult();
+				}
+			}
+		}
 
 		public Task<IManagementApiClient> CreateAsync(CancellationToken cancellationToken) => Task.FromResult(client);
 
@@ -514,12 +848,58 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 			}
 		}
 
-		private void CountLookup() => Interlocked.Increment(ref lookups);
-
-		private static async Task<Pager<Role>> NeverAnswerAsync(CancellationToken cancellationToken)
+		public async Task WaitForLookupsAsync(string userId, int count)
 		{
-			await Task.Delay(Timeout.Infinite, cancellationToken);
-			throw new InvalidOperationException("Unreachable: the delay never ends without cancellation.");
+			while (LookupsFor(userId) < count)
+			{
+				await Task.Delay(10);
+			}
+		}
+
+		public async Task WaitForRunningAsync(int count)
+		{
+			while (Running < count)
+			{
+				await Task.Delay(10);
+			}
+		}
+
+		private async Task<Pager<Role>> AnswerAsync(string userId, CancellationToken cancellationToken)
+		{
+			Interlocked.Increment(ref lookups);
+			lookupsByUser.AddOrUpdate(userId, 1, (_, count) => count + 1);
+			lock (runningLock)
+			{
+				running++;
+				mostRunningAtOnce = Math.Max(mostRunningAtOnce, running);
+			}
+
+			try
+			{
+				if (hang)
+				{
+					await Task.Delay(Timeout.Infinite, cancellationToken);
+				}
+
+				if (holds.TryGetValue(userId, out var hold) || holds.TryGetValue(EveryUser, out hold))
+				{
+					await hold.Task.WaitAsync(cancellationToken);
+				}
+
+				if (failure is not null || !rolesByUser.TryGetValue(userId, out var roles))
+				{
+					throw new InvalidOperationException(failure ?? "Not found");
+				}
+
+				return new FakePager<Role>([.. roles.Select((name, i) => new Role { Id = $"rol_{i}", Name = name })]);
+			}
+			finally
+			{
+				lock (runningLock)
+				{
+					running--;
+				}
+			}
 		}
 	}
 
