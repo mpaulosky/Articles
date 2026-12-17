@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
 
 using Web.Components.Features.Articles.Commands;
+using Web.Components.Features.Articles.Entities;
 using Web.Components.Features.Articles.Handlers;
 using Web.Components.Features.Articles.Queries;
 using Web.Components.Features.Articles.Services;
@@ -31,7 +32,8 @@ namespace Web.Integration.Tests.Features.Articles.Handlers;
 ///     idempotency, category swaps, etc.) are already covered at the unit level in
 ///     <c>Web.Tests</c>; these tests confirm the pipeline wiring itself works for every request
 ///     type the handler serves. The tests of uploaded images another Article still lists call the handler
-///     itself, on a context per request, as separate requests would.
+///     itself, on a context per request, as separate requests would. The tests of who may delete an upload
+///     also store <c>Upload</c> records, through <c>UploadRepository</c> on the same database.
 /// </summary>
 [Collection(MongoTestCollectionDefinition.Name)]
 public class ArticleFeatureHandlerTests
@@ -286,9 +288,14 @@ public class ArticleFeatureHandlerTests
 			authorUserId: "author-b",
 			slug: "second-article",
 			content: "Second ![](/uploads/x.jpg) body");
+		await SaveUploadAsync(databaseName, "x.jpg", uploaderUserId: "author-b");
 		var fileStorage = new RecordingFileStorage();
 		await using var context = _fixture.CreateContext(databaseName);
-		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser("author-b", "Author"),
+			fileStorage,
+			new UploadRepository(context));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -322,9 +329,14 @@ public class ArticleFeatureHandlerTests
 			authorUserId: "author-b",
 			slug: "second-article",
 			content: "Second ![](/uploads/y.jpg) body");
+		await SaveUploadAsync(databaseName, "y.jpg", uploaderUserId: "author-b");
 		var fileStorage = new RecordingFileStorage();
 		await using var context = _fixture.CreateContext(databaseName);
-		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser("author-b", "Author"),
+			fileStorage,
+			new UploadRepository(context));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -353,9 +365,14 @@ public class ArticleFeatureHandlerTests
 			slug: "second-article",
 			content: "Second ![](/uploads/X.jpg) body");
 		var secondFileNames = await ReadStoredImageFileNamesAsync(databaseName, secondId);
+		await SaveUploadAsync(databaseName, "x.jpg", uploaderUserId: "author-b");
 		var fileStorage = new RecordingFileStorage();
 		await using var context = _fixture.CreateContext(databaseName);
-		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser("author-b", "Author"),
+			fileStorage,
+			new UploadRepository(context));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -389,9 +406,14 @@ public class ArticleFeatureHandlerTests
 			slug: "second-article",
 			content: "Second ![](/uploads/X.jpg) body");
 		await StoreTheFirstImageUnderTheFileNameAsync(databaseName, secondId, "X.jpg");
+		await SaveUploadAsync(databaseName, "x.jpg", uploaderUserId: "author-b");
 		var fileStorage = new RecordingFileStorage();
 		await using var context = _fixture.CreateContext(databaseName);
-		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser("author-b", "Author"),
+			fileStorage,
+			new UploadRepository(context));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -414,9 +436,14 @@ public class ArticleFeatureHandlerTests
 			slug: "second-article",
 			content: "Second ![](/uploads/Y.jpg) body");
 		await StoreTheFirstImageUnderTheFileNameAsync(databaseName, articleId, "Y.jpg");
+		await SaveUploadAsync(databaseName, "y.jpg", uploaderUserId: "author-b");
 		var fileStorage = new RecordingFileStorage();
 		await using var context = _fixture.CreateContext(databaseName);
-		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser("author-b", "Author"),
+			fileStorage,
+			new UploadRepository(context));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, articleId);
@@ -424,6 +451,103 @@ public class ArticleFeatureHandlerTests
 		// Assert
 		result.Success.Should().BeTrue();
 		fileStorage.DeletedFileNames.Should().Equal("y.jpg");
+	}
+
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	public async Task Handle_UpdateOrDeleteByAnotherAuthorRemovingAnUploadNoOtherArticleLists_KeepsTheFile(
+		string commandName)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		await SaveUploadAsync(databaseName, "z.jpg", uploaderUserId: "author-a");
+		var secondId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-b",
+			slug: "second-article",
+			content: "Second ![](/uploads/z.jpg) body");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser("author-b", "Author"),
+			fileStorage,
+			new UploadRepository(context));
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData("Update", "author-a", "Author")]
+	[InlineData("Delete", "author-a", "Author")]
+	[InlineData("Update", "admin-1", "Admin")]
+	[InlineData("Delete", "admin-1", "Admin")]
+	public async Task Handle_UpdateOrDeleteByTheUploaderOrAnAdminRemovingAnUploadNoOtherArticleLists_DeletesTheFile(
+		string commandName,
+		string removerUserId,
+		string removerRole)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		await SaveUploadAsync(databaseName, "z.jpg", uploaderUserId: "author-a");
+		var secondId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-a",
+			slug: "second-article",
+			content: "Second ![](/uploads/z.jpg) body");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser(removerUserId, removerRole),
+			fileStorage,
+			new UploadRepository(context));
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().Equal("z.jpg");
+	}
+
+	[Theory]
+	[InlineData("Update", "author-b", "Author")]
+	[InlineData("Delete", "author-b", "Author")]
+	[InlineData("Update", "admin-1", "Admin")]
+	[InlineData("Delete", "admin-1", "Admin")]
+	public async Task Handle_UpdateOrDeleteRemovingAFileWithNoUploadRecord_KeepsTheFile(
+		string commandName,
+		string removerUserId,
+		string removerRole)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		var secondId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-b",
+			slug: "second-article",
+			content: "Second ![](/uploads/w.jpg) body");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser(removerUserId, removerRole),
+			fileStorage,
+			new UploadRepository(context));
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().BeEmpty();
 	}
 
 	private static CreateArticleCommand CreateCommand(string slug, string authorUserId = "user-1")
@@ -456,18 +580,25 @@ public class ArticleFeatureHandlerTests
 
 	/// <summary>
 	///     Builds the handler as the app's DI does, on <paramref name="context" />, with <paramref name="user" /> as
-	///     the server's signed-in user and <paramref name="fileStorage" />, when given, as its file storage.
+	///     the server's signed-in user, <paramref name="fileStorage" />, when given, as its file storage and
+	///     <paramref name="uploadRepository" />, when given, as its record of who uploaded each file.
 	/// </summary>
 	private static ArticleFeatureHandler CreateHandler(
 		ArticlesMongoDbContext context,
 		ClaimsPrincipal user,
-		IFileStorage? fileStorage = null)
+		IFileStorage? fileStorage = null,
+		IUploadRepository? uploadRepository = null)
 	{
 		var services = new ServiceCollection()
 			.AddSingleton<AuthenticationStateProvider>(new FixedAuthenticationStateProvider(user));
 		if (fileStorage is not null)
 		{
 			services.AddSingleton(fileStorage);
+		}
+
+		if (uploadRepository is not null)
+		{
+			services.AddSingleton(uploadRepository);
 		}
 
 		return ActivatorUtilities.CreateInstance<ArticleFeatureHandler>(
@@ -520,6 +651,19 @@ public class ArticleFeatureHandlerTests
 			TestContext.Current.CancellationToken);
 
 		return created.Value!.Id;
+	}
+
+	/// <summary>
+	///     Saves the <c>Upload</c> record of <paramref name="fileName" />, uploaded by
+	///     <paramref name="uploaderUserId" />, on its own context of the named database, as the editor's request
+	///     would.
+	/// </summary>
+	private async Task SaveUploadAsync(string databaseName, string fileName, string uploaderUserId)
+	{
+		await using var context = _fixture.CreateContext(databaseName);
+		await new UploadRepository(context).AddAsync(
+			new Upload(fileName, uploaderUserId, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)),
+			TestContext.Current.CancellationToken);
 	}
 
 	/// <summary>

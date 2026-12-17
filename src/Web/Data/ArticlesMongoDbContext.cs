@@ -40,6 +40,11 @@ public sealed class ArticlesMongoDbContext : DbContext
 	/// </summary>
 	public DbSet<Category> Categories { get; set; } = null!;
 
+	/// <summary>
+	///     Gets the set of records that say who uploaded each stored file.
+	/// </summary>
+	public DbSet<Upload> Uploads { get; set; } = null!;
+
 	/// <inheritdoc />
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
@@ -50,6 +55,9 @@ public sealed class ArticlesMongoDbContext : DbContext
 		modelBuilder.Entity<Article>().OwnsOne(article => article.Category);
 		modelBuilder.Entity<Article>().OwnsMany(article => article.ArticleImages, image => image.HasKey(articleImage => articleImage.FileName));
 		modelBuilder.Entity<Category>().ToCollection("categories");
+		modelBuilder.Entity<Upload>().ToCollection("uploads");
+		modelBuilder.Entity<Upload>().HasKey(upload => upload.FileName);
+		modelBuilder.Entity<Upload>().Property(upload => upload.FileName).HasElementName("_id");
 
 		base.OnModelCreating(modelBuilder);
 	}
