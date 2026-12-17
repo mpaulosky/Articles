@@ -13,7 +13,6 @@ using Auth0.ManagementApi.Users;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
-using Microsoft.Extensions.Caching.Memory;
 
 using Web.Components.Features.UserManagement.Auth0;
 using Web.Security;
@@ -29,9 +28,8 @@ namespace Web.Services;
 ///     The circuit's user comes from the cookie, whose Roles are frozen at sign-in, so a reload alone would bring back
 ///     a Role Auth0 has since removed: the first check runs before the circuit gets the user. Each check compares every
 ///     Role claim the app's Role checks read (<see cref="RoleClaimsHelper.GetRoles" />), ignoring case, with Auth0's
-///     current Roles, read through the Management API. Auth0's answer for a user is kept for
-///     <see cref="DefaultCacheDuration" />, shorter than the interval, so a user's open circuits share one lookup. Any
-///     failure to confirm the user signs the circuit out (fails closed). Nothing here logs a claim value.
+///     current Roles, read afresh from the Management API each time, so a Role removed a moment ago is never let
+///     through. Any failure to confirm the user signs the circuit out (fails closed). Nothing here logs a claim value.
 /// </remarks>
 internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	: RevalidatingServerAuthenticationStateProvider, IHostEnvironmentAuthenticationStateProvider
@@ -42,39 +40,27 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 	private static readonly TimeSpan DefaultInterval = TimeSpan.FromMinutes(5);
 
-	private static readonly TimeSpan DefaultCacheDuration = TimeSpan.FromSeconds(30);
-
 	private readonly IManagementApiClientFactory managementApiClientFactory;
-
-	private readonly IMemoryCache cache;
-
-	private readonly TimeSpan cacheDuration;
 
 	private readonly ILogger logger;
 
 	public Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
-		IManagementApiClientFactory managementApiClientFactory,
-		IMemoryCache cache)
-		: this(loggerFactory, managementApiClientFactory, cache, DefaultInterval, DefaultCacheDuration)
+		IManagementApiClientFactory managementApiClientFactory)
+		: this(loggerFactory, managementApiClientFactory, DefaultInterval)
 	{
 	}
 
 	/// <summary>
-	///     Builds the provider with another revalidation interval and cache duration, for tests; a cache duration of zero
-	///     asks Auth0 on every check.
+	///     Builds the provider with another revalidation interval, for tests.
 	/// </summary>
 	internal Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
 		IManagementApiClientFactory managementApiClientFactory,
-		IMemoryCache cache,
-		TimeSpan revalidationInterval,
-		TimeSpan cacheDuration)
+		TimeSpan revalidationInterval)
 		: base(loggerFactory)
 	{
 		this.managementApiClientFactory = managementApiClientFactory;
-		this.cache = cache;
-		this.cacheDuration = cacheDuration;
 		logger = loggerFactory.CreateLogger<Auth0RevalidatingAuthenticationStateProvider>();
 		RevalidationInterval = revalidationInterval;
 	}
@@ -107,7 +93,7 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 		try
 		{
-			auth0Roles = await GetAuth0RolesAsync(userId, cancellationToken).ConfigureAwait(false);
+			auth0Roles = await ListAuth0RolesAsync(userId, cancellationToken).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
@@ -143,25 +129,6 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 		}
 
 		return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
-	}
-
-	private async Task<HashSet<string>> GetAuth0RolesAsync(string userId, CancellationToken cancellationToken)
-	{
-		var key = $"auth0-user-roles:{userId}";
-
-		if (cacheDuration > TimeSpan.Zero && cache.TryGetValue(key, out HashSet<string>? cached) && cached is not null)
-		{
-			return cached;
-		}
-
-		var roles = await ListAuth0RolesAsync(userId, cancellationToken).ConfigureAwait(false);
-
-		if (cacheDuration > TimeSpan.Zero)
-		{
-			cache.Set(key, roles, cacheDuration);
-		}
-
-		return roles;
 	}
 
 	private async Task<HashSet<string>> ListAuth0RolesAsync(string userId, CancellationToken cancellationToken)

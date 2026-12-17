@@ -53,7 +53,6 @@ internal static class AuthenticationServiceExtensions
 					options.AccessDeniedPath = "/Account/AccessDenied";
 				});
 
-			services.AddMemoryCache();
 			services.AddScoped<AuthenticationStateProvider, Auth0RevalidatingAuthenticationStateProvider>();
 			services.AddCascadingAuthenticationState();
 			services.AddScoped<IClaimsTransformation, RoleClaimNormalizer>();
@@ -77,7 +76,6 @@ internal static class AuthenticationServiceExtensions
 			CookieAuthenticationDefaults.AuthenticationScheme,
 			options => options.AccessDeniedPath = "/not-authorized");
 
-		services.AddMemoryCache();
 		services.AddScoped<AuthenticationStateProvider, Auth0RevalidatingAuthenticationStateProvider>();
 		services.AddCascadingAuthenticationState();
 		services.AddScoped<IClaimsTransformation, RoleClaimNormalizer>();

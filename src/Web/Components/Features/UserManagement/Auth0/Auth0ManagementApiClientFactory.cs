@@ -18,15 +18,26 @@ IHttpClientFactory httpClientFactory) : IManagementApiClientFactory, IDisposable
 {
 	private readonly Lock gate = new();
 
+	// Auth0Management:* is what CI's TEST_ENV provides (Auth0Management__Domain and the like); Auth0:Management:*
+	// stays for setups that already use it. All the settings come from one of the two, the one whose Domain is set,
+	// so a Domain from one and credentials from the other never send one tenant's secret to another tenant.
+	private const string PrimarySection = "Auth0Management";
+
+	private const string FallbackSection = "Auth0:Management";
+
 	private ClientCredentialsTokenProvider? tokenProvider;
+
+	private string SettingsSection =>
+		string.IsNullOrWhiteSpace(configuration[$"{PrimarySection}:Domain"]) ? FallbackSection : PrimarySection;
 
 	public Task<IManagementApiClient> CreateAsync(CancellationToken cancellationToken)
 	{
-		// Auth0Management:* is what CI's TEST_ENV provides (Auth0Management__Domain and the like);
-		// Auth0:Management:* stays as the fallback for setups that already use it.
-		var domain = GetRequiredManagementSetting(
-			"Auth0Management:Domain",
-			"Auth0:Management:Domain");
+		var domain = configuration[$"{SettingsSection}:Domain"];
+		if (string.IsNullOrWhiteSpace(domain))
+		{
+			throw new InvalidOperationException(
+				$"{PrimarySection}:Domain not configured. {FallbackSection}:Domain not configured.");
+		}
 
 		var client = new ManagementClient(new ManagementClientOptions
 		{
@@ -61,9 +72,9 @@ IHttpClientFactory httpClientFactory) : IManagementApiClientFactory, IDisposable
 #pragma warning disable CA2000
 			tokenProvider ??= new ClientCredentialsTokenProvider(
 				domain,
-				GetRequiredManagementSetting("Auth0Management:ClientId", "Auth0:Management:ClientId"),
-				GetRequiredManagementSetting("Auth0Management:ClientSecret", "Auth0:Management:ClientSecret"),
-				GetOptionalManagementSetting("Auth0Management:Audience", "Auth0:Management:Audience"),
+				GetRequiredManagementSetting("ClientId"),
+				GetRequiredManagementSetting("ClientSecret"),
+				GetOptionalManagementSetting("Audience"),
 				httpClientFactory.CreateClient());
 #pragma warning restore CA2000
 #pragma warning restore CA1508
@@ -72,29 +83,15 @@ IHttpClientFactory httpClientFactory) : IManagementApiClientFactory, IDisposable
 		return tokenProvider;
 	}
 
-	private string GetRequiredManagementSetting(string primaryKey, string legacyKey, params string[] additionalKeys)
+	private string GetRequiredManagementSetting(string name)
 	{
-		var keys = new string[additionalKeys.Length + 2];
-		keys[0] = primaryKey;
-		keys[1] = legacyKey;
-		additionalKeys.CopyTo(keys, 2);
-
-		return GetOptionalManagementSetting(keys)
-				?? throw new InvalidOperationException(
-					string.Join(" ", Array.ConvertAll(keys, key => $"{key} not configured.")));
+		var key = $"{SettingsSection}:{name}";
+		return GetOptionalManagementSetting(name) ?? throw new InvalidOperationException($"{key} not configured.");
 	}
 
-	private string? GetOptionalManagementSetting(params string[] keys)
+	private string? GetOptionalManagementSetting(string name)
 	{
-		foreach (var key in keys)
-		{
-			var value = configuration[key];
-			if (!string.IsNullOrWhiteSpace(value))
-			{
-				return value;
-			}
-		}
-
-		return null;
+		var value = configuration[$"{SettingsSection}:{name}"];
+		return string.IsNullOrWhiteSpace(value) ? null : value;
 	}
 }
