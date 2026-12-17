@@ -89,6 +89,31 @@ public sealed class ArticleRepository
 	}
 
 	/// <summary>
+	///     Tells whether any Article other than <paramref name="excludedArticleId" /> lists
+	///     <paramref name="fileName" /> in its <see cref="Article.ArticleImages" />. It counts every Article: Draft or
+	///     Published, Archived or not. File names are compared exactly.
+	/// </summary>
+	/// <param name="fileName">The stored file name of the uploaded image.</param>
+	/// <param name="excludedArticleId">The Article whose own images don't count.</param>
+	/// <param name="cancellationToken">The cancellation token.</param>
+	/// <returns><c>true</c> when another Article lists the file; otherwise, <c>false</c>.</returns>
+	public async Task<bool> IsImageReferencedByOtherArticleAsync(
+		string fileName,
+		ObjectId excludedArticleId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+
+		return await _context.Articles
+			.AsNoTracking()
+			.AnyAsync(
+				article => article.Id != excludedArticleId
+					&& article.ArticleImages.Any(image => image.FileName == fileName),
+				cancellationToken)
+			.ConfigureAwait(false);
+	}
+
+	/// <summary>
 	///     Updates an existing article.
 	/// </summary>
 	/// <param name="article">The article to update.</param>
