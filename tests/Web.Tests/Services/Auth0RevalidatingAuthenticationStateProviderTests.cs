@@ -888,7 +888,7 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	}
 
 	[Fact]
-	public async Task SetAuthenticationState_WhenRevalidationStartsWhileALookupIsAlreadyAtAuth0_AsksAuth0Afresh()
+	public async Task SetAuthenticationState_WhenRevalidationStartsWhileALookupIsAlreadyAtAuth0_AsksAuth0AfreshOnceItEnds()
 	{
 		// Arrange: Ada's Roles are in one sign-in cache, so her revalidating circuit starts without a lookup, while
 		// another circuit's sign-in lookup for her, sent before that, is still unanswered at Auth0.
@@ -906,6 +906,7 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		await auth0.WaitForLookupsAsync(AdaId, 2).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 
 		// Act: the revalidation starts after that lookup was sent, so its answer may be from before a Role was removed.
+		// The revalidation waits for that lookup to end and then asks afresh.
 		SetUser(revalidating, claims);
 		var revalidatingState = await revalidating.GetAuthenticationStateAsync()
 			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
@@ -915,10 +916,15 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		var runningWhileHeld = auth0.Running;
 		auth0.Release();
 
+		// Her later revalidations go on asking, so the count is only known to be 3 at the moment it gets there.
+		await Task.WhenAny(sentItsOwn, Task.Delay(WaitLimit, TestContext.Current.CancellationToken));
+		var lookupsReachedThreeAfterRelease = sentItsOwn.IsCompletedSuccessfully;
+
 		// Assert
 		ArticleAuthorizationService.IsInRole(revalidatingState.User, "Admin").Should().BeTrue();
-		lookupsWhileHeld.Should().Be(3);
-		runningWhileHeld.Should().Be(2);
+		lookupsWhileHeld.Should().Be(2);
+		runningWhileHeld.Should().Be(1);
+		lookupsReachedThreeAfterRelease.Should().BeTrue();
 	}
 
 	[Fact]
