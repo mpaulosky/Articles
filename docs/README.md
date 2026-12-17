@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.188](https://github.com/mpaulosky/Articles/releases/tag/v0.1.188) | 2026-12-17 | fix(service-defaults): Keep Auth0 user ids out of HttpClient traces | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md) |
 | [v0.1.187](https://github.com/mpaulosky/Articles/releases/tag/v0.1.187) | 2026-12-17 | fix(web): Check the Admin Role on the server before changing a user's Roles | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md) |
 | [v0.1.186](https://github.com/mpaulosky/Articles/releases/tag/v0.1.186) | 2026-12-17 | fix(web): Share and limit Auth0 role lookups across circuits | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md) |
 | [v0.1.185](https://github.com/mpaulosky/Articles/releases/tag/v0.1.185) | 2026-12-17 | fix(web): Clear the change tracker after each Article save | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-521-fix-web-clear-the-change-tracker-after-each-article-save.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.181](https://github.com/mpaulosky/Articles/releases/tag/v0.1.181) | 2026-12-17 | chore(tests): Turn BL0013 back on in the UI tests and share FollowLink | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-506-chore-tests-turn-bl0013-back-on-in-the-ui-tests-and-share-followlink.md) |
 | [v0.1.180](https://github.com/mpaulosky/Articles/releases/tag/v0.1.180) | 2026-12-17 | fix(web): Check the user's rights on the server for Update, Delete and Create | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-500-fix-web-check-the-user-s-rights-on-the-server-for-update-delete-and-create.md) |
 | [v0.1.179](https://github.com/mpaulosky/Articles/releases/tag/v0.1.179) | 2026-12-17 | build: Target .NET 11 and its 11.x packages | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-499-build-target-net-11-and-its-11-x-packages.md) |
-| [v0.1.178](https://github.com/mpaulosky/Articles/releases/tag/v0.1.178) | 2026-12-16 | fix(web): Check the user's rights on the server for Archive, Unarchive, Publish and Unpublish | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-494-fix-web-check-the-user-s-rights-on-the-server-for-archive-unarchive-publish-and-unpublish.md) |
 
 <!-- RELEASES_END -->
 

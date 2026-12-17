@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [fix(service-defaults): Keep Auth0 user ids out of HttpClient traces](2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md) | release,automation |
 | 2026-12-17 | [fix(web): Check the Admin Role on the server before changing a user's Roles](2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md) | release,automation |
 | 2026-12-17 | [fix(web): Share and limit Auth0 role lookups across circuits](2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md) | release,automation |
 | 2026-12-17 | [fix(web): Clear the change tracker after each Article save](2026-12-17-pr-521-fix-web-clear-the-change-tracker-after-each-article-save.md) | release,automation |
