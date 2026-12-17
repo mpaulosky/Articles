@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [chore(workshop): Run up to three jobs at once](2026-12-17-pr-517-chore-workshop-run-up-to-three-jobs-at-once.md) | release,automation |
 | 2026-12-17 | [fix(web): Revalidate the signed-in user and stop logging claim values](2026-12-17-pr-498-fix-web-revalidate-the-signed-in-user-and-stop-logging-claim-values.md) | release,automation |
 | 2026-12-17 | [fix(web): Keep an uploaded image another Article still references](2026-12-17-pr-511-fix-web-keep-an-uploaded-image-another-article-still-references.md) | release,automation |
 | 2026-12-17 | [chore(tests): Turn BL0013 back on in the UI tests and share FollowLink](2026-12-17-pr-506-chore-tests-turn-bl0013-back-on-in-the-ui-tests-and-share-followlink.md) | release,automation |
