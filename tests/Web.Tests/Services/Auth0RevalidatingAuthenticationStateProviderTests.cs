@@ -953,8 +953,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	}
 
 	/// <summary>
-	///     Auth0 at the system's edge: lists Roles per user id and answers the user read, with the <c>blocked</c> flag, for
-	///     the users it knows, and throws for any other id, as the Management API does for a user it doesn't have.
+	///     Auth0 at the system's edge: lists Roles per user id and answers the user read, with the <c>blocked</c> flag,
+	///     for the users it knows, and throws for any other id, as the Management API does for a user it doesn't have.
 	/// </summary>
 	private sealed class FakeAuth0 : IManagementApiClientFactory
 	{

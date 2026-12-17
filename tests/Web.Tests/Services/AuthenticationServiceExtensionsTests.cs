@@ -31,6 +31,8 @@ public class AuthenticationServiceExtensionsTests
 
 	private const string EarlierHandlerClaim = "https://articlesite.com/tests/earlier_handler";
 
+	private const string EarlierSlidingHandlerKey = "earlier sliding handler";
+
 	public static TheoryData<string, string, string> Configurations => new()
 	{
 		{ "example.auth0.com", "client-id", "client-secret" },
@@ -63,6 +65,7 @@ public class AuthenticationServiceExtensionsTests
 			string domain, string clientId, string clientSecret)
 	{
 		// Arrange: signed in on 1 December at noon for the default 14 days, so the cookie expires on 15 December at noon.
+		// A CheckSlidingExpiration handler is on the Cookies options before the app's own is added.
 		var clock = new FakeClock { Now = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero) };
 		await using var app = await StartAppAsync(domain, clientId, clientSecret, clock);
 		var client = app.GetTestClient();
@@ -74,6 +77,7 @@ public class AuthenticationServiceExtensionsTests
 
 		// Assert
 		user.Renewed.Should().BeTrue();
+		user.EarlierSlidingHandlerRan.Should().BeTrue();
 		user.Expiries.Should().Equal("2026-12-23T12:00:00.0000000+00:00");
 	}
 
@@ -90,13 +94,21 @@ public class AuthenticationServiceExtensionsTests
 		});
 		builder.Services.AddSingleton<TimeProvider>(clock);
 
-		// A handler already on the options when the app adds its own, which must still run.
+		// Handlers already on the options when the app adds its own, which must still run.
 		builder.Services.Configure<CookieAuthenticationOptions>(
 			CookieAuthenticationDefaults.AuthenticationScheme,
-			options => options.Events.OnValidatePrincipal = context =>
+			options =>
 			{
-				((ClaimsIdentity)context.Principal!.Identity!).AddClaim(new Claim(EarlierHandlerClaim, "ran"));
-				return Task.CompletedTask;
+				options.Events.OnValidatePrincipal = context =>
+				{
+					((ClaimsIdentity)context.Principal!.Identity!).AddClaim(new Claim(EarlierHandlerClaim, "ran"));
+					return Task.CompletedTask;
+				};
+				options.Events.OnCheckSlidingExpiration = context =>
+				{
+					context.HttpContext.Items[EarlierSlidingHandlerKey] = true;
+					return Task.CompletedTask;
+				};
 			});
 		builder.Services.AddAuthenticationAndAuthorization(builder.Configuration);
 
@@ -111,6 +123,7 @@ public class AuthenticationServiceExtensionsTests
 		app.MapGet("/user", (HttpContext context) => new UserSeen(
 			[.. context.User.FindAll(SessionExpiresClaim).Select(claim => claim.Value)],
 			[.. context.User.FindAll(EarlierHandlerClaim).Select(claim => claim.Value)],
+			context.Items.ContainsKey(EarlierSlidingHandlerKey),
 			false));
 		await app.StartAsync(TestContext.Current.CancellationToken);
 		return app;
@@ -143,9 +156,11 @@ public class AuthenticationServiceExtensionsTests
 		string.Join("; ", response.Headers.GetValues("Set-Cookie").Select(value => value.Split(';')[0]));
 
 	/// <summary>
-	///     What the request after sign-in saw on <c>HttpContext.User</c>, and whether its response renewed the cookie.
+	///     What the request after sign-in saw on <c>HttpContext.User</c>, whether the CheckSlidingExpiration handler
+	///     that was on the options first ran, and whether the response renewed the cookie.
 	/// </summary>
-	private sealed record UserSeen(string[] Expiries, string[] EarlierHandlerRuns, bool Renewed);
+	private sealed record UserSeen(
+		string[] Expiries, string[] EarlierHandlerRuns, bool EarlierSlidingHandlerRan, bool Renewed);
 
 	/// <summary>
 	///     A clock that reads what the test sets.
