@@ -220,7 +220,8 @@ public class ServiceDefaultsExtensionsTests
 		{
 			using var key = RSA.Create(2048);
 			var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-			using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1));
+			using var certificate = request.CreateSelfSigned(
+				DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1));
 			return X509CertificateLoader.LoadPkcs12(certificate.Export(X509ContentType.Pfx), null);
 		}
 

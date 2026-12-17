@@ -31,7 +31,8 @@ public static class ServiceDefaultsExtensions
 	private const string AlivenessEndpointPath = "/alive";
 
 	// The settings that name the Auth0 tenant's host. Its Management API URLs carry User ids in their paths.
-	private static readonly string[] Auth0DomainKeys = ["Auth0:Domain", "Auth0Management:Domain", "Auth0:Management:Domain"];
+	private static readonly string[] Auth0DomainKeys =
+		["Auth0:Domain", "Auth0Management:Domain", "Auth0:Management:Domain"];
 
 	/// <summary>
 	/// Configures the default Aspire, resilience, service discovery, and health-check pipeline for a host.
