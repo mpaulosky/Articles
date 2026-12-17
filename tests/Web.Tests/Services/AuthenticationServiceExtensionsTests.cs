@@ -51,7 +51,7 @@ public class AuthenticationServiceExtensionsTests
 		var cookie = await SignInAsync(client, "/sign-in-until-2099");
 
 		// Act
-		var user = await ReadUserAsync(client, cookie);
+		var (user, _) = await ReadUserAsync(client, cookie);
 
 		// Assert
 		user.Expiries.Should().Equal("2099-01-15T00:00:00.0000000+00:00");
@@ -73,10 +73,10 @@ public class AuthenticationServiceExtensionsTests
 
 		// Act: 8 days in, past half the lifetime, so this request renews the cookie for 14 days from now.
 		clock.Now = new DateTimeOffset(2026, 12, 9, 12, 0, 0, TimeSpan.Zero);
-		var user = await ReadUserAsync(client, cookie);
+		var (user, renewed) = await ReadUserAsync(client, cookie);
 
 		// Assert
-		user.Renewed.Should().BeTrue();
+		renewed.Should().BeTrue();
 		user.EarlierSlidingHandlerRan.Should().BeTrue();
 		user.Expiries.Should().Equal("2026-12-23T12:00:00.0000000+00:00");
 	}
@@ -123,8 +123,7 @@ public class AuthenticationServiceExtensionsTests
 		app.MapGet("/user", (HttpContext context) => new UserSeen(
 			[.. context.User.FindAll(SessionExpiresClaim).Select(claim => claim.Value)],
 			[.. context.User.FindAll(EarlierHandlerClaim).Select(claim => claim.Value)],
-			context.Items.ContainsKey(EarlierSlidingHandlerKey),
-			false));
+			context.Items.ContainsKey(EarlierSlidingHandlerKey)));
 		await app.StartAsync(TestContext.Current.CancellationToken);
 		return app;
 	}
@@ -143,14 +142,17 @@ public class AuthenticationServiceExtensionsTests
 		return CookiesSetBy(response);
 	}
 
-	private static async Task<UserSeen> ReadUserAsync(HttpClient client, string cookie)
+	/// <summary>
+	///     Reads <c>/user</c> with the cookie, and answers what it saw and whether the response renewed the cookie.
+	/// </summary>
+	private static async Task<(UserSeen User, bool Renewed)> ReadUserAsync(HttpClient client, string cookie)
 	{
 		using var request = new HttpRequestMessage(HttpMethod.Get, "/user");
 		request.Headers.Add("Cookie", cookie);
 		using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 		response.EnsureSuccessStatusCode();
 		var user = await response.Content.ReadFromJsonAsync<UserSeen>(TestContext.Current.CancellationToken);
-		return user! with { Renewed = response.Headers.Contains("Set-Cookie") };
+		return (user!, response.Headers.Contains("Set-Cookie"));
 	}
 
 	private static string CookiesSetBy(HttpResponseMessage response) =>
@@ -158,10 +160,9 @@ public class AuthenticationServiceExtensionsTests
 
 	/// <summary>
 	///     What the request after sign-in saw on <c>HttpContext.User</c>, whether the CheckSlidingExpiration handler
-	///     that was on the options first ran, and whether the response renewed the cookie.
+	///     that was on the options first ran.
 	/// </summary>
-	private sealed record UserSeen(
-		string[] Expiries, string[] EarlierHandlerRuns, bool EarlierSlidingHandlerRan, bool Renewed);
+	private sealed record UserSeen(string[] Expiries, string[] EarlierHandlerRuns, bool EarlierSlidingHandlerRan);
 
 	/// <summary>
 	///     A clock that reads what the test sets.
