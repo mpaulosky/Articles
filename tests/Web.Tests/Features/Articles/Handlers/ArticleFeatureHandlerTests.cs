@@ -20,6 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Bson;
 
 using Web.Components.Features.Articles.Commands;
+using Web.Components.Features.Articles.Entities;
 using Web.Components.Features.Articles.Handlers;
 using Web.Components.Features.Articles.Queries;
 using Web.Components.Features.Articles.Services;
@@ -1027,6 +1028,66 @@ public class ArticleFeatureHandlerTests
 		result.Error.Should().Be("You can only create articles as yourself.");
 		var stored = await handler.Handle(new GetArticlesQuery(), TestContext.Current.CancellationToken);
 		stored.Value.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("  ")]
+	public async Task Handle_CreateArticleCommandFromAuthorWithBlankUserId_ReturnsUnauthorizedAndStoresNothing(
+		string blankUserId)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var handler = CreateHandler(context, CreateSignedInUser(blankUserId, "Author"));
+		var command = ArticleTestData.CreateCommand(author: AuthorTestData.Create(userId: blankUserId));
+
+		// Act
+		var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You can only create articles as yourself.");
+		var stored = await handler.Handle(new GetArticlesQuery(), TestContext.Current.CancellationToken);
+		stored.Value.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	[InlineData("Publish")]
+	public async Task Handle_EditCommandFromAuthorWithBlankUserIdOnArticleWithBlankAuthorId_ReturnsUnauthorized(
+		string commandName)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var article = Article.Create(
+			"My first article",
+			"This is the article body.",
+			AuthorTestData.Create(userId: string.Empty),
+			"my-first-article");
+		await new ArticleRepository(context).AddAsync(article, TestContext.Current.CancellationToken);
+		var articleId = article.Id.ToString();
+		var handler = CreateHandler(context, CreateSignedInUser(string.Empty, "Author"));
+
+		// Act
+		Result result = commandName switch
+		{
+			"Update" => await handler.Handle(
+				ArticleTestData.UpdateCommand(articleId, title: "Updated Title", content: "Updated content here."),
+				TestContext.Current.CancellationToken),
+			"Delete" => await handler.Handle(new DeleteArticleCommand(articleId), TestContext.Current.CancellationToken),
+			"Publish" => await handler.Handle(new PublishArticleCommand(articleId), TestContext.Current.CancellationToken),
+			_ => throw new ArgumentOutOfRangeException(nameof(commandName), commandName, "Unknown command.")
+		};
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You don't have permission to change this article.");
+		var stored = await handler.Handle(new GetArticleByIdQuery(articleId), TestContext.Current.CancellationToken);
+		stored.Value!.Title.Should().Be("My first article");
+		stored.Value.IsPublished.Should().BeFalse();
 	}
 
 	[Theory]
