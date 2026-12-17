@@ -16,6 +16,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 using PSC.Blazor.Components.MarkdownEditor;
@@ -261,6 +262,53 @@ public class TextEditorTests : BunitContext
 	}
 
 	[Fact]
+	public async Task MyContent_ReplacingAnUploadedImage_DeletesOnlyTheReplacedImagesUploadRecord()
+	{
+		// Arrange
+		Services.AddSingleton<IFileStorage>(new SequencedFakeFileStorage("first.png", "second.png"));
+		var cut = Render<TextEditor>(parameters => parameters
+			.Add(p => p.AlignmentOptionsEnabled, true)
+			.Add(p => p.Content, string.Empty));
+		var file = new FileEntry { Name = "upload.png", ContentBase64 = Convert.ToBase64String([1, 2, 3, 4]) };
+		await cut.Instance.HandleImageUpload(null!, file);
+		await cut.Instance.HandleImageUpload(null!, file);
+
+		// Act
+		cut.Instance.MyContent = "![](/uploads/second.png)";
+
+		// Assert
+		cut.WaitForAssertion(() =>
+			_uploadRepository.Uploads.Select(upload => upload.FileName).Should().Equal("second.png"));
+	}
+
+	[Fact]
+	public async Task MyContent_DeletingTheRemovedImagesFileFails_KeepsItsUploadRecord()
+	{
+		// Arrange
+		var failingStorage = new FailingDeleteFileStorage("stored.png");
+		var logger = new RecordingLogger();
+		Services.AddSingleton<IFileStorage>(failingStorage);
+		Services.AddSingleton<ILogger<TextEditor>>(logger);
+		var cut = Render<TextEditor>(parameters => parameters
+			.Add(p => p.AlignmentOptionsEnabled, true)
+			.Add(p => p.Content, string.Empty));
+		var file = new FileEntry { Name = "upload.png", ContentBase64 = Convert.ToBase64String([1, 2, 3, 4]) };
+		await cut.Instance.HandleImageUpload(null!, file);
+		cut.Instance.MyContent = "![](/uploads/stored.png)";
+
+		// Act
+		cut.Instance.MyContent = string.Empty;
+
+		// Assert
+		cut.WaitForAssertion(() => failingStorage.AttemptedFileNames.Should().Equal("stored.png"));
+		cut.WaitForAssertion(() =>
+			logger.Warnings.Should().Equal("Failed to delete unused upload stored.png"));
+		var upload = _uploadRepository.Uploads.Should().ContainSingle().Which;
+		upload.FileName.Should().Be("stored.png");
+		upload.UploaderUserId.Should().Be("auth0|author-a");
+	}
+
+	[Fact]
 	public void RemovingContentThatWasNeverUploadedThisSession_DoesNotDeleteAnything()
 	{
 		// Arrange: mirrors editing an existing article - its saved images were never uploaded
@@ -349,7 +397,7 @@ public class TextEditorTests : BunitContext
 	}
 
 	/// <summary>
-	///     Keeps each <see cref="Upload" /> it's given, and returns it by its file name.
+	///     Keeps each <see cref="Upload" /> it's given, returns it by its file name, and deletes it by that name.
 	/// </summary>
 	private sealed class FakeUploadRepository : IUploadRepository
 	{
@@ -364,6 +412,12 @@ public class TextEditorTests : BunitContext
 		public Task<Upload?> GetByFileNameAsync(string fileName, CancellationToken cancellationToken = default)
 		{
 			return Task.FromResult(Uploads.SingleOrDefault(upload => upload.FileName == fileName));
+		}
+
+		public Task DeleteByFileNameAsync(string fileName, CancellationToken cancellationToken = default)
+		{
+			Uploads.RemoveAll(upload => string.Equals(upload.FileName, fileName, StringComparison.Ordinal));
+			return Task.CompletedTask;
 		}
 	}
 
@@ -401,6 +455,57 @@ public class TextEditorTests : BunitContext
 		{
 			DeletedFileNames.Add(fileName);
 			return Task.CompletedTask;
+		}
+	}
+
+	/// <summary>
+	///     A file storage that can't delete: it records each file name it's asked to delete, and then fails.
+	/// </summary>
+	private sealed class FailingDeleteFileStorage(string fileNameToReturn) : IFileStorage
+	{
+		public List<string> AttemptedFileNames { get; } = [];
+
+		public Task<string> AddFile(FileData fileData)
+		{
+			return Task.FromResult(fileNameToReturn);
+		}
+
+		public Task DeleteFile(string fileName)
+		{
+			AttemptedFileNames.Add(fileName);
+			return Task.FromException(new IOException($"The file {fileName} can't be deleted."));
+		}
+	}
+
+	/// <summary>
+	///     Keeps the message of each warning the editor logs.
+	/// </summary>
+	private sealed class RecordingLogger : ILogger<TextEditor>
+	{
+		public List<string> Warnings { get; } = [];
+
+		public IDisposable? BeginScope<TState>(TState state)
+			where TState : notnull
+		{
+			return null;
+		}
+
+		public bool IsEnabled(LogLevel logLevel)
+		{
+			return true;
+		}
+
+		public void Log<TState>(
+			LogLevel logLevel,
+			EventId eventId,
+			TState state,
+			Exception? exception,
+			Func<TState, Exception?, string> formatter)
+		{
+			if (logLevel == LogLevel.Warning)
+			{
+				Warnings.Add(formatter(state, exception));
+			}
 		}
 	}
 }
