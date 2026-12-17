@@ -77,6 +77,9 @@ public class Auth0RoleLookupsTests
 		auth0.Answer(AdaId, 2, "Admin");
 		auth0.Answer(BobId, 1, "Author");
 		auth0.Hold(AdaId, 1);
+
+		// A second request for Ada sent during the hold would stay at Auth0 as well, keeping its slot.
+		auth0.Hold(AdaId, 2);
 		var adaSignIn = lookups.ListRolesAsync(
 			AdaId, auth0.ListAsync, mayJoinSent: true, TestContext.Current.CancellationToken);
 		await auth0.WaitForCallsAsync(AdaId, 1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
@@ -95,6 +98,7 @@ public class Auth0RoleLookupsTests
 		var adaCallsWhileHeld = auth0.CallsFor(AdaId);
 		var adaSignInEndedWhileHeld = adaSignIn.IsCompleted;
 		auth0.Release(AdaId, 1);
+		auth0.Release(AdaId, 2);
 		await adaSignIn.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 		await adaRevalidation.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 
@@ -192,6 +196,12 @@ public class Auth0RoleLookupsTests
 		var revalidationA = lookups.ListRolesAsync(
 			AdaId, auth0.ListAsync, mayJoinSent: false, TestContext.Current.CancellationToken);
 
+		// Long enough for a follow-up sent before the sign-in lookup ends to reach Auth0.
+		await Task.WhenAny(
+			auth0.WaitForCallsAsync(AdaId, 2),
+			Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken));
+		var callsWhileTheSignInLookupWasHeld = auth0.CallsFor(AdaId);
+
 		// Act: the follow-up's request (call 2) is held at Auth0 when revalidation B starts.
 		auth0.Release(AdaId, 1);
 		await auth0.WaitForCallsAsync(AdaId, 2).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
@@ -203,11 +213,13 @@ public class Auth0RoleLookupsTests
 		var answerB = await revalidationB.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 
 		// Assert
+		callsWhileTheSignInLookupWasHeld.Should().Be(1);
 		answerA.Outcome.Should().Be(Auth0RoleLookups.Outcome.Listed);
 		answerA.Roles.Should().BeEquivalentTo(["Author"]);
 		answerB.Outcome.Should().Be(Auth0RoleLookups.Outcome.Listed);
 		answerB.Roles.Should().BeEquivalentTo(["Reader"]);
 		auth0.CallsFor(AdaId).Should().Be(3);
+		auth0.MostRunningAtOnceFor(AdaId).Should().Be(1);
 	}
 
 	[Theory]
@@ -394,6 +406,12 @@ public class Auth0RoleLookupsTests
 				AdaId, auth0.ListAsync, mayJoinSent: false, TestContext.Current.CancellationToken);
 		}
 
+		// Long enough for a second request sent while the first is held to reach Auth0.
+		await Task.WhenAny(
+			auth0.WaitForCallsAsync(AdaId, 2),
+			Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken));
+		var callsWhileHeld = auth0.CallsFor(AdaId);
+
 		// Act
 		await givesUp.CancelAsync();
 		var waitOfTheCancelled = async () => await cancelled.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
@@ -408,6 +426,7 @@ public class Auth0RoleLookupsTests
 			Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken));
 
 		// Assert
+		callsWhileHeld.Should().Be(1);
 		answer.Outcome.Should().Be(Auth0RoleLookups.Outcome.Listed);
 		answer.Roles.Should().BeEquivalentTo(cancelledCallerWaits == "joined the running lookup" ? ["Admin"] : ["Author"]);
 		auth0.CallsFor(AdaId).Should().Be(expectedCalls);
