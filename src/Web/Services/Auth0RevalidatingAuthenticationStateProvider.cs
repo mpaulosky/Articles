@@ -30,8 +30,12 @@ namespace Web.Services;
 ///     Role claim the app's Role checks read (<see cref="RoleClaimsHelper.GetRoles" />), ignoring case, with Auth0's
 ///     Roles. The revalidation reads them afresh from the Management API each time; the sign-in check reuses a lookup
 ///     from the last minute (<see cref="Auth0SignInRolesCache" />), since a page load starts two circuits and Auth0
-///     rate-limits the lookups. Any failure to confirm the user signs the circuit out (fails closed), and so does a
-///     sign-in check Auth0 doesn't answer within ten seconds. Nothing here logs a claim value.
+///     rate-limits the lookups. Both checks look the Roles up through <see cref="Auth0RoleLookups" />, which every
+///     circuit shares: checks for one user that start while a lookup for that user is running wait for its answer
+///     instead of sending their own, and no more than four lookups run at once across the app, since the tenant's
+///     rate limit is shared with user management. Any failure to confirm the user signs the circuit out (fails
+///     closed), and so do a sign-in check Auth0 doesn't answer within ten seconds and a check that gets no free lookup
+///     slot within ten seconds. Nothing here logs a claim value.
 /// </remarks>
 internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	: RevalidatingServerAuthenticationStateProvider, IHostEnvironmentAuthenticationStateProvider
@@ -48,6 +52,8 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 	private readonly Auth0SignInRolesCache signInRoles;
 
+	private readonly Auth0RoleLookups roleLookups;
+
 	private readonly ILogger logger;
 
 	private readonly TimeSpan signInTimeout;
@@ -55,8 +61,10 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	public Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
 		IManagementApiClientFactory managementApiClientFactory,
-		Auth0SignInRolesCache signInRoles)
-		: this(loggerFactory, managementApiClientFactory, signInRoles, DefaultInterval, DefaultSignInTimeout)
+		Auth0SignInRolesCache signInRoles,
+		Auth0RoleLookups roleLookups)
+		: this(loggerFactory, managementApiClientFactory, signInRoles, roleLookups, DefaultInterval,
+			DefaultSignInTimeout)
 	{
 	}
 
@@ -67,12 +75,14 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 		ILoggerFactory loggerFactory,
 		IManagementApiClientFactory managementApiClientFactory,
 		Auth0SignInRolesCache signInRoles,
+		Auth0RoleLookups roleLookups,
 		TimeSpan revalidationInterval,
 		TimeSpan signInTimeout)
 		: base(loggerFactory)
 	{
 		this.managementApiClientFactory = managementApiClientFactory;
 		this.signInRoles = signInRoles;
+		this.roleLookups = roleLookups;
 		logger = loggerFactory.CreateLogger<Auth0RevalidatingAuthenticationStateProvider>();
 		RevalidationInterval = revalidationInterval;
 		this.signInTimeout = signInTimeout;
@@ -126,28 +136,30 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 			return false;
 		}
 
-		IReadOnlySet<string>? auth0Roles = null;
+		if (!atSignIn || !signInRoles.TryGet(userId, out var auth0Roles))
+		{
+			// Throws only when this check's own token is cancelled: a failed lookup comes back as its outcome. The
+			// exception behind it isn't logged: its message can hold the user id from the request's URL.
+			var lookup = await roleLookups.ListRolesAsync(userId, ListAuth0RolesAsync, cancellationToken)
+				.ConfigureAwait(false);
 
-		try
-		{
-			if (!atSignIn || !signInRoles.TryGet(userId, out auth0Roles))
+			if (lookup.Roles is null)
 			{
-				auth0Roles = await ListAuth0RolesAsync(userId, cancellationToken).ConfigureAwait(false);
-				signInRoles.Set(userId, auth0Roles);
+				signInRoles.Remove(userId);
+				if (lookup.Outcome == Auth0RoleLookups.Outcome.NoFreeSlot)
+				{
+					LogNoFreeLookupSlot();
+				}
+				else
+				{
+					LogLookupFailed();
+				}
+
+				return false;
 			}
-		}
-		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-		{
-			throw;
-		}
-#pragma warning disable CA1031 // Fails closed on any failure. The exception isn't logged: its message can hold the
-		// user id from the request's URL.
-		catch (Exception)
-#pragma warning restore CA1031
-		{
-			signInRoles.Remove(userId);
-			LogLookupFailed();
-			return false;
+
+			auth0Roles = lookup.Roles;
+			signInRoles.Set(userId, auth0Roles);
 		}
 
 		if (RoleClaimsHelper.GetRoles(user).All(auth0Roles.Contains))
@@ -187,7 +199,7 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 		return confirmed ? state : new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
 	}
 
-	private async Task<HashSet<string>> ListAuth0RolesAsync(string userId, CancellationToken cancellationToken)
+	private async Task<IReadOnlySet<string>> ListAuth0RolesAsync(string userId, CancellationToken cancellationToken)
 	{
 		var client = await managementApiClientFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
 		var pager = await client.Users.Roles.ListAsync(
@@ -238,6 +250,9 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 	[LoggerMessage(LogLevel.Debug, "Auth0 check could not reach Auth0; signing the circuit out")]
 	private partial void LogLookupFailed();
+
+	[LoggerMessage(LogLevel.Debug, "Auth0 check got no free lookup slot in time; signing the circuit out")]
+	private partial void LogNoFreeLookupSlot();
 
 	[LoggerMessage(LogLevel.Debug, "Auth0 check timed out at sign-in; starting the circuit signed out")]
 	private partial void LogSignInTimedOut();
