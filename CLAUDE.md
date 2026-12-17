@@ -34,7 +34,7 @@ Its words, used in the agents, scripts and job files:
 factory/checks.sh [--merge]                             # what gate.cs runs; --merge adds AppHost and E2E tests
 dotnet run factory/bin/job.cs -- list                   # the Workshop's jobs
 dotnet run factory/bin/gate.cs -- --baseline            # on a clean main: record its test count for later gates
-dotnet run factory/bin/dashboard.cs -- --serve --open  # the board of jobs on http://127.0.0.1:5090/
+dotnet run factory/bin/dashboard.cs -- --serve --open  # the board of jobs (port: dashboard.port in factory/config.json)
 ```
 
 - The pre-push hook (`.github/hooks/pre-push`, on once per clone with `git config core.hooksPath .github/hooks`) runs
@@ -43,3 +43,14 @@ dotnet run factory/bin/dashboard.cs -- --serve --open  # the board of jobs on ht
   issue labelled `manual-run`, without `workshop`.
 - `job.cs next` skips a queued issue still labelled `needs-triage` (`labels.exclusive` in `factory/config.json`).
 - Docker must be running: `Web.Integration.Tests` start MongoDB in a container.
+
+### Claude Code's command sandbox
+
+These fail inside Claude Code's command sandbox, so run them outside it:
+
+- A script in `factory/bin`, such as `dotnet run factory/bin/job.cs`: its build can't read `.gitmodules`, an unreadable
+  placeholder the sandbox puts at the repository's root (`Access to the path '.../.gitmodules' is denied`).
+- A restore of the solution, which `factory/checks.sh` and `gate.cs` run, or `dotnet restore` by hand: it hangs with no
+  output.
+- A build of `src/Web/Web.csproj`: its `pnpm install` can't write the pnpm store
+  (`ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK`, a read-only file system).
