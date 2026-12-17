@@ -16,7 +16,9 @@ using Web.Components.Features.Articles.Entities;
 namespace Web.Data;
 
 /// <summary>
-///     Provides repository operations for article persistence.
+///     Provides repository operations for article persistence. Each method that saves clears the context's change
+///     tracker once the save completes, so the context never tracks two Articles at once: an <c>ArticleImage</c> is
+///     keyed by its file name, and two Articles may list the same file.
 /// </summary>
 public sealed class ArticleRepository
 {
@@ -43,6 +45,7 @@ public sealed class ArticleRepository
 
 		await _context.Articles.AddAsync(article, cancellationToken).ConfigureAwait(false);
 		await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		_context.ChangeTracker.Clear();
 		return article;
 	}
 
@@ -131,6 +134,7 @@ public sealed class ArticleRepository
 
 		_context.Articles.Update(article);
 		await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		_context.ChangeTracker.Clear();
 		return article;
 	}
 
@@ -153,6 +157,7 @@ public sealed class ArticleRepository
 
 		_context.Articles.Remove(article);
 		await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		_context.ChangeTracker.Clear();
 		return true;
 	}
 }
