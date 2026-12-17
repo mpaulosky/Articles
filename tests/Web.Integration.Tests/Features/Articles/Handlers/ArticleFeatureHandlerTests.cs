@@ -12,6 +12,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
+using MongoDB.Driver;
+
 using Web.Components.Features.Articles.Commands;
 using Web.Components.Features.Articles.Handlers;
 using Web.Components.Features.Articles.Queries;
@@ -332,6 +334,96 @@ public class ArticleFeatureHandlerTests
 		fileStorage.DeletedFileNames.Should().Equal("y.jpg");
 	}
 
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	public async Task Handle_UpdateOrDeleteRemovingAFileAnotherArticleReferencesInAnotherCase_KeepsTheFile(
+		string commandName)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		var firstId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-a",
+			slug: "first-article",
+			content: "First ![](/uploads/x.jpg) body");
+		var secondId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-b",
+			slug: "second-article",
+			content: "Second ![](/uploads/X.jpg) body");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().BeEmpty();
+		await using var readContext = _fixture.CreateContext(databaseName);
+		var stored = await new ArticleRepository(readContext)
+			.GetByIdAsync(ObjectId.Parse(firstId), TestContext.Current.CancellationToken);
+		stored!.ArticleImages.Select(image => image.FileName).Should().Equal("x.jpg");
+	}
+
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	public async Task Handle_UpdateOrDeleteRemovingAFileStoredInUpperCaseThatAnotherArticleReferences_KeepsTheFile(
+		string commandName)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-a",
+			slug: "first-article",
+			content: "First ![](/uploads/x.jpg) body");
+		var secondId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-b",
+			slug: "second-article",
+			content: "Second ![](/uploads/X.jpg) body");
+		await StoreTheFirstImageUnderTheFileNameAsync(databaseName, secondId, "X.jpg");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	public async Task Handle_UpdateOrDeleteRemovingAFileStoredInUpperCase_DeletesTheLowercaseFile(string commandName)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		var articleId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-b",
+			slug: "second-article",
+			content: "Second ![](/uploads/Y.jpg) body");
+		await StoreTheFirstImageUnderTheFileNameAsync(databaseName, articleId, "Y.jpg");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(context, CreateSignedInUser("author-b", "Author"), fileStorage);
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, articleId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().Equal("y.jpg");
+	}
+
 	private static CreateArticleCommand CreateCommand(string slug, string authorUserId = "user-1")
 	{
 		return ArticleTestData.CreateCommand(
@@ -426,6 +518,25 @@ public class ArticleFeatureHandlerTests
 			TestContext.Current.CancellationToken);
 
 		return created.Value!.Id;
+	}
+
+	/// <summary>
+	///     Stores the first ArticleImage of the Article <paramref name="articleId" /> under
+	///     <paramref name="fileName" />, written straight to MongoDB, as an Article saved before file names were
+	///     lowercased holds it. It checks that the stored name is then <paramref name="fileName" />, exactly.
+	/// </summary>
+	private async Task StoreTheFirstImageUnderTheFileNameAsync(string databaseName, string articleId, string fileName)
+	{
+		var articles = new MongoClient(_fixture.ConnectionString)
+			.GetDatabase(databaseName)
+			.GetCollection<BsonDocument>("articles");
+		var byId = Builders<BsonDocument>.Filter.Eq("_id", ObjectId.Parse(articleId));
+		await articles.UpdateOneAsync(
+			byId,
+			Builders<BsonDocument>.Update.Set("articleImages.0.fileName", fileName),
+			cancellationToken: TestContext.Current.CancellationToken);
+		var document = await articles.Find(byId).SingleAsync(TestContext.Current.CancellationToken);
+		document["articleImages"][0]["fileName"].AsString.Should().Be(fileName);
 	}
 
 	/// <summary>

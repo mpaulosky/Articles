@@ -404,6 +404,35 @@ public class ArticleRepositoryTests
 		referenced.Should().BeFalse();
 	}
 
+	[Fact]
+	public async Task IsImageReferencedByOtherArticleAsync_AnotherArticleListsTheFileInAnotherCase_ReturnsTrue()
+	{
+		// Arrange
+		var databaseName = NewDatabaseName();
+		var excluded = await AddArticleAsync(databaseName, "Excluded", "Has ![](/uploads/x.jpg) image");
+		var other = await AddArticleAsync(databaseName, "Other", "Also ![](/uploads/x.jpg) image");
+		var update = await new MongoClient(_fixture.ConnectionString)
+			.GetDatabase(databaseName)
+			.GetCollection<BsonDocument>("articles")
+			.UpdateOneAsync(
+				Builders<BsonDocument>.Filter.Eq("_id", other.Id)
+					& Builders<BsonDocument>.Filter.Eq("articleImages.0.fileName", "x.jpg"),
+				Builders<BsonDocument>.Update.Set("articleImages.0.fileName", "X.jpg"),
+				cancellationToken: TestContext.Current.CancellationToken);
+		update.ModifiedCount.Should().Be(1);
+		await using var context = _fixture.CreateContext(databaseName);
+		var repository = new ArticleRepository(context);
+
+		// Act
+		var referenced = await repository.IsImageReferencedByOtherArticleAsync(
+			"x.jpg",
+			excluded.Id,
+			TestContext.Current.CancellationToken);
+
+		// Assert
+		referenced.Should().BeTrue();
+	}
+
 	private ArticlesMongoDbContext CreateContext()
 	{
 		return _fixture.CreateContext(NewDatabaseName());
