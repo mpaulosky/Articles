@@ -54,6 +54,17 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	/// </summary>
 	private const string NoFreeSlotEntry = "no free lookup slot";
 
+	/// <summary>
+	///     The words only the log entry of a revalidation that got no free lookup slot and kept the circuit carries.
+	/// </summary>
+	private const string KeptCircuitEntry = "keeping the circuit";
+
+	/// <summary>
+	///     The words only the log entry of the revalidation that signs the circuit out carries, as the third in a row
+	///     that got no free lookup slot.
+	/// </summary>
+	private const string NoFreeSlotCapEntry = "three times in a row";
+
 	private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(50);
 
 	private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(5);
@@ -86,7 +97,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 	public static TheoryData<string> LoggingCases => new()
 	{
-		"still valid", "no roles in Auth0", "lookup throws", "no free lookup slot", "user blocked", "session expired"
+		"still valid", "no roles in Auth0", "lookup throws", "no free lookup slot",
+		"no free lookup slot three revalidations in a row", "user blocked", "session expired"
 	};
 
 	public static TheoryData<Claim[], string[]> RoleMappingCases => new()
@@ -302,7 +314,7 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		// Arrange
 		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
 		var loggerFactory = new RecordingLoggerFactory();
-		var roleLookups = scenario == "no free lookup slot"
+		var roleLookups = scenario is "no free lookup slot" or "no free lookup slot three revalidations in a row"
 			? new Auth0RoleLookups(1, TimeSpan.FromMilliseconds(100), WaitLimit)
 			: new Auth0RoleLookups();
 		var clock = new FakeClock();
@@ -336,6 +348,18 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 					SetUser(other, [new Claim(ClaimTypes.NameIdentifier, BobId), new Claim(ClaimTypes.Role, "Author")]);
 					await loggerFactory.WaitForEntryAsync(NoFreeSlotEntry)
 						.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+					auth0.Release();
+				}
+
+				break;
+			case "no free lookup slot three revalidations in a row":
+				// Another circuit's lookup, for another user, holds the one slot until Ada's circuit is signed out.
+				auth0.ListRoles(BobId, ["Author"]);
+				auth0.Hold(BobId);
+				using (var other = NewProvider(auth0, Never, roleLookups: roleLookups))
+				{
+					SetUser(other, [new Claim(ClaimTypes.NameIdentifier, BobId), new Claim(ClaimTypes.Role, "Author")]);
+					await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 					auth0.Release();
 				}
 
@@ -661,15 +685,16 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		var bobStateChanges = 0;
 		bob.AuthenticationStateChanged += _ => Interlocked.Increment(ref bobStateChanges);
 
-		// Act: Ada's held sign-in lookup takes the slot, and at least one of Bob's revalidations gets none in time.
+		// Act: Ada's held sign-in lookup takes the slot, and two of Bob's revalidations in a row get none in time.
 		auth0.Hold(AdaId);
 		SetUser(ada, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
 		await auth0.WaitForLookupsAsync(AdaId, 1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 		var bobLookupsBefore = auth0.LookupsFor(BobId);
-		await bobLog.WaitForEntryAsync(NoFreeSlotEntry).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 
-		// Long enough for a sign-out that followed that entry to reach the circuit.
-		await GiveChecksTimeToStartAsync();
+		// The second entry comes an Interval and a slot wait after the first: long enough for a sign-out that
+		// followed the first to reach the circuit, and the read ends before a third in a row, which would sign Bob out.
+		await Task.WhenAny(bobLog.WaitForEntriesAsync(NoFreeSlotEntry, 2), bobSignedOut)
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 		var bobStateWhileHeld = await bob.GetAuthenticationStateAsync()
 			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 		var bobStateChangesWhileHeld = Volatile.Read(ref bobStateChanges);
@@ -688,6 +713,106 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		bobLookupsWhileHeld.Should().Be(0);
 		bobStateAfterRelease.User.Identity!.IsAuthenticated.Should().BeFalse();
 		bobLookupsAfterRelease.Should().BeGreaterThanOrEqualTo(1);
+	}
+
+	[Fact]
+	public async Task
+		SetAuthenticationState_WhenNoLookupSlotFreesUpForThreeRevalidationsInARow_SignsTheCircuitOutAtTheThird()
+	{
+		// Arrange: one slot. Bob's circuit is signed in as Author and revalidates every Interval.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.ListRoles(BobId, ["Author"]);
+		var roleLookups = new Auth0RoleLookups(1, TimeSpan.FromMilliseconds(100), WaitLimit);
+		var bobLog = new RecordingLoggerFactory();
+		using var ada = NewProvider(auth0, Never, roleLookups: roleLookups);
+		using var bob = NewProvider(auth0, Interval, bobLog, roleLookups: roleLookups);
+		SetUser(bob, [new Claim(ClaimTypes.NameIdentifier, BobId), new Claim(ClaimTypes.Role, "Author")]);
+		ArticleAuthorizationService.IsInRole((await bob.GetAuthenticationStateAsync()).User, "Author")
+			.Should().BeTrue();
+		var bobSignedOut = WaitForSignOut(bob);
+		var bobStateChanges = 0;
+		bob.AuthenticationStateChanged += _ => Interlocked.Increment(ref bobStateChanges);
+
+		// Act: Ada's held sign-in lookup takes the slot and keeps it until Bob is signed out. Each "keeping the
+		// circuit" entry in Bob's log is one revalidation that got no slot in time and kept the circuit.
+		auth0.Hold(AdaId);
+		SetUser(ada, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		await auth0.WaitForLookupsAsync(AdaId, 1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var bobLookupsBefore = auth0.LookupsFor(BobId);
+		await Task.WhenAny(bobLog.WaitForEntriesAsync(KeptCircuitEntry, 2), bobSignedOut)
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var bobStateAfterTwo = await bob.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var bobStateChangesAfterTwo = Volatile.Read(ref bobStateChanges);
+
+		var bobStateAtSignOut = await bobSignedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var keptEntriesAtSignOut = bobLog.Count(KeptCircuitEntry);
+		var capEntriesAtSignOut = bobLog.Count(NoFreeSlotCapEntry);
+		var bobLookupsWhileHeld = auth0.LookupsFor(BobId) - bobLookupsBefore;
+		auth0.Release();
+
+		// Assert
+		bobStateAfterTwo.User.Identity!.IsAuthenticated.Should().BeTrue();
+		ArticleAuthorizationService.IsInRole(bobStateAfterTwo.User, "Author").Should().BeTrue();
+		bobStateChangesAfterTwo.Should().Be(0);
+		keptEntriesAtSignOut.Should().Be(2);
+		capEntriesAtSignOut.Should().Be(1);
+		bobStateAtSignOut.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(bobStateAtSignOut.User, "Author").Should().BeFalse();
+		bobLookupsWhileHeld.Should().Be(0);
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_WhenAuth0AnswersARevalidationBetweenNoFreeLookupSlots_KeepsTheCircuit()
+	{
+		// Arrange: one slot. Bob's circuit is signed in as Author, which Auth0 lists throughout, and revalidates
+		// every Interval.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.ListRoles(BobId, ["Author"]);
+		var roleLookups = new Auth0RoleLookups(1, TimeSpan.FromMilliseconds(100), WaitLimit);
+		var bobLog = new RecordingLoggerFactory();
+		using var ada = NewProvider(auth0, Never, roleLookups: roleLookups);
+		using var adaAgain = NewProvider(auth0, Never, roleLookups: roleLookups);
+		using var bob = NewProvider(auth0, Interval, bobLog, roleLookups: roleLookups);
+		Claim[] adaClaims = [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")];
+		SetUser(bob, [new Claim(ClaimTypes.NameIdentifier, BobId), new Claim(ClaimTypes.Role, "Author")]);
+		ArticleAuthorizationService.IsInRole((await bob.GetAuthenticationStateAsync()).User, "Author")
+			.Should().BeTrue();
+		var bobSignedOut = WaitForSignOut(bob);
+		var bobStateChanges = 0;
+		bob.AuthenticationStateChanged += _ => Interlocked.Increment(ref bobStateChanges);
+
+		// Act: Ada's held sign-in lookup takes the slot until two of Bob's revalidations in a row kept the circuit.
+		auth0.Hold(AdaId);
+		SetUser(ada, adaClaims);
+		await auth0.WaitForLookupsAsync(AdaId, 1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		await Task.WhenAny(bobLog.WaitForEntriesAsync(KeptCircuitEntry, 2), bobSignedOut)
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// The slot frees, and Auth0 answers at least one more of Bob's revalidations.
+		var bobLookupsBeforeRelease = auth0.LookupsFor(BobId);
+		auth0.Release();
+		await auth0.WaitForLookupsAsync(BobId, bobLookupsBeforeRelease + 1)
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// A fresh sign-in of Ada's holds the slot again, until two more of Bob's revalidations kept the circuit, or
+		// one signed him out.
+		auth0.Hold(AdaId);
+		SetUser(adaAgain, adaClaims);
+		await auth0.WaitForLookupsAsync(AdaId, 2).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		await Task.WhenAny(bobLog.WaitForEntriesAsync(KeptCircuitEntry, 4), bobSignedOut)
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var bobState = await bob.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var bobStateChangesAtTheEnd = Volatile.Read(ref bobStateChanges);
+		var capEntries = bobLog.Count(NoFreeSlotCapEntry);
+		auth0.Release();
+
+		// Assert
+		bobState.User.Identity!.IsAuthenticated.Should().BeTrue();
+		ArticleAuthorizationService.IsInRole(bobState.User, "Author").Should().BeTrue();
+		bobStateChangesAtTheEnd.Should().Be(0);
+		capEntries.Should().Be(0);
 	}
 
 	[Fact]
@@ -1319,6 +1444,20 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 				await Task.Delay(10);
 			}
 		}
+
+		/// <summary>
+		///     Waits until <paramref name="count" /> entries holding <paramref name="text" /> have been recorded.
+		/// </summary>
+		public async Task WaitForEntriesAsync(string text, int count)
+		{
+			while (Count(text) < count)
+			{
+				await Task.Delay(10);
+			}
+		}
+
+		/// <summary>How many recorded entries hold <paramref name="text" />.</summary>
+		public int Count(string text) => entries.Count(entry => entry.Contains(text, StringComparison.Ordinal));
 
 		public ILogger CreateLogger(string categoryName) => new RecordingLogger(entries);
 
