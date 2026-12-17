@@ -31,4 +31,13 @@ public interface IUploadRepository
 	/// <param name="cancellationToken">The cancellation token.</param>
 	/// <returns>The record if one exists; otherwise, null.</returns>
 	Task<Upload?> GetByFileNameAsync(string fileName, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	///     Deletes the record of the file stored under <paramref name="fileName" />, matched exactly, as
+	///     <see cref="GetByFileNameAsync" /> matches it. A name with no record is not an error: nothing is deleted.
+	/// </summary>
+	/// <param name="fileName">The stored file name.</param>
+	/// <param name="cancellationToken">The cancellation token.</param>
+	/// <returns>A task that completes once the file name has no record.</returns>
+	Task DeleteByFileNameAsync(string fileName, CancellationToken cancellationToken = default);
 }

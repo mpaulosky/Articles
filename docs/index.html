@@ -349,6 +349,14 @@
           <ul class="post-grid">
             <li class="post-card">
               <article>
+                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.198</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-552-fix-web-delete-an-upload-record-with-its-file-and-save-it-on-its-own-context.md">fix(web): Delete an Upload record with its file and save it on its own context</a></h3>
+                <p class="post-excerpt">An Upload record now goes when its file goes, and only after the file is deleted. A failed Upload insert no longer stays tracked on the scope&#x27;s shared context, so a later Article save can&#x27;t retry it.</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/552">PR #552</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
                 <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.197</span></p>
                 <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md">fix(web): Sign out blocked users and expired sessions</a></h3>
                 <p class="post-excerpt">A user blocked in Auth0, or whose auth cookie has expired, is now signed out of the circuit at sign-in or within the revalidation interval.</p>
@@ -419,14 +427,6 @@
                 <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/531">PR #531</a></p>
               </article>
             </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.188</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md">fix(service-defaults): Keep Auth0 user ids out of HttpClient traces</a></h3>
-                <p class="post-excerpt">Requests to the Auth0 tenant carry the user id in their path (/api/v2/users/auth0|…/roles), so their HttpClient spans exported it as url.full. Those spans are now dropped. The three settings are…</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/529">PR #529</a></p>
-              </article>
-            </li>
           </ul>
           <!-- BLOGS_HTML_END -->
         </section>
@@ -445,6 +445,12 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.198">v0.1.198</a></td>
+                  <td>2026-12-17</td>
+                  <td>fix(web): Delete an Upload record with its file and save it on its own context</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-552-fix-web-delete-an-upload-record-with-its-file-and-save-it-on-its-own-context.md">Post</a></td>
+                </tr>
                 <tr>
                   <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.197">v0.1.197</a></td>
                   <td>2026-12-17</td>
@@ -498,12 +504,6 @@
                   <td>2026-12-17</td>
                   <td>fix(web): Compare uploaded file names one way, ignoring case</td>
                   <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-531-fix-web-compare-uploaded-file-names-one-way-ignoring-case.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.188">v0.1.188</a></td>
-                  <td>2026-12-17</td>
-                  <td>fix(service-defaults): Keep Auth0 user ids out of HttpClient traces</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md">Post</a></td>
                 </tr>
               </tbody>
             </table>
