@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.203](https://github.com/mpaulosky/Articles/releases/tag/v0.1.203) | 2026-12-17 | feat(web): Sign the circuit out at the third no-free-slot revalidation in a row | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-568-feat-web-sign-the-circuit-out-at-the-third-no-free-slot-revalidation-in-a-row.md) |
 | [v0.1.202](https://github.com/mpaulosky/Articles/releases/tag/v0.1.202) | 2026-12-17 | chore(web): Keep the circuit when a revalidation gets no lookup slot | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-559-chore-web-keep-the-circuit-when-a-revalidation-gets-no-lookup-slot.md) |
 | [v0.1.201](https://github.com/mpaulosky/Articles/releases/tag/v0.1.201) | 2026-12-17 | test(web): Pin the Auth0 user read's fields and take Renewed out of UserSeen | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-562-test-web-pin-the-auth0-user-read-s-fields-and-take-renewed-out-of-userseen.md) |
 | [v0.1.200](https://github.com/mpaulosky/Articles/releases/tag/v0.1.200) | 2026-12-17 | fix(web): Ask Auth0 that the caller is still Admin before the Role read queries | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-558-fix-web-ask-auth0-that-the-caller-is-still-admin-before-the-role-read-queries.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.196](https://github.com/mpaulosky/Articles/releases/tag/v0.1.196) | 2026-12-17 | docs(context): Record that only the Author or an Admin may delete an Article | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-550-docs-context-record-that-only-the-author-or-an-admin-may-delete-an-article.md) |
 | [v0.1.195](https://github.com/mpaulosky/Articles/releases/tag/v0.1.195) | 2026-12-17 | fix(web): Ask Auth0 that the caller is still Admin before a Role change | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-544-fix-web-ask-auth0-that-the-caller-is-still-admin-before-a-role-change.md) |
 | [v0.1.194](https://github.com/mpaulosky/Articles/releases/tag/v0.1.194) | 2026-12-17 | fix(web): Delete a removed upload only for its uploader or an Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-546-fix-web-delete-a-removed-upload-only-for-its-uploader-or-an-admin.md) |
-| [v0.1.193](https://github.com/mpaulosky/Articles/releases/tag/v0.1.193) | 2026-12-17 | test(web): Guard the change tracker clear in ArticleRepository.UpdateAsync | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-540-test-web-guard-the-change-tracker-clear-in-articlerepository-updateasync.md) |
 
 <!-- RELEASES_END -->
 
