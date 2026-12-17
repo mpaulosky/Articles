@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [fix(web): Stop one user's circuits from taking every Auth0 lookup slot](2026-12-17-pr-577-fix-web-stop-one-user-s-circuits-from-taking-every-auth0-lookup-slot.md) | release,automation |
 | 2026-12-17 | [test(workshop): Test CLAUDE.md's board line and sandbox note](2026-12-17-pr-575-test-workshop-test-claude-md-s-board-line-and-sandbox-note.md) | release,automation |
 | 2026-12-17 | [docs(workshop): Fix the board's port and note the sandbox in CLAUDE.md](2026-12-17-pr-572-docs-workshop-fix-the-board-s-port-and-note-the-sandbox-in-claude-md.md) | release,automation |
 | 2026-12-17 | [feat(web): Sign the circuit out at the third no-free-slot revalidation in a row](2026-12-17-pr-568-feat-web-sign-the-circuit-out-at-the-third-no-free-slot-revalidation-in-a-row.md) | release,automation |

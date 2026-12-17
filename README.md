@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.206](https://github.com/mpaulosky/Articles/releases/tag/v0.1.206) | 2026-12-17 | fix(web): Stop one user's circuits from taking every Auth0 lookup slot | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-577-fix-web-stop-one-user-s-circuits-from-taking-every-auth0-lookup-slot.md) |
 | [v0.1.205](https://github.com/mpaulosky/Articles/releases/tag/v0.1.205) | 2026-12-17 | test(workshop): Test CLAUDE.md's board line and sandbox note | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-575-test-workshop-test-claude-md-s-board-line-and-sandbox-note.md) |
 | [v0.1.204](https://github.com/mpaulosky/Articles/releases/tag/v0.1.204) | 2026-12-17 | docs(workshop): Fix the board's port and note the sandbox in CLAUDE.md | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-572-docs-workshop-fix-the-board-s-port-and-note-the-sandbox-in-claude-md.md) |
 | [v0.1.203](https://github.com/mpaulosky/Articles/releases/tag/v0.1.203) | 2026-12-17 | feat(web): Sign the circuit out at the third no-free-slot revalidation in a row | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-568-feat-web-sign-the-circuit-out-at-the-third-no-free-slot-revalidation-in-a-row.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.199](https://github.com/mpaulosky/Articles/releases/tag/v0.1.199) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.3 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-561-chore-workshop-reapply-the-workshop-v0-3-3.md) |
 | [v0.1.198](https://github.com/mpaulosky/Articles/releases/tag/v0.1.198) | 2026-12-17 | fix(web): Delete an Upload record with its file and save it on its own context | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-552-fix-web-delete-an-upload-record-with-its-file-and-save-it-on-its-own-context.md) |
 | [v0.1.197](https://github.com/mpaulosky/Articles/releases/tag/v0.1.197) | 2026-12-17 | fix(web): Sign out blocked users and expired sessions | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md) |
-| [v0.1.196](https://github.com/mpaulosky/Articles/releases/tag/v0.1.196) | 2026-12-17 | docs(context): Record that only the Author or an Admin may delete an Article | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-550-docs-context-record-that-only-the-author-or-an-admin-may-delete-an-article.md) |
 
 <!-- RELEASES_END -->
 
