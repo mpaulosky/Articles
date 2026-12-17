@@ -55,6 +55,7 @@ internal static class AuthenticationServiceExtensions
 				});
 
 			services.TryAddSingleton<Auth0SignInRolesCache>();
+			services.TryAddSingleton<Auth0RoleLookups>();
 			services.AddScoped<AuthenticationStateProvider, Auth0RevalidatingAuthenticationStateProvider>();
 			services.AddCascadingAuthenticationState();
 			services.AddScoped<IClaimsTransformation, RoleClaimNormalizer>();
@@ -79,6 +80,7 @@ internal static class AuthenticationServiceExtensions
 			options => options.AccessDeniedPath = "/not-authorized");
 
 		services.TryAddSingleton<Auth0SignInRolesCache>();
+		services.TryAddSingleton<Auth0RoleLookups>();
 		services.AddScoped<AuthenticationStateProvider, Auth0RevalidatingAuthenticationStateProvider>();
 		services.AddCascadingAuthenticationState();
 		services.AddScoped<IClaimsTransformation, RoleClaimNormalizer>();
