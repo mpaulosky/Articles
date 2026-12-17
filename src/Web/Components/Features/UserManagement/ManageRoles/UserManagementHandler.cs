@@ -29,10 +29,10 @@ namespace Web.Components.Features.UserManagement.ManageRoles;
 ///     Handles the user management requests through the Auth0 Management API. Every request checks that the
 ///     server's own signed-in user, read from <see cref="AuthenticationStateProvider" />, is an Admin; without
 ///     one, nobody is signed in and the request is refused. That user is cached and rechecked only every few
-///     minutes, so the requests that change users' Roles (<see cref="AssignRoleCommand" /> and
-///     <see cref="RemoveRoleCommand" />) also ask Auth0 whether it still lists the Admin Role for the caller, and
-///     are refused when it doesn't or when it can't be asked. <see cref="GetUsersWithRolesQuery" /> and
-///     <see cref="GetAvailableRolesQuery" /> rely on the cached check alone.
+///     minutes, so every request also asks Auth0 whether it still lists the Admin Role for the caller, and is
+///     refused when it doesn't or when it can't be asked. <see cref="GetUsersWithRolesQuery" /> and
+///     <see cref="GetAvailableRolesQuery" /> ask before they read the cached users or Roles, so a cache that's
+///     already filled never answers a caller who is no longer an Admin.
 /// </summary>
 internal sealed class UserManagementHandler(
 IManagementApiClientFactory managementApiClientFactory,
@@ -55,16 +55,22 @@ IRequestHandler<GetAvailableRolesQuery, Result<IReadOnlyList<RoleDto>>>
 	public async Task<Result<IReadOnlyList<UserWithRolesDto>>> Handle(
 	GetUsersWithRolesQuery request, CancellationToken cancellationToken)
 	{
-		if (!await IsSignedInAdminAsync().ConfigureAwait(false))
+		ClaimsPrincipal? admin = await GetSignedInAdminAsync().ConfigureAwait(false);
+		if (admin is null)
 		{
 			return Result.Fail<IReadOnlyList<UserWithRolesDto>>(NotAdminRefused, ResultErrorCode.Unauthorized);
 		}
 
 		try
 		{
+			var client = await managementApiClientFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+			if (!await IsStillAdminInAuth0Async(client, admin, cancellationToken).ConfigureAwait(false))
+			{
+				return Result.Fail<IReadOnlyList<UserWithRolesDto>>(NotAdminRefused, ResultErrorCode.Unauthorized);
+			}
+
 			var users = await cache.GetOrFetchUsersAsync(async () =>
 			{
-				var client = await managementApiClientFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
 				var usersPager = await client.Users.ListAsync(new ListUsersRequestParameters(), cancellationToken: cancellationToken).ConfigureAwait(false);
 				var auth0Users = new List<UserResponseSchema>();
 				await foreach (var user in usersPager.ConfigureAwait(false))
@@ -198,16 +204,22 @@ IRequestHandler<GetAvailableRolesQuery, Result<IReadOnlyList<RoleDto>>>
 
 	public async Task<Result<IReadOnlyList<RoleDto>>> Handle(GetAvailableRolesQuery request, CancellationToken cancellationToken)
 	{
-		if (!await IsSignedInAdminAsync().ConfigureAwait(false))
+		ClaimsPrincipal? admin = await GetSignedInAdminAsync().ConfigureAwait(false);
+		if (admin is null)
 		{
 			return Result.Fail<IReadOnlyList<RoleDto>>(NotAdminRefused, ResultErrorCode.Unauthorized);
 		}
 
 		try
 		{
+			var client = await managementApiClientFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+			if (!await IsStillAdminInAuth0Async(client, admin, cancellationToken).ConfigureAwait(false))
+			{
+				return Result.Fail<IReadOnlyList<RoleDto>>(NotAdminRefused, ResultErrorCode.Unauthorized);
+			}
+
 			var roles = await cache.GetOrFetchRolesAsync(async () =>
 			{
-				var client = await managementApiClientFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
 				var rolesPager = await client.Roles.ListAsync(new ListRolesRequestParameters(), cancellationToken: cancellationToken).ConfigureAwait(false);
 				var result = new List<RoleDto>();
 				await foreach (var role in rolesPager.ConfigureAwait(false))
@@ -239,15 +251,6 @@ IRequestHandler<GetAvailableRolesQuery, Result<IReadOnlyList<RoleDto>>>
 	}
 
 	/// <summary>
-	///     Gets a value indicating whether the server's signed-in user is an Admin, going by the cached sign-in
-	///     state.
-	/// </summary>
-	private async Task<bool> IsSignedInAdminAsync()
-	{
-		return await GetSignedInAdminAsync().ConfigureAwait(false) is not null;
-	}
-
-	/// <summary>
 	///     Gets the server's signed-in user when the cached sign-in state says it's an Admin, and <c>null</c>
 	///     otherwise. Nobody is signed in when the handler was given no sign-in state, or when the user's identity
 	///     isn't authenticated.
@@ -271,7 +274,8 @@ IRequestHandler<GetAvailableRolesQuery, Result<IReadOnlyList<RoleDto>>>
 
 	/// <summary>
 	///     Asks Auth0 whether it still lists the Admin Role for <paramref name="caller" />. The cached sign-in
-	///     state can be minutes old, and an Admin whose Role was just removed must not change Roles in that time.
+	///     state can be minutes old, and an Admin whose Role was just removed must not view or change users' Roles
+	///     in that time.
 	///     It fails closed: a caller without a user id, or a lookup that fails for any reason but cancellation,
 	///     counts as not an Admin.
 	/// </summary>
