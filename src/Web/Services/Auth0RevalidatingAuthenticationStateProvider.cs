@@ -44,8 +44,10 @@ namespace Web.Services;
 ///     gone to Auth0 yet (it's waiting for a free slot); otherwise it sends its own, so its answer is always from a
 ///     request sent after the revalidation started, never from before a Role was removed or the user was blocked. Any
 ///     failure to confirm the user signs the circuit out (fails closed), and so do a sign-in check Auth0 doesn't
-///     answer within ten seconds and a check that gets no free lookup slot within ten seconds. Nothing here logs a
-///     claim value.
+///     answer within ten seconds and a sign-in check that gets no free lookup slot within ten seconds. A revalidation
+///     that gets no free slot in that time is the one exception: every slot taken is a matter of availability, not of
+///     access, so it keeps the circuit as it was, drops the user's <see cref="Auth0SignInRolesCache" /> entry, and the
+///     next revalidation asks Auth0 again. Nothing here logs a claim value.
 /// </remarks>
 internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	: RevalidatingServerAuthenticationStateProvider, IHostEnvironmentAuthenticationStateProvider
@@ -148,7 +150,9 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	///     Whether the user's session hasn't expired, Auth0 doesn't mark them blocked and it still lists every Role
 	///     they hold, from a recent lookup when <paramref name="atSignIn" />; throws
 	///     <see cref="OperationCanceledException" /> only when <paramref name="cancellationToken" /> is cancelled, and
-	///     answers <see langword="false" /> on any other failure.
+	///     answers <see langword="false" /> on any other failure, but for one: a revalidation (not
+	///     <paramref name="atSignIn" />) whose lookup got no free slot in time never asked Auth0, and answers
+	///     <see langword="true" />, so the circuit stays as it was until the next revalidation asks again.
 	/// </summary>
 	private async Task<bool> ConfirmAsync(ClaimsPrincipal user, bool atSignIn, CancellationToken cancellationToken)
 	{
@@ -177,17 +181,24 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 			if (lookup.Roles is null)
 			{
+				// Dropped whatever the outcome, so the user's next sign-in check asks Auth0 instead of reusing an
+				// answer from before this one.
 				signInRoles.Remove(userId);
-				if (lookup.Outcome == Auth0RoleLookups.Outcome.NoFreeSlot)
-				{
-					LogNoFreeLookupSlot();
-				}
-				else
+				if (lookup.Outcome != Auth0RoleLookups.Outcome.NoFreeSlot)
 				{
 					LogLookupFailed();
+					return false;
 				}
 
-				return false;
+				if (atSignIn)
+				{
+					LogNoFreeLookupSlotAtSignIn();
+					return false;
+				}
+
+				// Auth0 was never asked, so nothing says the user lost access: the next revalidation asks again.
+				LogNoFreeLookupSlotAtRevalidation();
+				return true;
 			}
 
 			auth0Roles = lookup.Roles;
@@ -315,8 +326,13 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	[LoggerMessage(LogLevel.Debug, "Auth0 check could not reach Auth0; signing the circuit out")]
 	private partial void LogLookupFailed();
 
-	[LoggerMessage(LogLevel.Debug, "Auth0 check got no free lookup slot in time; signing the circuit out")]
-	private partial void LogNoFreeLookupSlot();
+	[LoggerMessage(LogLevel.Debug,
+		"Auth0 check got no free lookup slot in time at sign-in; starting the circuit signed out")]
+	private partial void LogNoFreeLookupSlotAtSignIn();
+
+	[LoggerMessage(LogLevel.Debug,
+		"Auth0 revalidation got no free lookup slot in time; keeping the circuit until the next revalidation")]
+	private partial void LogNoFreeLookupSlotAtRevalidation();
 
 	[LoggerMessage(LogLevel.Debug, "Auth0 check timed out at sign-in; starting the circuit signed out")]
 	private partial void LogSignInTimedOut();

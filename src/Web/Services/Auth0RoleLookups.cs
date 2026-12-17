@@ -16,15 +16,17 @@ namespace Web.Services;
 /// </summary>
 /// <remarks>
 ///     A page load starts two circuits whose sign-in checks can both miss <see cref="Auth0SignInRolesCache" /> at the
-///     same moment, and the tenant's Management API rate limit is shared with user management: once it's used up,
-///     every check fails closed and signs its circuit out. A check that starts while a lookup for the same user id is
-///     running waits for that lookup's answer, but for one case: a check that needs an answer from after it started
-///     (a revalidation) waits only for a lookup whose request hasn't gone to Auth0 yet, and otherwise sends its own,
-///     since an answer already on its way can be from before a Role was removed or the user was blocked. A lookup,
-///     the Roles call and the user read together, waits up to ten seconds for a free slot, then runs under its own
-///     ten-second time limit, never under one caller's token, so a caller that gives up doesn't end it for the
-///     others. It frees its slot however it ends, and a lookup that has ended is never handed to a later check. It
-///     holds only user ids and the lookups now running, and logs nothing.
+///     same moment, and the tenant's Management API rate limit is shared with user management: once it's used up, every
+///     lookup fails, and its check fails closed and signs its circuit out. A check that starts while a lookup for the
+///     same user id is running waits for that lookup's answer, but for one case: a check that needs an answer from
+///     after it started (a revalidation) waits only for a lookup whose request hasn't gone to Auth0 yet, and otherwise
+///     sends its own, since an answer already on its way can be from before a Role was removed or the user was blocked.
+///     A lookup, the Roles call and the user read together, waits up to ten seconds for a free slot, then runs under
+///     its own ten-second time limit, never under one caller's token, so a caller that gives up doesn't end it for the
+///     others. A lookup that gets no free slot in that time ends as <see cref="Outcome.NoFreeSlot" />, without asking
+///     Auth0, and its caller decides what that means: a sign-in check starts its circuit signed out, and a revalidation
+///     keeps its circuit and asks again at its next interval. It frees its slot however it ends, and a lookup that has
+///     ended is never handed to a later check. It holds only user ids and the lookups now running, and logs nothing.
 /// </remarks>
 #pragma warning disable CA1001 // A SemaphoreSlim holds something to dispose only once its AvailableWaitHandle is read,
 // which nothing here does; disposing it at shutdown would make a lookup still running throw instead of failing closed.
@@ -97,9 +99,9 @@ internal sealed class Auth0RoleLookups
 			if (!running.TryGetValue(userId, out shared) || (shared.Sent && !mayJoinSent))
 			{
 				// The new lookup takes the user's place in the record, so later checks wait for the newest request.
-				// Task.Run, so the lookup can't end, and try to leave the record, before it's in it.
-				var started = new RunningLookup();
-				started.Task = Task.Run(() => RunAsync(userId, started, lookup), CancellationToken.None);
+				// It starts on another thread, which needs this lock to leave the record: the lookup can't end, and
+				// try to leave the record, before it's in it.
+				var started = new RunningLookup(self => RunAsync(userId, self, lookup));
 				running[userId] = started;
 				shared = started;
 			}
@@ -173,11 +175,18 @@ internal sealed class Auth0RoleLookups
 
 	/// <summary>
 	///     One lookup in the record: its task, and whether its request has gone to Auth0 (read and written under
-	///     <see cref="runningLock" />).
+	///     <see cref="runningLock" />). The task is the lookup's own from the moment the record is built, so a check
+	///     that joins it always gets that lookup's answer.
 	/// </summary>
 	private sealed class RunningLookup
 	{
-		public Task<Answer> Task { get; set; } = System.Threading.Tasks.Task.FromResult(default(Answer));
+		/// <summary>
+		///     Starts <paramref name="run" /> for this lookup on the thread pool; its task is <see cref="Task" />.
+		/// </summary>
+		public RunningLookup(Func<RunningLookup, Task<Answer>> run) =>
+			Task = System.Threading.Tasks.Task.Run(() => run(this), CancellationToken.None);
+
+		public Task<Answer> Task { get; }
 
 		public bool Sent { get; set; }
 	}
