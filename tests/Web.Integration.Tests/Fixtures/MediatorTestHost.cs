@@ -7,6 +7,9 @@
 // Project Name :  Web.Integration.Tests
 // =============================================
 
+using System.Security.Claims;
+
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -46,7 +49,14 @@ public sealed class MediatorTestHost : IAsyncDisposable
 	///     A name unique to the calling test; callers typically pass
 	///     <c>$"{nameof(MyTests)}-{Guid.NewGuid()}"</c>.
 	/// </param>
-	public static MediatorTestHost Create(MongoContainerFixture fixture, string databaseName)
+	/// <param name="user">
+	///     The signed-in user the handlers see through <see cref="AuthenticationStateProvider" />. When it's
+	///     <c>null</c>, the host registers no sign-in state, as before.
+	/// </param>
+	public static MediatorTestHost Create(
+		MongoContainerFixture fixture,
+		string databaseName,
+		ClaimsPrincipal? user = null)
 	{
 		ArgumentNullException.ThrowIfNull(fixture);
 		ArgumentException.ThrowIfNullOrWhiteSpace(databaseName);
@@ -65,6 +75,11 @@ public sealed class MediatorTestHost : IAsyncDisposable
 		services.AddScoped<ArticleRepository>();
 		services.AddScoped<CategoryRepository>();
 
+		if (user is not null)
+		{
+			services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(user));
+		}
+
 		return new MediatorTestHost(services.BuildServiceProvider());
 	}
 
@@ -72,5 +87,13 @@ public sealed class MediatorTestHost : IAsyncDisposable
 	public async ValueTask DisposeAsync()
 	{
 		await _provider.DisposeAsync().ConfigureAwait(false);
+	}
+
+	private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+	{
+		public override Task<AuthenticationState> GetAuthenticationStateAsync()
+		{
+			return Task.FromResult(new AuthenticationState(user));
+		}
 	}
 }

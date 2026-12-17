@@ -946,6 +946,40 @@ public class ArticlesPageTests : BunitContext
 		});
 	}
 
+	[Theory]
+	[InlineData("Reader")]
+	[InlineData("Anonymous")]
+	[InlineData("StateFails")]
+	public void AuthenticationStateChanged_WhileArchiveDialogIsOpen_ClosesDialog(string change)
+	{
+		// Arrange
+		var authStateProvider = new ChangeableAuthenticationStateProvider(CreateAdminUser());
+		Services.AddSingleton<AuthenticationStateProvider>(authStateProvider);
+		SetupArticles([CreateArticle("Published article", "author1", isPublished: true)]);
+		var cut = Render<ArticlesPage>();
+		cut.FindAll("button").First(b => b.TextContent.Trim() == "Archive").Click();
+		cut.Find("#archive-modal-title").TextContent.Should().Be("Archive article?");
+
+		// Act
+		switch (change)
+		{
+			case "Reader":
+				authStateProvider.ChangeUser(CreateReaderUser());
+				break;
+			case "Anonymous":
+				authStateProvider.ChangeUser(CreateAnonymousUser());
+				break;
+			case "StateFails":
+				authStateProvider.FailNextState(new InvalidOperationException("The sign-in state is unavailable."));
+				break;
+			default:
+				throw new ArgumentOutOfRangeException(nameof(change), change, "Unknown sign-in change.");
+		}
+
+		// Assert
+		cut.WaitForAssertion(() => cut.FindAll("[role='dialog']").Should().BeEmpty());
+	}
+
 	// Helper methods
 
 	private static IElement FindColumnHeader(IRenderedComponent<ArticlesPage> cut, string columnTitle)

@@ -291,6 +291,8 @@
 				// Nobody is signed in until the new state is known, so a failure below leaves no rights behind.
 				_currentUser = null;
 				_canCreateArticle = false;
+				// An Archive the previous user started isn't the new user's to confirm: close its dialog.
+				_pendingArchiveId = null;
 				_currentUser = (await authenticationState).User;
 				_canCreateArticle = ArticleAuthorizationService.CanCreateArticle(_currentUser);
 

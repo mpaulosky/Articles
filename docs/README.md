@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.178](https://github.com/mpaulosky/Articles/releases/tag/v0.1.178) | 2026-12-16 | fix(web): Check the user's rights on the server for Archive, Unarchive, Publish and Unpublish | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-494-fix-web-check-the-user-s-rights-on-the-server-for-archive-unarchive-publish-and-unpublish.md) |
 | [v0.1.177](https://github.com/mpaulosky/Articles/releases/tag/v0.1.177) | 2026-12-16 | fix(web): Fix the .NET 11 analyzer errors and re-apply rights on sign-in changes | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-491-fix-web-fix-the-net-11-analyzer-errors-and-re-apply-rights-on-sign-in-changes.md) |
 | [v0.1.176](https://github.com/mpaulosky/Articles/releases/tag/v0.1.176) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.71 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-486-chore-workshop-reapply-the-workshop-v0-2-71.md) |
 | [v0.1.175](https://github.com/mpaulosky/Articles/releases/tag/v0.1.175) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.70 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-483-chore-workshop-reapply-the-workshop-v0-2-70.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.171](https://github.com/mpaulosky/Articles/releases/tag/v0.1.171) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.66 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-472-chore-workshop-reapply-the-workshop-v0-2-66.md) |
 | [v0.1.170](https://github.com/mpaulosky/Articles/releases/tag/v0.1.170) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.62 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-468-chore-workshop-reapply-the-workshop-v0-2-62.md) |
 | [v0.1.169](https://github.com/mpaulosky/Articles/releases/tag/v0.1.169) | 2026-12-14 | docs: Drop the Squad mention from the testing rules | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-466-docs-drop-the-squad-mention-from-the-testing-rules.md) |
-| [v0.1.168](https://github.com/mpaulosky/Articles/releases/tag/v0.1.168) | 2026-12-14 | chore(workshop): Add the ci section to factory/config.json | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-464-chore-workshop-add-the-ci-section-to-factory-config-json.md) |
 
 <!-- RELEASES_END -->
 
