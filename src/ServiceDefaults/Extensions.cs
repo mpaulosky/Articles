@@ -30,6 +30,10 @@ public static class ServiceDefaultsExtensions
 	private const string HealthEndpointPath = "/health";
 	private const string AlivenessEndpointPath = "/alive";
 
+	// The settings that name the Auth0 tenant's host. Its Management API URLs carry User ids in their paths.
+	private static readonly string[] Auth0DomainKeys =
+		["Auth0:Domain", "Auth0Management:Domain", "Auth0:Management:Domain"];
+
 	/// <summary>
 	/// Configures the default Aspire, resilience, service discovery, and health-check pipeline for a host.
 	/// </summary>
@@ -89,12 +93,71 @@ public static class ServiceDefaultsExtensions
 					)
 					// Uncomment the following line to enable gRPC instrumentation (requires the OpenTelemetry.Instrumentation.GrpcNetClient package)
 					//.AddGrpcClientInstrumentation()
-					.AddHttpClientInstrumentation();
+					.AddHttpClientInstrumentation(http =>
+						// Exclude requests to the Auth0 tenant, whose URLs carry User ids, from tracing
+						http.FilterHttpRequestMessage = request => !IsAuth0Request(builder.Configuration, request.RequestUri)
+					);
 			});
 
 		builder.AddOpenTelemetryExporters();
 
 		return builder;
+	}
+
+	private static bool IsAuth0Request(IConfiguration configuration, Uri? requestUri)
+	{
+		if (requestUri is null || !requestUri.IsAbsoluteUri)
+		{
+			return false;
+		}
+
+		var requestHost = requestUri.Host.TrimEnd('.');
+
+		foreach (var key in Auth0DomainKeys)
+		{
+			var domain = ToBareHost(configuration[key]);
+
+			if (domain.Length > 0 && string.Equals(domain, requestHost, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// Reduces a configured Auth0 domain to its bare host, so "https://tenant.auth0.com/", "tenant.auth0.com/",
+	// "tenant.auth0.com:443" and "tenant.auth0.com." all match a request to tenant.auth0.com.
+	private static string ToBareHost(string? domain)
+	{
+		if (string.IsNullOrWhiteSpace(domain))
+		{
+			return string.Empty;
+		}
+
+		var value = domain.Trim();
+
+		// "tenant.auth0.com:443" parses as an absolute URI whose scheme is the domain and whose host is empty.
+		if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Host.Length > 0)
+		{
+			return uri.Host.TrimEnd('.');
+		}
+
+		var slash = value.IndexOf('/', StringComparison.Ordinal);
+
+		if (slash >= 0)
+		{
+			value = value[..slash];
+		}
+
+		var colon = value.LastIndexOf(':', StringComparison.Ordinal);
+
+		if (colon >= 0 && value[(colon + 1)..].All(char.IsAsciiDigit))
+		{
+			value = value[..colon];
+		}
+
+		return value.TrimEnd('.');
 	}
 
 	private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder)
