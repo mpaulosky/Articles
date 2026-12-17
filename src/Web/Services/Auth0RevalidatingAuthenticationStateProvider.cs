@@ -13,20 +13,25 @@ using Auth0.ManagementApi.Users;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
+using Microsoft.Extensions.Caching.Memory;
 
 using Web.Components.Features.UserManagement.Auth0;
+using Web.Security;
 
 namespace Web.Services;
 
 /// <summary>
-///     Gives the circuit the signed-in user with their Auth0 Roles mapped to <see cref="ClaimTypes.Role" />, and checks
-///     that user against Auth0 every <see cref="RevalidationInterval" />, signing the circuit out when Auth0 no longer
-///     confirms them.
+///     Gives the circuit the signed-in user with their Auth0 Roles mapped to <see cref="ClaimTypes.Role" />, checks
+///     that user against Auth0 before the circuit gets them and again every <see cref="RevalidationInterval" />, and
+///     signs the circuit out whenever Auth0 doesn't confirm them.
 /// </summary>
 /// <remarks>
-///     The circuit's user is fixed when it starts, from the cookie; Auth0's current Roles, read through the Management
-///     API, are what the cookie can't freeze. Any failure to confirm the user signs the circuit out (fails closed): a
-///     reload signs them back in from the cookie, with the Roles Auth0 then gives. Nothing here logs a claim value.
+///     The circuit's user comes from the cookie, whose Roles are frozen at sign-in, so a reload alone would bring back
+///     a Role Auth0 has since removed: the first check runs before the circuit gets the user. Each check compares every
+///     Role claim the app's Role checks read (<see cref="RoleClaimsHelper.GetRoles" />), ignoring case, with Auth0's
+///     current Roles, read through the Management API. Auth0's answer for a user is kept for
+///     <see cref="DefaultCacheDuration" />, shorter than the interval, so a user's open circuits share one lookup. Any
+///     failure to confirm the user signs the circuit out (fails closed). Nothing here logs a claim value.
 /// </remarks>
 internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	: RevalidatingServerAuthenticationStateProvider, IHostEnvironmentAuthenticationStateProvider
@@ -37,25 +42,39 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 	private static readonly TimeSpan DefaultInterval = TimeSpan.FromMinutes(5);
 
+	private static readonly TimeSpan DefaultCacheDuration = TimeSpan.FromSeconds(30);
+
 	private readonly IManagementApiClientFactory managementApiClientFactory;
+
+	private readonly IMemoryCache cache;
+
+	private readonly TimeSpan cacheDuration;
 
 	private readonly ILogger logger;
 
 	public Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
-		IManagementApiClientFactory managementApiClientFactory)
-		: this(loggerFactory, managementApiClientFactory, DefaultInterval)
+		IManagementApiClientFactory managementApiClientFactory,
+		IMemoryCache cache)
+		: this(loggerFactory, managementApiClientFactory, cache, DefaultInterval, DefaultCacheDuration)
 	{
 	}
 
-	/// <summary>Builds the provider with another revalidation interval, for tests.</summary>
+	/// <summary>
+	///     Builds the provider with another revalidation interval and cache duration, for tests; a cache duration of zero
+	///     asks Auth0 on every check.
+	/// </summary>
 	internal Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
 		IManagementApiClientFactory managementApiClientFactory,
-		TimeSpan revalidationInterval)
+		IMemoryCache cache,
+		TimeSpan revalidationInterval,
+		TimeSpan cacheDuration)
 		: base(loggerFactory)
 	{
 		this.managementApiClientFactory = managementApiClientFactory;
+		this.cache = cache;
+		this.cacheDuration = cacheDuration;
 		logger = loggerFactory.CreateLogger<Auth0RevalidatingAuthenticationStateProvider>();
 		RevalidationInterval = revalidationInterval;
 	}
@@ -63,12 +82,13 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	protected override TimeSpan RevalidationInterval { get; }
 
 	/// <summary>
-	///     Sets the circuit's user, with their Auth0 Roles mapped, as Blazor does for prerendering and for the
-	///     interactive circuit through <see cref="IHostEnvironmentAuthenticationStateProvider" />.
+	///     Sets the circuit's user, with their Auth0 Roles mapped and confirmed by Auth0, as Blazor does for prerendering
+	///     and for the interactive circuit through <see cref="IHostEnvironmentAuthenticationStateProvider" />; a user
+	///     Auth0 doesn't confirm starts the circuit signed out.
 	/// </summary>
 	void IHostEnvironmentAuthenticationStateProvider.SetAuthenticationState(
 		Task<AuthenticationState> authenticationStateTask) =>
-		SetAuthenticationState(MapRolesAsync(authenticationStateTask));
+		SetAuthenticationState(MapAndConfirmAsync(authenticationStateTask));
 
 	protected override async Task<bool> ValidateAuthenticationStateAsync(
 		AuthenticationState authenticationState,
@@ -87,7 +107,7 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 		try
 		{
-			auth0Roles = await ListAuth0RolesAsync(userId, cancellationToken).ConfigureAwait(false);
+			auth0Roles = await GetAuth0RolesAsync(userId, cancellationToken).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
@@ -103,13 +123,45 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 			return false;
 		}
 
-		if (user.FindAll(ClaimTypes.Role).All(role => auth0Roles.Contains(role.Value)))
+		if (RoleClaimsHelper.GetRoles(user).All(auth0Roles.Contains))
 		{
 			return true;
 		}
 
 		LogRoleNoLongerListed();
 		return false;
+	}
+
+	private async Task<AuthenticationState> MapAndConfirmAsync(Task<AuthenticationState> authenticationStateTask)
+	{
+		var state = await MapRolesAsync(authenticationStateTask).ConfigureAwait(false);
+
+		if (state.User.Identity?.IsAuthenticated != true
+			|| await ValidateAuthenticationStateAsync(state, CancellationToken.None).ConfigureAwait(false))
+		{
+			return state;
+		}
+
+		return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
+	}
+
+	private async Task<HashSet<string>> GetAuth0RolesAsync(string userId, CancellationToken cancellationToken)
+	{
+		var key = $"auth0-user-roles:{userId}";
+
+		if (cacheDuration > TimeSpan.Zero && cache.TryGetValue(key, out HashSet<string>? cached) && cached is not null)
+		{
+			return cached;
+		}
+
+		var roles = await ListAuth0RolesAsync(userId, cancellationToken).ConfigureAwait(false);
+
+		if (cacheDuration > TimeSpan.Zero)
+		{
+			cache.Set(key, roles, cacheDuration);
+		}
+
+		return roles;
 	}
 
 	private async Task<HashSet<string>> ListAuth0RolesAsync(string userId, CancellationToken cancellationToken)
@@ -119,7 +171,7 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 				userId, new ListUserRolesRequestParameters(), cancellationToken: cancellationToken)
 			.ConfigureAwait(false);
 
-		var roles = new HashSet<string>(StringComparer.Ordinal);
+		var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		await foreach (var role in pager.WithCancellation(cancellationToken).ConfigureAwait(false))
 		{
 			if (!string.IsNullOrEmpty(role.Name))
@@ -158,10 +210,10 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 		return new AuthenticationState(new ClaimsPrincipal(identity));
 	}
 
-	[LoggerMessage(LogLevel.Debug, "Revalidation found no user id; signing the circuit out")]
+	[LoggerMessage(LogLevel.Debug, "Auth0 check found no user id; signing the circuit out")]
 	private partial void LogNoUserId();
 
-	[LoggerMessage(LogLevel.Debug, "Revalidation could not reach Auth0; signing the circuit out")]
+	[LoggerMessage(LogLevel.Debug, "Auth0 check could not reach Auth0; signing the circuit out")]
 	private partial void LogLookupFailed();
 
 	[LoggerMessage(LogLevel.Debug, "Auth0 no longer lists a role the circuit's user holds; signing the circuit out")]
