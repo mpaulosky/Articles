@@ -739,6 +739,9 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		// Assert
 		state.User.Identity!.IsAuthenticated.Should().BeFalse();
 		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeFalse();
+		auth0.LastUserReadParameters.Should().NotBeNull("the provider must have read the user from Auth0");
+		auth0.LastUserReadParameters!.Fields.Should().Be(Optional<string?>.Of("blocked"));
+		auth0.LastUserReadParameters.IncludeFields.Should().Be(Optional<bool?>.Of(true));
 	}
 
 	[Fact]
@@ -988,6 +991,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		private volatile bool hang;
 
+		private volatile GetUserRequestParameters? lastUserReadParameters;
+
 		public FakeAuth0(string userId, string[] roles, string? failure = null)
 		{
 			firstUserId = userId;
@@ -1001,8 +1006,12 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 			users.Roles.Returns(userRoles);
 			users.GetAsync(Arg.Any<string>(), Arg.Any<GetUserRequestParameters>(), Arg.Any<RequestOptions>(),
 					Arg.Any<CancellationToken>())
-				.Returns(callInfo => new WithRawResponseTask<GetUserResponseContent>(
-					ReadUserAsync(callInfo.ArgAt<string>(0), callInfo.ArgAt<CancellationToken>(3))));
+				.Returns(callInfo =>
+				{
+					lastUserReadParameters = callInfo.ArgAt<GetUserRequestParameters>(1);
+					return new WithRawResponseTask<GetUserResponseContent>(
+						ReadUserAsync(callInfo.ArgAt<string>(0), callInfo.ArgAt<CancellationToken>(3)));
+				});
 			client.Users.Returns(users);
 		}
 
@@ -1011,6 +1020,9 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		/// <summary>How many user reads Auth0 got.</summary>
 		public int UserReads => Volatile.Read(ref userReads);
+
+		/// <summary>The parameters of the last user read Auth0 got, or <see langword="null" /> before the first.</summary>
+		public GetUserRequestParameters? LastUserReadParameters => lastUserReadParameters;
 
 		/// <summary>How many lookups Auth0 is answering right now.</summary>
 		public int Running => Volatile.Read(ref running);
