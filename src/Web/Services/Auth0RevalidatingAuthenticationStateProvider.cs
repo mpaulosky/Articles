@@ -31,11 +31,13 @@ namespace Web.Services;
 ///     Roles. The revalidation reads them afresh from the Management API each time; the sign-in check reuses a lookup
 ///     from the last minute (<see cref="Auth0SignInRolesCache" />), since a page load starts two circuits and Auth0
 ///     rate-limits the lookups. Both checks look the Roles up through <see cref="Auth0RoleLookups" />, which every
-///     circuit shares: checks for one user that start while a lookup for that user is running wait for its answer
-///     instead of sending their own, and no more than four lookups run at once across the app, since the tenant's
-///     rate limit is shared with user management. Any failure to confirm the user signs the circuit out (fails
-///     closed), and so do a sign-in check Auth0 doesn't answer within ten seconds and a check that gets no free lookup
-///     slot within ten seconds. Nothing here logs a claim value.
+///     circuit shares, and no more than four lookups run at once across the app, since the tenant's rate limit is
+///     shared with user management. A sign-in check that starts while a lookup for its user is running waits for that
+///     lookup's answer instead of sending its own. A revalidation does so only while that lookup's request hasn't
+///     gone to Auth0 yet (it's waiting for a free slot); otherwise it sends its own, so its answer is always from a
+///     request sent after the revalidation started, never from before a Role was removed. Any failure to confirm the
+///     user signs the circuit out (fails closed), and so do a sign-in check Auth0 doesn't answer within ten seconds
+///     and a check that gets no free lookup slot within ten seconds. Nothing here logs a claim value.
 /// </remarks>
 internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	: RevalidatingServerAuthenticationStateProvider, IHostEnvironmentAuthenticationStateProvider
@@ -140,7 +142,9 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 		{
 			// Throws only when this check's own token is cancelled: a failed lookup comes back as its outcome. The
 			// exception behind it isn't logged: its message can hold the user id from the request's URL.
-			var lookup = await roleLookups.ListRolesAsync(userId, ListAuth0RolesAsync, cancellationToken)
+			// Only the sign-in check takes the answer of a request already at Auth0: a revalidation reads afresh.
+			var lookup = await roleLookups
+				.ListRolesAsync(userId, ListAuth0RolesAsync, mayJoinSent: atSignIn, cancellationToken)
 				.ConfigureAwait(false);
 
 			if (lookup.Roles is null)
