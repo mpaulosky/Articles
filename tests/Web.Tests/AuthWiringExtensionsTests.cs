@@ -23,6 +23,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using Web;
+using Web.Components.Features.UserManagement.Auth0;
 using Web.Security;
 using Web.Services;
 
@@ -101,8 +102,7 @@ public class AuthWiringExtensionsTests
 	}
 
 	[Fact]
-	public async Task
-		AddAuthenticationAndAuthorization_WhenAuth0ValuesArePlaceholder_UsesCookieAuthAndScopedAuthenticationStateProvider()
+	public async Task AddAuthenticationAndAuthorization_WhenAuth0ValuesArePlaceholder_UsesCookieAuth()
 	{
 		// Arrange
 		var services = new ServiceCollection();
@@ -118,12 +118,38 @@ public class AuthWiringExtensionsTests
 		await using var provider = services.BuildServiceProvider();
 		var schemeProvider = provider.GetRequiredService<IAuthenticationSchemeProvider>();
 		var defaultScheme = await schemeProvider.GetDefaultAuthenticateSchemeAsync();
-		var stateProvider = provider.GetRequiredService<AuthenticationStateProvider>();
 
 		// Assert
 		defaultScheme.Should().NotBeNull();
 		defaultScheme!.Name.Should().Be(CookieAuthenticationDefaults.AuthenticationScheme);
-		stateProvider.Should().BeOfType<Auth0AuthenticationStateProvider>();
+	}
+
+	[Theory]
+	[InlineData("example.auth0.com", "YOUR_CLIENT_ID", "YOUR_CLIENT_SECRET")]
+	[InlineData("example.auth0.com", "client-id", "client-secret")]
+	public async Task AddAuthenticationAndAuthorization_WhenConfigured_RegistersRevalidatingAuth0Provider(
+		string domain, string clientId, string clientSecret)
+	{
+		// Arrange
+		var services = new ServiceCollection();
+		var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+		{
+			["Auth0:Domain"] = domain,
+			["Auth0:ClientId"] = clientId,
+			["Auth0:ClientSecret"] = clientSecret
+		}).Build();
+		services.AddSingleton<IConfiguration>(config);
+		services.AddHttpClient();
+		services.AddAuth0ManagementApiClient();
+
+		// Act
+		services.AddAuthenticationAndAuthorization(config);
+		await using var provider = services.BuildServiceProvider();
+		await using var scope = provider.CreateAsyncScope();
+		var stateProvider = scope.ServiceProvider.GetRequiredService<AuthenticationStateProvider>();
+
+		// Assert
+		stateProvider.Should().BeOfType<Auth0RevalidatingAuthenticationStateProvider>();
 	}
 
 	[Fact]
