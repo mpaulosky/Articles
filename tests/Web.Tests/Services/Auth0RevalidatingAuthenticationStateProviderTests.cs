@@ -42,6 +42,13 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 	private const string ArticlesRolesClaim = "https://articles/roles";
 
+	private const string SessionExpiresClaim = "https://articlesite.com/session_expires_utc";
+
+	/// <summary>
+	///     14 days after <see cref="FakeClock" />'s start, so no test signs out for an expiry it doesn't set up.
+	/// </summary>
+	private const string UnexpiredSession = "2026-12-30T12:00:00.0000000+00:00";
+
 	private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(50);
 
 	private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(5);
@@ -74,7 +81,7 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 	public static TheoryData<string> LoggingCases => new()
 	{
-		"still valid", "no roles in Auth0", "lookup throws", "no free lookup slot"
+		"still valid", "no roles in Auth0", "lookup throws", "no free lookup slot", "user blocked", "session expired"
 	};
 
 	public static TheoryData<Claim[], string[]> RoleMappingCases => new()
@@ -143,7 +150,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 				// which skips that check, puts one in front of the 5-minute check.
 				((ServerAuthenticationStateProvider)provider).SetAuthenticationState(Task.FromResult(
 					new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(
-						[new Claim(ClaimTypes.Role, "Admin")], "Auth0")))));
+						[new Claim(ClaimTypes.Role, "Admin"), new Claim(SessionExpiresClaim, UnexpiredSession)],
+						"Auth0")))));
 				break;
 			default:
 				SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
@@ -227,7 +235,11 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		var auth0 = new FakeAuth0(AdaId, []);
 		using var provider = NewProvider(auth0, Never);
 		var user = new ClaimsPrincipal(new ClaimsIdentity(
-			[new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")], "Auth0"));
+			[
+				new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin"),
+				new Claim(SessionExpiresClaim, UnexpiredSession)
+			],
+			"Auth0"));
 
 		// Act
 		provider.SetAuthenticationState(Task.FromResult(new AuthenticationState(user)));
@@ -288,7 +300,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		var roleLookups = scenario == "no free lookup slot"
 			? new Auth0RoleLookups(1, TimeSpan.FromMilliseconds(100), WaitLimit)
 			: new Auth0RoleLookups();
-		using var provider = NewProvider(auth0, Interval, loggerFactory, roleLookups: roleLookups);
+		var clock = new FakeClock();
+		using var provider = NewProvider(auth0, Interval, loggerFactory, roleLookups: roleLookups, clock: clock);
 		var signedOut = WaitForSignOut(provider);
 		SetUser(provider, [
 			new Claim(ClaimTypes.NameIdentifier, AdaId),
@@ -319,6 +332,15 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 					auth0.Release();
 				}
 
+				break;
+			case "user blocked":
+				auth0.Block(true);
+				await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+				break;
+			case "session expired":
+				// 14 days on, the clock reads the expiry of the claim SetUser gave Ada.
+				clock.Advance(TimeSpan.FromDays(14));
+				await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 				break;
 			default:
 				auth0.Fail("Not found: /api/v2/users/auth0|ada/roles");
@@ -702,15 +724,199 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		runningWhileHeld.Should().Be(2);
 	}
 
+	[Fact]
+	public async Task SetAuthenticationState_WhenAuth0MarksTheUserBlocked_StartsTheCircuitSignedOut()
+	{
+		// Arrange: Auth0 still lists Admin for Ada, whom an admin has blocked.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.Block(true);
+		using var provider = NewProvider(auth0, Never);
+		SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+
+		// Act
+		var state = await provider.GetAuthenticationStateAsync();
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_WhenAuth0BlocksTheUserAfterSignIn_SignsTheCircuitOutWithinTheInterval()
+	{
+		// Arrange
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		using var provider = NewProvider(auth0, Interval);
+		var signedOut = WaitForSignOut(provider);
+		SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		var signedIn = await provider.GetAuthenticationStateAsync();
+
+		// Act: Auth0 goes on listing Admin for her.
+		auth0.Block(true);
+		var changedState = await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var currentState = await provider.GetAuthenticationStateAsync();
+
+		// Assert
+		ArticleAuthorizationService.IsInRole(signedIn.User, "Admin").Should().BeTrue();
+		changedState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(changedState.User, "Admin").Should().BeFalse();
+		currentState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(currentState.User, "Admin").Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_SecondSignInWithinAMinuteOfABlockedLookup_StartsSignedOutAndAsksAuth0Once()
+	{
+		// Arrange
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.Block(true);
+		var clock = new FakeClock();
+		var signInRoles = new Auth0SignInRolesCache(clock);
+		using var first = NewProvider(auth0, Never, signInRoles: signInRoles);
+		using var second = NewProvider(auth0, Never, signInRoles: signInRoles);
+		SetUser(first, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		var firstState = await first.GetAuthenticationStateAsync();
+		clock.Advance(TimeSpan.FromSeconds(59));
+
+		// Act
+		SetUser(second, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		var state = await second.GetAuthenticationStateAsync();
+
+		// Assert
+		firstState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		state.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeFalse();
+		auth0.Lookups.Should().Be(1);
+		auth0.UserReads.Should().Be(1);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(null)]
+	public async Task SetAuthenticationState_WhenAuth0DoesNotMarkTheUserBlocked_StartsTheCircuitSignedIn(bool? blocked)
+	{
+		// Arrange: Auth0 leaves the flag out for a user nobody ever blocked.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.Block(blocked);
+		using var provider = NewProvider(auth0, Never);
+		SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+
+		// Act
+		var state = await provider.GetAuthenticationStateAsync();
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().BeTrue();
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeTrue();
+		auth0.UserReads.Should().Be(1);
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_WhenAuth0FailsToReadTheUser_StartsTheCircuitSignedOut()
+	{
+		// Arrange: the Roles call answers, and the user read next to it throws.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.FailUserRead("Not found: /api/v2/users/auth0|ada");
+		using var provider = NewProvider(auth0, Never);
+		SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+
+		// Act
+		var state = await provider.GetAuthenticationStateAsync();
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeFalse();
+	}
+
+	[Theory]
+	[InlineData(1, true)]
+	[InlineData(0, false)]
+	[InlineData(-1, false)]
+	public async Task SetAuthenticationState_WhenTheSessionExpiryIsNear_StartsSignedInOnlyBeforeIt(
+		int secondsLeft, bool signedIn)
+	{
+		// Arrange: the provider's clock reads 2026-12-16T12:00:00Z.
+		var expiry = secondsLeft switch
+		{
+			1 => "2026-12-16T12:00:01.0000000+00:00",
+			0 => "2026-12-16T12:00:00.0000000+00:00",
+			_ => "2026-12-16T11:59:59.0000000+00:00"
+		};
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		using var provider = NewProvider(auth0, Never, clock: new FakeClock());
+		SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")], [expiry]);
+
+		// Act
+		var state = await provider.GetAuthenticationStateAsync();
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().Be(signedIn);
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().Be(signedIn);
+	}
+
+	[Theory]
+	[InlineData("no expiry claim")]
+	[InlineData("not a date")]
+	[InlineData("two expiry claims, both in the future")]
+	public async Task SetAuthenticationState_WhenTheSessionExpiryClaimIsMissingOrUnreadable_StartsTheCircuitSignedOut(
+		string scenario)
+	{
+		// Arrange
+		string[] expiries = scenario switch
+		{
+			"no expiry claim" => [],
+			"not a date" => ["not a date"],
+			_ => ["2026-12-30T12:00:00.0000000+00:00", "2026-12-31T12:00:00.0000000+00:00"]
+		};
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		using var provider = NewProvider(auth0, Never);
+		SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")], expiries);
+
+		// Act
+		var state = await provider.GetAuthenticationStateAsync();
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_WhenTheSessionExpiresAfterSignIn_SignsTheCircuitOutWithinTheInterval()
+	{
+		// Arrange: the clock starts at 2026-12-16T12:00:00Z, 14 days before the expiry.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		var clock = new FakeClock();
+		using var provider = NewProvider(auth0, Interval, clock: clock);
+		var signedOut = WaitForSignOut(provider);
+		SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")],
+			["2026-12-30T12:00:00.0000000+00:00"]);
+		var signedIn = await provider.GetAuthenticationStateAsync();
+		await auth0.WaitForLookupsAsync(2).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var stillSignedIn = await provider.GetAuthenticationStateAsync();
+
+		// Act: the clock reaches exactly the expiry.
+		clock.Advance(TimeSpan.FromDays(14));
+		var changedState = await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var currentState = await provider.GetAuthenticationStateAsync();
+
+		// Assert
+		ArticleAuthorizationService.IsInRole(signedIn.User, "Admin").Should().BeTrue();
+		ArticleAuthorizationService.IsInRole(stillSignedIn.User, "Admin").Should().BeTrue();
+		changedState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(changedState.User, "Admin").Should().BeFalse();
+		currentState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(currentState.User, "Admin").Should().BeFalse();
+	}
+
 	private static Auth0RevalidatingAuthenticationStateProvider NewProvider(
 		FakeAuth0 auth0,
 		TimeSpan interval,
 		RecordingLoggerFactory? loggerFactory = null,
 		TimeSpan? signInTimeout = null,
 		Auth0SignInRolesCache? signInRoles = null,
-		Auth0RoleLookups? roleLookups = null) =>
+		Auth0RoleLookups? roleLookups = null,
+		TimeProvider? clock = null) =>
 		new(loggerFactory ?? new RecordingLoggerFactory(), auth0, signInRoles ?? new Auth0SignInRolesCache(new FakeClock()),
-			roleLookups ?? new Auth0RoleLookups(), interval, signInTimeout ?? WaitLimit);
+			roleLookups ?? new Auth0RoleLookups(), interval, signInTimeout ?? WaitLimit, clock ?? new FakeClock());
 
 	/// <summary>
 	///     Long enough for a check that has been set going to reach Auth0, when nothing holds it back.
@@ -718,9 +924,16 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	private static Task GiveChecksTimeToStartAsync() =>
 		Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
 
-	private static void SetUser(Auth0RevalidatingAuthenticationStateProvider provider, Claim[] claims)
+	/// <summary>
+	///     Hands the provider a user with these claims and one expiry claim per entry of
+	///     <paramref name="sessionExpiries" />: <see cref="UnexpiredSession" /> alone when none are given.
+	/// </summary>
+	private static void SetUser(
+		Auth0RevalidatingAuthenticationStateProvider provider, Claim[] claims, string[]? sessionExpiries = null)
 	{
-		var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "Auth0"));
+		var expiryClaims = (sessionExpiries ?? [UnexpiredSession])
+			.Select(value => new Claim(SessionExpiresClaim, value));
+		var user = new ClaimsPrincipal(new ClaimsIdentity([.. claims, .. expiryClaims], "Auth0"));
 		((IHostEnvironmentAuthenticationStateProvider)provider)
 			.SetAuthenticationState(Task.FromResult(new AuthenticationState(user)));
 	}
@@ -740,8 +953,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	}
 
 	/// <summary>
-	///     Auth0 at the system's edge: lists Roles per user id for the users it knows, and throws for any other id, as
-	///     the Management API does for a user it doesn't have.
+	///     Auth0 at the system's edge: lists Roles per user id and answers the user read, with the <c>blocked</c> flag, for
+	///     the users it knows, and throws for any other id, as the Management API does for a user it doesn't have.
 	/// </summary>
 	private sealed class FakeAuth0 : IManagementApiClientFactory
 	{
@@ -753,6 +966,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		private readonly ConcurrentDictionary<string, string[]> rolesByUser = new(StringComparer.Ordinal);
 
+		private readonly ConcurrentDictionary<string, bool> blockedByUser = new(StringComparer.Ordinal);
+
 		private readonly ConcurrentDictionary<string, int> lookupsByUser = new(StringComparer.Ordinal);
 
 		private readonly ConcurrentDictionary<string, TaskCompletionSource> holds = new(StringComparer.Ordinal);
@@ -761,11 +976,15 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		private int lookups;
 
+		private int userReads;
+
 		private int running;
 
 		private int mostRunningAtOnce;
 
 		private volatile string? failure;
+
+		private volatile string? userReadFailure;
 
 		private volatile bool hang;
 
@@ -780,10 +999,18 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 				.Returns(callInfo => AnswerAsync(callInfo.ArgAt<string>(0), callInfo.ArgAt<CancellationToken>(3)));
 			var users = Substitute.For<IUsersClient>();
 			users.Roles.Returns(userRoles);
+			users.GetAsync(Arg.Any<string>(), Arg.Any<GetUserRequestParameters>(), Arg.Any<RequestOptions>(),
+					Arg.Any<CancellationToken>())
+				.Returns(callInfo => new WithRawResponseTask<GetUserResponseContent>(
+					ReadUserAsync(callInfo.ArgAt<string>(0), callInfo.ArgAt<CancellationToken>(3))));
 			client.Users.Returns(users);
 		}
 
+		/// <summary>How many lookups Auth0 got: one per Roles call, with the user read next to it counted in.</summary>
 		public int Lookups => Volatile.Read(ref lookups);
+
+		/// <summary>How many user reads Auth0 got.</summary>
+		public int UserReads => Volatile.Read(ref userReads);
 
 		/// <summary>How many lookups Auth0 is answering right now.</summary>
 		public int Running => Volatile.Read(ref running);
@@ -799,7 +1026,28 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		public void ListRoles(string userId, string[] newRoles) => rolesByUser[userId] = newRoles;
 
+		/// <summary>
+		///     Sets the first user's <c>blocked</c> flag; <see langword="null" /> leaves it out of the user read's answer,
+		///     as Auth0 does for a user nobody ever blocked.
+		/// </summary>
+		public void Block(bool? blocked)
+		{
+			if (blocked is { } flag)
+			{
+				blockedByUser[firstUserId] = flag;
+			}
+			else
+			{
+				blockedByUser.TryRemove(firstUserId, out _);
+			}
+		}
+
 		public void Fail(string message) => failure = message;
+
+		/// <summary>
+		///     Only the user read throws from now on; the Roles call still answers.
+		/// </summary>
+		public void FailUserRead(string message) => userReadFailure = message;
 
 		public void Recover()
 		{
@@ -900,6 +1148,39 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 					running--;
 				}
 			}
+		}
+
+		/// <summary>
+		///     The user read: held, hung and failed as the Roles call is, and part of the same lookup, so it isn't
+		///     counted as one of its own.
+		/// </summary>
+		private async Task<WithRawResponse<GetUserResponseContent>> ReadUserAsync(
+			string userId, CancellationToken cancellationToken)
+		{
+			Interlocked.Increment(ref userReads);
+			if (hang)
+			{
+				await Task.Delay(Timeout.Infinite, cancellationToken);
+			}
+
+			if (holds.TryGetValue(userId, out var hold) || holds.TryGetValue(EveryUser, out hold))
+			{
+				await hold.Task.WaitAsync(cancellationToken);
+			}
+
+			if (failure is not null || userReadFailure is not null || !rolesByUser.ContainsKey(userId))
+			{
+				throw new InvalidOperationException(failure ?? userReadFailure ?? "Not found");
+			}
+
+			return new WithRawResponse<GetUserResponseContent>
+			{
+				Data = new GetUserResponseContent
+				{
+					Blocked = blockedByUser.TryGetValue(userId, out var blocked) ? blocked : null
+				},
+				RawResponse = null!
+			};
 		}
 	}
 
