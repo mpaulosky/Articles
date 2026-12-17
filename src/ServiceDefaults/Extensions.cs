@@ -30,6 +30,9 @@ public static class ServiceDefaultsExtensions
 	private const string HealthEndpointPath = "/health";
 	private const string AlivenessEndpointPath = "/alive";
 
+	// The settings that name the Auth0 tenant's host. Its Management API URLs carry User ids in their paths.
+	private static readonly string[] Auth0DomainKeys = ["Auth0:Domain", "Auth0Management:Domain", "Auth0:Management:Domain"];
+
 	/// <summary>
 	/// Configures the default Aspire, resilience, service discovery, and health-check pipeline for a host.
 	/// </summary>
@@ -89,12 +92,36 @@ public static class ServiceDefaultsExtensions
 					)
 					// Uncomment the following line to enable gRPC instrumentation (requires the OpenTelemetry.Instrumentation.GrpcNetClient package)
 					//.AddGrpcClientInstrumentation()
-					.AddHttpClientInstrumentation();
+					.AddHttpClientInstrumentation(http =>
+						// Exclude requests to the Auth0 tenant, whose URLs carry User ids, from tracing
+						http.FilterHttpRequestMessage = request => !IsAuth0Request(builder.Configuration, request.RequestUri)
+					);
 			});
 
 		builder.AddOpenTelemetryExporters();
 
 		return builder;
+	}
+
+	private static bool IsAuth0Request(IConfiguration configuration, Uri? requestUri)
+	{
+		if (requestUri is null || !requestUri.IsAbsoluteUri)
+		{
+			return false;
+		}
+
+		foreach (var key in Auth0DomainKeys)
+		{
+			var domain = configuration[key];
+
+			if (!string.IsNullOrWhiteSpace(domain)
+				&& string.Equals(domain.Trim(), requestUri.Host, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder)
