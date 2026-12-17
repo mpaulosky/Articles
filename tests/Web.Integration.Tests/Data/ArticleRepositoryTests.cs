@@ -329,7 +329,8 @@ public class ArticleRepositoryTests
 			"sizeInBytes",
 			"mimeType",
 			"altText",
-			"uploadedAt");
+			"uploadedAt",
+			"ArticleId");
 	}
 
 	[Theory]
