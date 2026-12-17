@@ -300,6 +300,34 @@ public class ArticleRepositoryTests
 	}
 
 	[Fact]
+	public async Task UpdateAsync_ThenAddingASecondArticleWithTheSameFile_BothArticlesListTheFile()
+	{
+		// Arrange
+		var databaseName = NewDatabaseName();
+		await using var context = _fixture.CreateContext(databaseName);
+		var repository = new ArticleRepository(context);
+		var first = Article.Create(
+			"First",
+			"Has ![](/uploads/x.jpg) image",
+			new AuthorDto("user-1", "Author", "author@example.com"));
+		var second = Article.Create(
+			"Second",
+			"Also ![](/uploads/x.jpg) image",
+			new AuthorDto("user-2", "Author 2", "author2@example.com"));
+		await repository.AddAsync(first, TestContext.Current.CancellationToken);
+		first.Update("First", "Still ![](/uploads/x.jpg) image");
+		await repository.UpdateAsync(first, TestContext.Current.CancellationToken);
+
+		// Act
+		var act = () => repository.AddAsync(second, TestContext.Current.CancellationToken);
+
+		// Assert
+		await act.Should().NotThrowAsync();
+		await AssertListsOnlyTheFileAsync(databaseName, first.Id, "x.jpg");
+		await AssertListsOnlyTheFileAsync(databaseName, second.Id, "x.jpg");
+	}
+
+	[Fact]
 	public async Task AddAsync_ArticleListsAnImage_StoresTheImageWithOnlyItsOwnFields()
 	{
 		// Arrange

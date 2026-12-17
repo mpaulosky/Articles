@@ -52,6 +52,8 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.193](https://github.com/mpaulosky/Articles/releases/tag/v0.1.193) | 2026-12-17 | test(web): Guard the change tracker clear in ArticleRepository.UpdateAsync | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-540-test-web-guard-the-change-tracker-clear-in-articlerepository-updateasync.md) |
+| [v0.1.192](https://github.com/mpaulosky/Articles/releases/tag/v0.1.192) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.1 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-541-chore-workshop-reapply-the-workshop-v0-3-1.md) |
 | [v0.1.191](https://github.com/mpaulosky/Articles/releases/tag/v0.1.191) | 2026-12-17 | chore(workshop): Send Auth0 sign-in Roles caching to a person | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-536-chore-workshop-send-auth0-sign-in-roles-caching-to-a-person.md) |
 | [v0.1.190](https://github.com/mpaulosky/Articles/releases/tag/v0.1.190) | 2026-12-17 | docs(adr): Record that each stored ArticleImage keeps its ArticleId | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-535-docs-adr-record-that-each-stored-articleimage-keeps-its-articleid.md) |
 | [v0.1.189](https://github.com/mpaulosky/Articles/releases/tag/v0.1.189) | 2026-12-17 | fix(web): Compare uploaded file names one way, ignoring case | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-531-fix-web-compare-uploaded-file-names-one-way-ignoring-case.md) |
@@ -60,8 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.186](https://github.com/mpaulosky/Articles/releases/tag/v0.1.186) | 2026-12-17 | fix(web): Share and limit Auth0 role lookups across circuits | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md) |
 | [v0.1.185](https://github.com/mpaulosky/Articles/releases/tag/v0.1.185) | 2026-12-17 | fix(web): Clear the change tracker after each Article save | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-521-fix-web-clear-the-change-tracker-after-each-article-save.md) |
 | [v0.1.184](https://github.com/mpaulosky/Articles/releases/tag/v0.1.184) | 2026-12-17 | chore(workshop): Run up to three jobs at once | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-517-chore-workshop-run-up-to-three-jobs-at-once.md) |
-| [v0.1.183](https://github.com/mpaulosky/Articles/releases/tag/v0.1.183) | 2026-12-17 | fix(web): Revalidate the signed-in user and stop logging claim values | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-498-fix-web-revalidate-the-signed-in-user-and-stop-logging-claim-values.md) |
-| [v0.1.182](https://github.com/mpaulosky/Articles/releases/tag/v0.1.182) | 2026-12-17 | fix(web): Keep an uploaded image another Article still references | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-511-fix-web-keep-an-uploaded-image-another-article-still-references.md) |
 
 <!-- RELEASES_END -->
 

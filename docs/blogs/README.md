@@ -4,6 +4,8 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [test(web): Guard the change tracker clear in ArticleRepository.UpdateAsync](2026-12-17-pr-540-test-web-guard-the-change-tracker-clear-in-articlerepository-updateasync.md) | release,automation |
+| 2026-12-17 | [chore(workshop): Reapply the Workshop v0.3.1](2026-12-17-pr-541-chore-workshop-reapply-the-workshop-v0-3-1.md) | release,automation |
 | 2026-12-17 | [chore(workshop): Send Auth0 sign-in Roles caching to a person](2026-12-17-pr-536-chore-workshop-send-auth0-sign-in-roles-caching-to-a-person.md) | release,automation |
 | 2026-12-17 | [docs(adr): Record that each stored ArticleImage keeps its ArticleId](2026-12-17-pr-535-docs-adr-record-that-each-stored-articleimage-keeps-its-articleid.md) | release,automation |
 | 2026-12-17 | [fix(web): Compare uploaded file names one way, ignoring case](2026-12-17-pr-531-fix-web-compare-uploaded-file-names-one-way-ignoring-case.md) | release,automation |
