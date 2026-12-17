@@ -94,7 +94,8 @@ public sealed class ArticleRepository
 	/// <summary>
 	///     Tells whether any Article other than <paramref name="excludedArticleId" /> lists
 	///     <paramref name="fileName" /> in its <see cref="Article.ArticleImages" />. It counts every Article: Draft or
-	///     Published, Archived or not. File names are compared exactly.
+	///     Published, Archived or not. The whole file name is matched regardless of case, so an Article that lists
+	///     <c>X.jpg</c> counts as listing <c>x.jpg</c>.
 	/// </summary>
 	/// <param name="fileName">The stored file name of the uploaded image.</param>
 	/// <param name="excludedArticleId">The Article whose own images don't count.</param>
@@ -111,7 +112,8 @@ public sealed class ArticleRepository
 			.AsNoTracking()
 			.AnyAsync(
 				article => article.Id != excludedArticleId
-					&& article.ArticleImages.Any(image => image.FileName == fileName),
+					&& article.ArticleImages.Any(
+						image => string.Equals(image.FileName, fileName, StringComparison.OrdinalIgnoreCase)),
 				cancellationToken)
 			.ConfigureAwait(false);
 	}
