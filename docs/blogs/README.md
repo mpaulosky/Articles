@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [docs(adr): Record that each stored ArticleImage keeps its ArticleId](2026-12-17-pr-535-docs-adr-record-that-each-stored-articleimage-keeps-its-articleid.md) | release,automation |
 | 2026-12-17 | [fix(web): Compare uploaded file names one way, ignoring case](2026-12-17-pr-531-fix-web-compare-uploaded-file-names-one-way-ignoring-case.md) | release,automation |
 | 2026-12-17 | [fix(service-defaults): Keep Auth0 user ids out of HttpClient traces](2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md) | release,automation |
 | 2026-12-17 | [fix(web): Check the Admin Role on the server before changing a user's Roles](2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md) | release,automation |
