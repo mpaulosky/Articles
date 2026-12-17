@@ -29,8 +29,9 @@ namespace Web.Components.Features.Articles.Handlers;
 
 /// <summary>
 ///     Handles the article CQRS feature contract for create, read, update, and delete operations.
-///     Publish, Unpublish, Archive and Unarchive check the rights of the server's own signed-in user, read from
-///     <see cref="AuthenticationStateProvider" />; without one, nobody is signed in and they are refused.
+///     Every command that writes (Create, Update, Delete, Publish, Unpublish, Archive and Unarchive) checks the
+///     rights of the server's own signed-in user, read from <see cref="AuthenticationStateProvider" />; without
+///     one, nobody is signed in and they are refused. The queries check no rights.
 /// </summary>
 internal sealed class ArticleFeatureHandler(
 	ArticleRepository repository,
@@ -49,7 +50,9 @@ internal sealed class ArticleFeatureHandler(
 		IRequestHandler<ArchiveArticleCommand, Result<ArticleDto>>,
 		IRequestHandler<UnarchiveArticleCommand, Result<ArticleDto>>
 {
-	private const string EditRefused = "You don't have permission to publish or unpublish this article.";
+	private const string EditRefused = "You don't have permission to change this article.";
+	private const string CreateRefused = "You don't have permission to create articles.";
+	private const string CreateAsAnotherRefused = "You can only create articles as yourself.";
 	private const string ArchiveRefused = "Only administrators can archive or unarchive articles.";
 
 	/// <inheritdoc />
@@ -64,9 +67,24 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail<ArticleDto>(message, ResultErrorCode.Validation);
 		}
 
+		var user = await GetCurrentUserAsync().ConfigureAwait(false);
+		if (!ArticleAuthorizationService.CanCreateArticle(user))
+		{
+			return Result.Fail<ArticleDto>(CreateRefused, ResultErrorCode.Unauthorized);
+		}
+
+		// An Admin gets no exception: the Author snapshot is always the signed-in user's own.
+		var userId = ArticleAuthorizationService.GetCurrentUserId(user);
+		if (request.Author is not { } author
+			|| userId is null
+			|| !string.Equals(author.UserId, userId, StringComparison.Ordinal))
+		{
+			return Result.Fail<ArticleDto>(CreateAsAnotherRefused, ResultErrorCode.Unauthorized);
+		}
+
 		try
 		{
-			var article = Article.Create(request.Title, request.Content, request.Author, request.Slug);
+			var article = Article.Create(request.Title, request.Content, author, request.Slug);
 			if (request.Category is not null)
 			{
 				article.AssignCategory(request.Category);
@@ -142,6 +160,11 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail<ArticleDto>("Article not found.", ResultErrorCode.NotFound);
 		}
 
+		if (await RefuseUnlessCanEditAsync(article).ConfigureAwait(false) is { } refused)
+		{
+			return refused;
+		}
+
 		try
 		{
 			var previousImages = article.ArticleImages;
@@ -165,6 +188,15 @@ internal sealed class ArticleFeatureHandler(
 		}
 
 		var article = await repository.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+		if (article is null)
+		{
+			return Result.Fail("Article not found.", ResultErrorCode.NotFound);
+		}
+
+		if (await RefuseUnlessCanEditAsync(article).ConfigureAwait(false) is not null)
+		{
+			return Result.Fail(EditRefused, ResultErrorCode.Unauthorized);
+		}
 
 		var deleted = await repository.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
 		if (!deleted)
@@ -172,7 +204,7 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail("Article not found.", ResultErrorCode.NotFound);
 		}
 
-		await DeleteOrphanedImagesAsync(article?.ArticleImages ?? [], []).ConfigureAwait(false);
+		await DeleteOrphanedImagesAsync(article.ArticleImages, []).ConfigureAwait(false);
 		return Result.Ok();
 	}
 
