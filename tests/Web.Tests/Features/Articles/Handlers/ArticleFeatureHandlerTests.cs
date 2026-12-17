@@ -676,7 +676,10 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var fileStorage = new RecordingFileStorage();
-		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage);
+		var uploads = new UploadRepository(context);
+		await SaveUploadAsync(uploads, "removed.jpg", uploaderUserId: "user-1");
+		await SaveUploadAsync(uploads, "kept.jpg", uploaderUserId: "user-1");
+		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage, uploads);
 		var createCommand = ArticleTestData.CreateCommand(
 			title: "Initial Title",
 			slug: "initial-title",
@@ -703,7 +706,9 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var fileStorage = new RecordingFileStorage();
-		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage);
+		var uploads = new UploadRepository(context);
+		await SaveUploadAsync(uploads, "kept.jpg", uploaderUserId: "user-1");
+		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage, uploads);
 		var createCommand = ArticleTestData.CreateCommand(
 			title: "Initial Title",
 			slug: "initial-title",
@@ -730,7 +735,10 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var fileStorage = new RecordingFileStorage();
-		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage);
+		var uploads = new UploadRepository(context);
+		await SaveUploadAsync(uploads, "first.jpg", uploaderUserId: "user-1");
+		await SaveUploadAsync(uploads, "second.jpg", uploaderUserId: "user-1");
+		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage, uploads);
 		var createCommand = ArticleTestData.CreateCommand(
 			title: "To Delete",
 			slug: "to-delete",
@@ -1141,12 +1149,14 @@ public class ArticleFeatureHandlerTests
 	}
 
 	/// <summary>
-	///     Builds the handler as the app's DI does, with <paramref name="user" /> as the server's signed-in user.
+	///     Builds the handler as the app's DI does, with <paramref name="user" /> as the server's signed-in user and
+	///     <paramref name="uploadRepository" />, when given, as its record of who uploaded each file.
 	/// </summary>
 	private static ArticleFeatureHandler CreateHandler(
 		ArticlesMongoDbContext context,
 		ClaimsPrincipal user,
-		IFileStorage? fileStorage = null)
+		IFileStorage? fileStorage = null,
+		IUploadRepository? uploadRepository = null)
 	{
 		var services = new ServiceCollection()
 			.AddSingleton<AuthenticationStateProvider>(new FixedAuthenticationStateProvider(user));
@@ -1155,9 +1165,26 @@ public class ArticleFeatureHandlerTests
 			services.AddSingleton(fileStorage);
 		}
 
+		if (uploadRepository is not null)
+		{
+			services.AddSingleton(uploadRepository);
+		}
+
+
 		return ActivatorUtilities.CreateInstance<ArticleFeatureHandler>(
 			services.BuildServiceProvider(),
 			new ArticleRepository(context));
+	}
+
+	/// <summary>
+	///     Saves the <c>Upload</c> record of <paramref name="fileName" />, uploaded by
+	///     <paramref name="uploaderUserId" />.
+	/// </summary>
+	private static Task SaveUploadAsync(UploadRepository uploads, string fileName, string uploaderUserId)
+	{
+		return uploads.AddAsync(
+			new Upload(fileName, uploaderUserId, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)),
+			TestContext.Current.CancellationToken);
 	}
 
 	/// <summary>
