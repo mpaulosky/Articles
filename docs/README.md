@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.187](https://github.com/mpaulosky/Articles/releases/tag/v0.1.187) | 2026-12-17 | fix(web): Check the Admin Role on the server before changing a user's Roles | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md) |
 | [v0.1.186](https://github.com/mpaulosky/Articles/releases/tag/v0.1.186) | 2026-12-17 | fix(web): Share and limit Auth0 role lookups across circuits | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md) |
 | [v0.1.185](https://github.com/mpaulosky/Articles/releases/tag/v0.1.185) | 2026-12-17 | fix(web): Clear the change tracker after each Article save | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-521-fix-web-clear-the-change-tracker-after-each-article-save.md) |
 | [v0.1.184](https://github.com/mpaulosky/Articles/releases/tag/v0.1.184) | 2026-12-17 | chore(workshop): Run up to three jobs at once | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-517-chore-workshop-run-up-to-three-jobs-at-once.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.180](https://github.com/mpaulosky/Articles/releases/tag/v0.1.180) | 2026-12-17 | fix(web): Check the user's rights on the server for Update, Delete and Create | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-500-fix-web-check-the-user-s-rights-on-the-server-for-update-delete-and-create.md) |
 | [v0.1.179](https://github.com/mpaulosky/Articles/releases/tag/v0.1.179) | 2026-12-17 | build: Target .NET 11 and its 11.x packages | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-499-build-target-net-11-and-its-11-x-packages.md) |
 | [v0.1.178](https://github.com/mpaulosky/Articles/releases/tag/v0.1.178) | 2026-12-16 | fix(web): Check the user's rights on the server for Archive, Unarchive, Publish and Unpublish | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-494-fix-web-check-the-user-s-rights-on-the-server-for-archive-unarchive-publish-and-unpublish.md) |
-| [v0.1.177](https://github.com/mpaulosky/Articles/releases/tag/v0.1.177) | 2026-12-16 | fix(web): Fix the .NET 11 analyzer errors and re-apply rights on sign-in changes | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-491-fix-web-fix-the-net-11-analyzer-errors-and-re-apply-rights-on-sign-in-changes.md) |
 
 <!-- RELEASES_END -->
 
