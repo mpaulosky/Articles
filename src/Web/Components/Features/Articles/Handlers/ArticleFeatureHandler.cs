@@ -73,10 +73,11 @@ internal sealed class ArticleFeatureHandler(
 			return Result.Fail<ArticleDto>(CreateRefused, ResultErrorCode.Unauthorized);
 		}
 
-		// An Admin gets no exception: the Author snapshot is always the signed-in user's own.
+		// An Admin gets no exception: the Author snapshot is always the signed-in user's own. A blank id
+		// identifies nobody, so a user without one creates nothing.
 		var userId = ArticleAuthorizationService.GetCurrentUserId(user);
 		if (request.Author is not { } author
-			|| userId is null
+			|| string.IsNullOrWhiteSpace(userId)
 			|| !string.Equals(author.UserId, userId, StringComparison.Ordinal))
 		{
 			return Result.Fail<ArticleDto>(CreateAsAnotherRefused, ResultErrorCode.Unauthorized);

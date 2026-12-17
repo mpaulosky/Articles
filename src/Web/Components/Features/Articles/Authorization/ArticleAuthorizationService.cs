@@ -87,7 +87,11 @@ public static class ArticleAuthorizationService
 
 		if (IsInRole(user, "Author"))
 		{
-			return article.Author.UserId == GetCurrentUserId(user);
+			// A blank id identifies nobody, so it owns nothing: two blank ids never match.
+			var userId = GetCurrentUserId(user);
+			return !string.IsNullOrWhiteSpace(userId)
+				&& !string.IsNullOrWhiteSpace(article.Author.UserId)
+				&& string.Equals(article.Author.UserId, userId, StringComparison.Ordinal);
 		}
 
 		return false;
