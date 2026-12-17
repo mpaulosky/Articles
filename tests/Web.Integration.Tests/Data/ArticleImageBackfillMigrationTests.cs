@@ -81,12 +81,11 @@ public class ArticleImageBackfillMigrationTests
 			Builders<BsonDocument>.Update.Unset("articleImages"),
 			cancellationToken: TestContext.Current.CancellationToken);
 
-		// Act
+		// Act: a tracking clash or a transaction the test MongoDB can't run throws here and fails the test.
 		await using var migrationContext = _fixture.CreateContext(databaseName);
-		var act = () => ArticleImageBackfillMigration.RunAsync(migrationContext, TestContext.Current.CancellationToken);
+		await ArticleImageBackfillMigration.RunAsync(migrationContext, TestContext.Current.CancellationToken);
 
 		// Assert
-		await act.Should().NotThrowAsync();
 		await using var verifyContext = _fixture.CreateContext(databaseName);
 		var stored = await verifyContext.Articles.AsNoTracking()
 			.ToListAsync(TestContext.Current.CancellationToken);
