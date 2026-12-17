@@ -11,9 +11,9 @@ Component CSS shared across pages lives in `src/Web/wwwroot/app.tailwind.css`, a
 ## Auth0 Management API configuration is separate from login
 
 Server-side user and role management uses the Auth0 Management API through its own configuration namespace
-(`Auth0:Management:*`, read by `Auth0ManagementApiClientFactory`) and service layer. It authenticates with the
-client-credentials flow (machine to machine), so it is independent of the user-login settings (`Auth0:Domain`,
-`Auth0:ClientId`, `Auth0:ClientSecret`).
+(`Auth0Management:*`, falling back to `Auth0:Management:*`, read by `Auth0ManagementApiClientFactory`) and service
+layer. It authenticates with the client-credentials flow (machine to machine), so it is independent of the
+user-login settings (`Auth0:Domain`, `Auth0:ClientId`, `Auth0:ClientSecret`).
 
 ## Squad removed (2026-10)
 

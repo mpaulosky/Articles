@@ -22,8 +22,10 @@ IHttpClientFactory httpClientFactory) : IManagementApiClientFactory, IDisposable
 
 	public Task<IManagementApiClient> CreateAsync(CancellationToken cancellationToken)
 	{
+		// Auth0Management:* is what CI's TEST_ENV provides (Auth0Management__Domain and the like);
+		// Auth0:Management:* stays as the fallback for setups that already use it.
 		var domain = GetRequiredManagementSetting(
-			"Auth0:Management:Domain",
+			"Auth0Management:Domain",
 			"Auth0:Management:Domain");
 
 		var client = new ManagementClient(new ManagementClientOptions
@@ -59,9 +61,9 @@ IHttpClientFactory httpClientFactory) : IManagementApiClientFactory, IDisposable
 #pragma warning disable CA2000
 			tokenProvider ??= new ClientCredentialsTokenProvider(
 				domain,
-				GetRequiredManagementSetting("Auth0:Management:ClientId", "Auth0:Management:ClientId"),
-				GetRequiredManagementSetting("Auth0:Management:ClientSecret", "Auth0:Management:ClientSecret"),
-				GetOptionalManagementSetting("Auth0:Management:Audience", "Auth0:Management:Audience"),
+				GetRequiredManagementSetting("Auth0Management:ClientId", "Auth0:Management:ClientId"),
+				GetRequiredManagementSetting("Auth0Management:ClientSecret", "Auth0:Management:ClientSecret"),
+				GetOptionalManagementSetting("Auth0Management:Audience", "Auth0:Management:Audience"),
 				httpClientFactory.CreateClient());
 #pragma warning restore CA2000
 #pragma warning restore CA1508
