@@ -349,6 +349,14 @@
           <ul class="post-grid">
             <li class="post-card">
               <article>
+                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.187</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md">fix(web): Check the Admin Role on the server before changing a user&#x27;s Roles</a></h3>
+                <p class="post-excerpt">UserManagementHandler changed users&#x27; Roles with only the ManageRoles page&#x27;s [Authorize(Roles = &quot;Admin&quot;)] in front of it. Any other way into the handler let a non-Admin change Roles. The handler now…</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/526">PR #526</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
                 <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.186</span></p>
                 <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md">fix(web): Share and limit Auth0 role lookups across circuits</a></h3>
                 <p class="post-excerpt">Sign-in checks and revalidation each asked the Management API for a user&#x27;s Roles on their own. Two circuits signing in at once sent two lookups, and nothing limited lookups across users, so a burst…</p>
@@ -419,14 +427,6 @@
                 <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/494">PR #494</a></p>
               </article>
             </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-16">16 Dec 2026</time><span class="post-tag">v0.1.177</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-491-fix-web-fix-the-net-11-analyzer-errors-and-re-apply-rights-on-sign-in-changes.md">fix(web): Fix the .NET 11 analyzer errors and re-apply rights on sign-in changes</a></h3>
-                <p class="post-excerpt">Fixes the code behind the 13 analyzer errors the .NET 11 SDK reports in src/Web, on net10.0 and with no suppressions, so #488 can move the app to .NET 11. It also fixes a bug a user can see: an open…</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/491">PR #491</a></p>
-              </article>
-            </li>
           </ul>
           <!-- BLOGS_HTML_END -->
         </section>
@@ -445,6 +445,12 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.187">v0.1.187</a></td>
+                  <td>2026-12-17</td>
+                  <td>fix(web): Check the Admin Role on the server before changing a user&#x27;s Roles</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md">Post</a></td>
+                </tr>
                 <tr>
                   <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.186">v0.1.186</a></td>
                   <td>2026-12-17</td>
@@ -498,12 +504,6 @@
                   <td>2026-12-16</td>
                   <td>fix(web): Check the user&#x27;s rights on the server for Archive, Unarchive, Publish and Unpublish</td>
                   <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-494-fix-web-check-the-user-s-rights-on-the-server-for-archive-unarchive-publish-and-unpublish.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.177">v0.1.177</a></td>
-                  <td>2026-12-16</td>
-                  <td>fix(web): Fix the .NET 11 analyzer errors and re-apply rights on sign-in changes</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-491-fix-web-fix-the-net-11-analyzer-errors-and-re-apply-rights-on-sign-in-changes.md">Post</a></td>
                 </tr>
               </tbody>
             </table>

@@ -7,6 +7,9 @@
 // Project Name :  Web.Integration.Tests
 // =============================================
 
+using System.Security.Claims;
+
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,7 +32,8 @@ namespace Web.Integration.Tests.Fixtures;
 ///     <see cref="UserManagementCacheService" /> runs against real <see cref="IMemoryCache" /> and
 ///     <see cref="IDistributedCache" /> (in-memory, no Redis needed), and only the Auth0 boundary
 ///     (<see cref="IManagementApiClientFactory" />) is substituted, since a live Auth0 tenant isn't
-///     available in CI.
+///     available in CI. The handler reads its caller from <see cref="AuthenticationStateProvider" />, which the
+///     host registers only when a test gives it a user.
 /// </summary>
 internal sealed class UserManagementTestHost : IAsyncDisposable
 {
@@ -49,7 +53,13 @@ internal sealed class UserManagementTestHost : IAsyncDisposable
 	///     Creates a host wired with the given substituted <see cref="IManagementApiClientFactory" />.
 	/// </summary>
 	/// <param name="managementApiClientFactory">The fake Auth0 client factory the test configured.</param>
-	public static UserManagementTestHost Create(IManagementApiClientFactory managementApiClientFactory)
+	/// <param name="user">
+	///     The signed-in user the handler sees through <see cref="AuthenticationStateProvider" />. When it's
+	///     <c>null</c>, the host registers no sign-in state.
+	/// </param>
+	public static UserManagementTestHost Create(
+		IManagementApiClientFactory managementApiClientFactory,
+		ClaimsPrincipal? user = null)
 	{
 		ArgumentNullException.ThrowIfNull(managementApiClientFactory);
 
@@ -64,6 +74,11 @@ internal sealed class UserManagementTestHost : IAsyncDisposable
 		services.AddScoped<IUserManagementCacheService, UserManagementCacheService>();
 		services.AddSingleton(managementApiClientFactory);
 
+		if (user is not null)
+		{
+			services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(user));
+		}
+
 		return new UserManagementTestHost(services.BuildServiceProvider());
 	}
 
@@ -71,5 +86,13 @@ internal sealed class UserManagementTestHost : IAsyncDisposable
 	public async ValueTask DisposeAsync()
 	{
 		await _provider.DisposeAsync().ConfigureAwait(false);
+	}
+
+	private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+	{
+		public override Task<AuthenticationState> GetAuthenticationStateAsync()
+		{
+			return Task.FromResult(new AuthenticationState(user));
+		}
 	}
 }

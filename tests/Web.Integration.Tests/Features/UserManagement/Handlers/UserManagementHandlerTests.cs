@@ -7,6 +7,8 @@
 // Project Name :  Web.Integration.Tests
 // =============================================
 
+using System.Security.Claims;
+
 using Auth0.ManagementApi;
 using Auth0.ManagementApi.Core;
 using Auth0.ManagementApi.Users;
@@ -30,7 +32,8 @@ namespace Web.Integration.Tests.Features.UserManagement.Handlers;
 ///     <c>UserManagementCacheService</c>, instead of calling the handler directly. Unlike the
 ///     Article/Category handler tickets, this handler has no MongoDB dependency: it calls the Auth0
 ///     Management API, which isn't available in CI, so only <see cref="IManagementApiClientFactory" />
-///     is substituted. Business-logic edge cases (factory failure branches) are already covered at the
+///     is substituted. The host provides the signed-in user the handler checks: an Admin, or the
+///     non-Admin a test wants refused. Business-logic edge cases (factory failure branches) are already covered at the
 ///     unit level in <c>Web.Tests</c>; these tests confirm the pipeline wiring and the real cache work
 ///     for every request type the handler serves.
 /// </summary>
@@ -58,7 +61,9 @@ public class UserManagementHandlerTests
 		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
 
-		await using var host = UserManagementTestHost.Create(managementApiClientFactory);
+		await using var host = UserManagementTestHost.Create(
+			managementApiClientFactory,
+			CreateSignedInUser("admin-1", "Admin"));
 
 		// Act
 		var result = await host.Mediator.Send(new GetUsersWithRolesQuery(), TestContext.Current.CancellationToken);
@@ -113,7 +118,9 @@ public class UserManagementHandlerTests
 		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
 
-		await using var host = UserManagementTestHost.Create(managementApiClientFactory);
+		await using var host = UserManagementTestHost.Create(
+			managementApiClientFactory,
+			CreateSignedInUser("admin-1", "Admin"));
 		var command = new AssignRoleCommand("auth0|12345", "rol_abc123");
 
 		// Act
@@ -146,7 +153,9 @@ public class UserManagementHandlerTests
 		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
 
-		await using var host = UserManagementTestHost.Create(managementApiClientFactory);
+		await using var host = UserManagementTestHost.Create(
+			managementApiClientFactory,
+			CreateSignedInUser("admin-1", "Admin"));
 		var command = new RemoveRoleCommand("auth0|12345", "rol_abc123");
 
 		// Act
@@ -161,6 +170,52 @@ public class UserManagementHandlerTests
 			Arg.Any<CancellationToken>());
 	}
 
+	[Theory]
+	[InlineData("Assign")]
+	[InlineData("Remove")]
+	public async Task SendAsync_RoleChangeCommand_AsNonAdmin_ReturnsUnauthorizedWithoutCallingAuth0Async(
+		string commandKind)
+	{
+		// Arrange
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		userRolesClient.AssignAsync(Arg.Any<string>(), Arg.Any<AssignUserRolesRequestContent>(),
+				Arg.Any<RequestOptions>(), Arg.Any<CancellationToken>())
+			.Returns(new WithRawResponseTask(Task.FromResult(CreateRawResponse())));
+		userRolesClient.DeleteAsync(Arg.Any<string>(), Arg.Any<DeleteUserRolesRequestContent>(),
+				Arg.Any<RequestOptions>(), Arg.Any<CancellationToken>())
+			.Returns(new WithRawResponseTask(Task.FromResult(CreateRawResponse())));
+
+		var usersClient = Substitute.For<IUsersClient>();
+		usersClient.Roles.Returns(userRolesClient);
+
+		var managementClient = Substitute.For<IManagementApiClient>();
+		managementClient.Users.Returns(usersClient);
+
+		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
+		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
+
+		await using var host = UserManagementTestHost.Create(
+			managementApiClientFactory,
+			CreateSignedInUser("reader-1", "Reader"));
+
+		// Act
+		var result = commandKind switch
+		{
+			"Assign" => await host.Mediator.Send(
+				new AssignRoleCommand("auth0|12345", "rol_admin"),
+				TestContext.Current.CancellationToken),
+			"Remove" => await host.Mediator.Send(
+				new RemoveRoleCommand("auth0|12345", "rol_admin"),
+				TestContext.Current.CancellationToken),
+			_ => throw new ArgumentOutOfRangeException(nameof(commandKind), commandKind, "Unknown kind of command.")
+		};
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		await managementApiClientFactory.DidNotReceive().CreateAsync(Arg.Any<CancellationToken>());
+	}
+
 	/// <summary>
 	///     Creates a <see cref="RawResponse" /> without going through its constructor, since its required
 	///     <c>Headers</c> member (<c>ResponseHeaders</c>) has no accessible public constructor for tests to supply.
@@ -168,6 +223,12 @@ public class UserManagementHandlerTests
 	/// </summary>
 	private static RawResponse CreateRawResponse() =>
 		(RawResponse)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(RawResponse));
+
+	private static ClaimsPrincipal CreateSignedInUser(string userId, string role)
+	{
+		Claim[] claims = [new(ClaimTypes.NameIdentifier, userId), new(ClaimTypes.Role, role)];
+		return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
+	}
 
 	private sealed class FakePager<T>(IReadOnlyList<T> items) : Pager<T>
 	{
