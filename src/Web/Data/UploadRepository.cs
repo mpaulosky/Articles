@@ -73,7 +73,15 @@ public sealed class UploadRepository : IUploadRepository
 			}
 
 			context.Uploads.Remove(stored);
-			await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+			try
+			{
+				await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+			}
+			catch (DbUpdateConcurrencyException)
+			{
+				// Another request deleted the record between the find and this save. This context tracks only
+				// that one record, so the record is gone, which is what the caller asked for.
+			}
 		}
 	}
 }
