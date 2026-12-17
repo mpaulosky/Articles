@@ -17,14 +17,16 @@ namespace Web.Components.Features.Articles.Services;
 /// <summary>
 ///     Parses an article's <c>Content</c> markdown for uploaded image references (see
 ///     <see cref="IFileStorage" />) and produces the <see cref="ArticleImage" /> array that should
-///     replace <c>Article.ArticleImages</c> on that save. See ADR-0003.
+///     replace <c>Article.ArticleImages</c> on that save. See ADR-0003. Uploaded file names are lowercase: every
+///     file name this class returns is, however the reference or an older <see cref="ArticleImage" /> spells it.
 /// </summary>
 public static partial class ArticleImageParser
 {
 	/// <summary>
 	///     Parses <paramref name="content" /> for uploaded image references, reusing the upload
 	///     metadata (size, mime type, uploaded timestamp) of any <paramref name="previousImages" />
-	///     entry still referenced by the same URL, so unchanged images keep their recorded metadata.
+	///     entry still referenced by the same URL, so unchanged images keep their recorded metadata. Each image's
+	///     file name is recorded in lowercase; its URL stays as written.
 	/// </summary>
 	[SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "The result becomes Article.ArticleImages, which is a List.")]
 	public static List<ArticleImage> Parse(string? content, IReadOnlyList<ArticleImage> previousImages)
@@ -46,7 +48,7 @@ public static partial class ArticleImageParser
 				continue;
 			}
 
-			var fileName = match.Groups["fileName"].Value;
+			var fileName = ToStoredFileName(match.Groups["fileName"].Value);
 			var altText = match.Groups["alt"].Value;
 
 			images.Add(previousByUrl.TryGetValue(url, out var previous)
@@ -58,7 +60,7 @@ public static partial class ArticleImageParser
 	}
 
 	/// <summary>
-	///     File names of every uploaded image referenced in <paramref name="content" />, without
+	///     Lowercase file names of every uploaded image referenced in <paramref name="content" />, without
 	///     resolving their metadata. Used where only the set of currently-referenced files is
 	///     needed, such as tracking uploads that haven't been persisted to an article yet.
 	/// </summary>
@@ -71,23 +73,36 @@ public static partial class ArticleImageParser
 
 		return UploadedImagePattern()
 			.Matches(content)
-			.Select(match => match.Groups["fileName"].Value)
+			.Select(match => ToStoredFileName(match.Groups["fileName"].Value))
 			.ToHashSet(StringComparer.OrdinalIgnoreCase);
 	}
 
 	/// <summary>
 	///     File names that <paramref name="previousImages" /> referenced but
-	///     <paramref name="updatedImages" /> no longer does.
+	///     <paramref name="updatedImages" /> no longer does, compared regardless of case and returned in lowercase,
+	///     also for an image stored in upper case.
 	/// </summary>
 	public static IReadOnlySet<string> FindRemoved(
 		IReadOnlyList<ArticleImage> previousImages,
 		IReadOnlyList<ArticleImage> updatedImages)
 	{
 		var removed = new HashSet<string>(
-			previousImages.Select(image => image.FileName),
+			previousImages.Select(image => ToStoredFileName(image.FileName)),
 			StringComparer.OrdinalIgnoreCase);
 		removed.ExceptWith(updatedImages.Select(image => image.FileName));
 		return removed;
+	}
+
+	/// <summary>
+	///     The name an uploaded file is stored under: <paramref name="fileName" /> in lowercase.
+	/// </summary>
+	[SuppressMessage(
+		"Globalization",
+		"CA1308:Normalize strings to uppercase",
+		Justification = "Uploaded file names are stored in lowercase; this is that name, not a comparison key.")]
+	private static string ToStoredFileName(string fileName)
+	{
+		return fileName.ToLowerInvariant();
 	}
 
 	[GeneratedRegex(

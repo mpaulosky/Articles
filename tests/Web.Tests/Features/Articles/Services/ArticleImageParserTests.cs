@@ -118,4 +118,43 @@ public sealed class ArticleImageParserTests
 
 		ArticleImageParser.FindRemoved([a, b], []).Should().BeEquivalentTo(["a.jpg", "b.jpg"]);
 	}
+
+	[Fact]
+	public void Parse_ReferenceWrittenInUpperCase_RecordsTheLowercaseFileName()
+	{
+		// Arrange
+		const string content = "![](/uploads/A1B2.JPG)";
+
+		// Act
+		var result = ArticleImageParser.Parse(content, []);
+
+		// Assert
+		result.Should().ContainSingle().Which.FileName.Should().Be("a1b2.jpg");
+	}
+
+	[Fact]
+	public void ExtractFileNames_ReferenceWrittenInUpperCase_ReturnsTheLowercaseFileName()
+	{
+		// Arrange
+		const string content = "![](/uploads/A1B2.JPG)";
+
+		// Act
+		var result = ArticleImageParser.ExtractFileNames(content);
+
+		// Assert
+		result.Should().Equal("a1b2.jpg");
+	}
+
+	[Fact]
+	public void FindRemoved_PreviousImageStoredInUpperCase_ReturnsTheLowercaseFileName()
+	{
+		// Arrange
+		var previous = ArticleImage.Create("X.jpg", "/uploads/X.jpg", 0, string.Empty, string.Empty, DateTime.UtcNow);
+
+		// Act
+		var removed = ArticleImageParser.FindRemoved([previous], []);
+
+		// Assert
+		removed.Should().Equal("x.jpg");
+	}
 }
