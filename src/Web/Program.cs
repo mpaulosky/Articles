@@ -67,6 +67,7 @@ builder.Services.AddDbContextFactory<ArticlesMongoDbContext>(options =>
 builder.Services.AddSingleton<IImageOptimizer, ImageOptimizer>();
 builder.Services.AddScoped<IFileStorage, FileStorage>();
 builder.Services.AddScoped<ArticleRepository>();
+builder.Services.AddScoped<IUploadRepository, UploadRepository>();
 builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddHostedService<ArticleImageBackfillHostedService>();
 

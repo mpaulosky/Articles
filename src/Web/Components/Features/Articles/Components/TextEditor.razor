@@ -2,8 +2,13 @@
 @using PSC.Blazor.Components.MarkdownEditor.Enums
 @using PSC.Blazor.Components.MarkdownEditor.EventsArgs
 @using PSC.Blazor.Components.MarkdownEditor.Models
+@using Web.Components.Features.Articles.Authorization
+@using Web.Components.Features.Articles.Entities
 @using Web.Components.Features.Articles.Services
+@using Web.Data
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IUploadRepository UploadRepository
 @inject IJSRuntime JsRuntime
 @inject IFileStorage FileStorage
 @inject ILogger<TextEditor> Logger
@@ -126,8 +131,29 @@
 
 		_unconfirmedUploads.Add(fileName);
 		_pendingUploadFileName = fileName;
+		await SaveUploadRecordAsync(fileName);
 		file.UploadUrl = new Uri(new Uri(NavigationManager.BaseUri), $"/uploads/{fileName}").ToString();
 		return file;
+	}
+
+	/// <summary>
+	///     Records the signed-in user as the uploader of <paramref name="fileName" />, so that only they or an
+	///     Admin can later cause the file to be deleted by removing it from an Article. A user without an id
+	///     identifies nobody, so no record is saved, and the file is then kept on removal.
+	/// </summary>
+	private async Task SaveUploadRecordAsync(string fileName)
+	{
+		// The editor keeps no user between uploads: it reads the user afresh for each one, so it can't go stale.
+#pragma warning disable BL0013
+		var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+#pragma warning restore BL0013
+		var userId = ArticleAuthorizationService.GetCurrentUserId(state.User);
+		if (string.IsNullOrWhiteSpace(userId))
+		{
+			return;
+		}
+
+		await UploadRepository.AddAsync(new Upload(fileName, userId, DateTime.UtcNow));
 	}
 
 	/// <summary>
