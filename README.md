@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.180](https://github.com/mpaulosky/Articles/releases/tag/v0.1.180) | 2026-12-17 | fix(web): Check the user's rights on the server for Update, Delete and Create | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-500-fix-web-check-the-user-s-rights-on-the-server-for-update-delete-and-create.md) |
 | [v0.1.179](https://github.com/mpaulosky/Articles/releases/tag/v0.1.179) | 2026-12-17 | build: Target .NET 11 and its 11.x packages | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-499-build-target-net-11-and-its-11-x-packages.md) |
 | [v0.1.178](https://github.com/mpaulosky/Articles/releases/tag/v0.1.178) | 2026-12-16 | fix(web): Check the user's rights on the server for Archive, Unarchive, Publish and Unpublish | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-494-fix-web-check-the-user-s-rights-on-the-server-for-archive-unarchive-publish-and-unpublish.md) |
 | [v0.1.177](https://github.com/mpaulosky/Articles/releases/tag/v0.1.177) | 2026-12-16 | fix(web): Fix the .NET 11 analyzer errors and re-apply rights on sign-in changes | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-491-fix-web-fix-the-net-11-analyzer-errors-and-re-apply-rights-on-sign-in-changes.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.173](https://github.com/mpaulosky/Articles/releases/tag/v0.1.173) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.68 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-477-chore-workshop-reapply-the-workshop-v0-2-68.md) |
 | [v0.1.172](https://github.com/mpaulosky/Articles/releases/tag/v0.1.172) | 2026-12-15 | docs(triage): Bring the filing rules up to the Workshop's current seed | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-474-docs-triage-bring-the-filing-rules-up-to-the-workshop-s-current-seed.md) |
 | [v0.1.171](https://github.com/mpaulosky/Articles/releases/tag/v0.1.171) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.66 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-472-chore-workshop-reapply-the-workshop-v0-2-66.md) |
-| [v0.1.170](https://github.com/mpaulosky/Articles/releases/tag/v0.1.170) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.62 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-14-pr-468-chore-workshop-reapply-the-workshop-v0-2-62.md) |
 
 <!-- RELEASES_END -->
 
