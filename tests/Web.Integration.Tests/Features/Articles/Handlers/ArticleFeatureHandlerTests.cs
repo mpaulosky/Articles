@@ -274,7 +274,8 @@ public class ArticleFeatureHandlerTests
 	[Theory]
 	[InlineData("Update")]
 	[InlineData("Delete")]
-	public async Task Handle_UpdateOrDeleteRemovingAFileAnotherArticleReferences_KeepsTheFile(string commandName)
+	public async Task Handle_UpdateOrDeleteRemovingAFileAnotherArticleReferences_KeepsTheFileAndItsUploadRecord(
+		string commandName)
 	{
 		// Arrange
 		var databaseName = CreateDatabaseName();
@@ -295,7 +296,7 @@ public class ArticleFeatureHandlerTests
 			context,
 			CreateSignedInUser("author-b", "Author"),
 			fileStorage,
-			new UploadRepository(context));
+			CreateUploadRepository(databaseName));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -310,6 +311,10 @@ public class ArticleFeatureHandlerTests
 		var stored = await new ArticleRepository(readContext)
 			.GetByIdAsync(ObjectId.Parse(firstId), TestContext.Current.CancellationToken);
 		stored!.ArticleImages.Select(image => image.FileName).Should().Equal("x.jpg");
+		var upload = await CreateUploadRepository(databaseName)
+			.GetByFileNameAsync("x.jpg", TestContext.Current.CancellationToken);
+		upload.Should().NotBeNull();
+		upload!.UploaderUserId.Should().Be("author-b");
 	}
 
 	[Theory]
@@ -336,7 +341,7 @@ public class ArticleFeatureHandlerTests
 			context,
 			CreateSignedInUser("author-b", "Author"),
 			fileStorage,
-			new UploadRepository(context));
+			CreateUploadRepository(databaseName));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -372,7 +377,7 @@ public class ArticleFeatureHandlerTests
 			context,
 			CreateSignedInUser("author-b", "Author"),
 			fileStorage,
-			new UploadRepository(context));
+			CreateUploadRepository(databaseName));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -413,7 +418,7 @@ public class ArticleFeatureHandlerTests
 			context,
 			CreateSignedInUser("author-b", "Author"),
 			fileStorage,
-			new UploadRepository(context));
+			CreateUploadRepository(databaseName));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -443,7 +448,7 @@ public class ArticleFeatureHandlerTests
 			context,
 			CreateSignedInUser("author-b", "Author"),
 			fileStorage,
-			new UploadRepository(context));
+			CreateUploadRepository(databaseName));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, articleId);
@@ -456,8 +461,43 @@ public class ArticleFeatureHandlerTests
 	[Theory]
 	[InlineData("Update")]
 	[InlineData("Delete")]
-	public async Task Handle_UpdateOrDeleteByAnotherAuthorRemovingAnUploadNoOtherArticleLists_KeepsTheFile(
+	public async Task Handle_UpdateOrDeleteRemovingAFileStoredInUpperCase_DeletesTheLowercaseFilesUploadRecord(
 		string commandName)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		var articleId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-b",
+			slug: "second-article",
+			content: "Second ![](/uploads/Y.jpg) body");
+		await StoreTheFirstImageUnderTheFileNameAsync(databaseName, articleId, "Y.jpg");
+		await SaveUploadAsync(databaseName, "y.jpg", uploaderUserId: "author-b");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser("author-b", "Author"),
+			fileStorage,
+			CreateUploadRepository(databaseName));
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, articleId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().Equal("y.jpg");
+		var upload = await CreateUploadRepository(databaseName)
+			.GetByFileNameAsync("y.jpg", TestContext.Current.CancellationToken);
+		upload.Should().BeNull();
+	}
+
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	public async Task
+		Handle_UpdateOrDeleteByAnotherAuthorRemovingAnUploadNoOtherArticleLists_KeepsTheFileAndItsUploadRecord(
+			string commandName)
 	{
 		// Arrange
 		var databaseName = CreateDatabaseName();
@@ -473,7 +513,7 @@ public class ArticleFeatureHandlerTests
 			context,
 			CreateSignedInUser("author-b", "Author"),
 			fileStorage,
-			new UploadRepository(context));
+			CreateUploadRepository(databaseName));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -481,6 +521,10 @@ public class ArticleFeatureHandlerTests
 		// Assert
 		result.Success.Should().BeTrue();
 		fileStorage.DeletedFileNames.Should().BeEmpty();
+		var upload = await CreateUploadRepository(databaseName)
+			.GetByFileNameAsync("z.jpg", TestContext.Current.CancellationToken);
+		upload.Should().NotBeNull();
+		upload!.UploaderUserId.Should().Be("author-a");
 	}
 
 	[Theory]
@@ -488,10 +532,11 @@ public class ArticleFeatureHandlerTests
 	[InlineData("Delete", "author-a", "Author")]
 	[InlineData("Update", "admin-1", "Admin")]
 	[InlineData("Delete", "admin-1", "Admin")]
-	public async Task Handle_UpdateOrDeleteByTheUploaderOrAnAdminRemovingAnUploadNoOtherArticleLists_DeletesTheFile(
-		string commandName,
-		string removerUserId,
-		string removerRole)
+	public async Task
+		Handle_UpdateOrDeleteByTheUploaderOrAnAdminRemovingAnUploadNoOtherArticleLists_DeletesTheFileAndItsUploadRecord(
+			string commandName,
+			string removerUserId,
+			string removerRole)
 	{
 		// Arrange
 		var databaseName = CreateDatabaseName();
@@ -507,7 +552,7 @@ public class ArticleFeatureHandlerTests
 			context,
 			CreateSignedInUser(removerUserId, removerRole),
 			fileStorage,
-			new UploadRepository(context));
+			CreateUploadRepository(databaseName));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -515,6 +560,42 @@ public class ArticleFeatureHandlerTests
 		// Assert
 		result.Success.Should().BeTrue();
 		fileStorage.DeletedFileNames.Should().Equal("z.jpg");
+		var upload = await CreateUploadRepository(databaseName)
+			.GetByFileNameAsync("z.jpg", TestContext.Current.CancellationToken);
+		upload.Should().BeNull();
+	}
+
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	public async Task Handle_UpdateOrDeleteWhenDeletingTheFileFails_KeepsTheUploadRecord(string commandName)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		await SaveUploadAsync(databaseName, "z.jpg", uploaderUserId: "author-a");
+		var articleId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-a",
+			slug: "second-article",
+			content: "Second ![](/uploads/z.jpg) body");
+		var fileStorage = new FailingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser("author-a", "Author"),
+			fileStorage,
+			CreateUploadRepository(databaseName));
+
+		// Act
+		var act = () => RemoveTheArticlesImagesAsync(handler, commandName, articleId);
+
+		// Assert
+		(await act.Should().ThrowAsync<IOException>()).WithMessage("The file z.jpg can't be deleted.");
+		fileStorage.AttemptedFileNames.Should().Equal("z.jpg");
+		var upload = await CreateUploadRepository(databaseName)
+			.GetByFileNameAsync("z.jpg", TestContext.Current.CancellationToken);
+		upload.Should().NotBeNull();
+		upload!.UploaderUserId.Should().Be("author-a");
 	}
 
 	[Theory]
@@ -540,7 +621,7 @@ public class ArticleFeatureHandlerTests
 			context,
 			CreateSignedInUser(removerUserId, removerRole),
 			fileStorage,
-			new UploadRepository(context));
+			CreateUploadRepository(databaseName));
 
 		// Act
 		var result = await RemoveTheArticlesImagesAsync(handler, commandName, secondId);
@@ -631,6 +712,14 @@ public class ArticleFeatureHandlerTests
 	}
 
 	/// <summary>
+	///     Builds an <c>UploadRepository</c> on the named database, as the app's DI does: on the context factory.
+	/// </summary>
+	private UploadRepository CreateUploadRepository(string databaseName)
+	{
+		return new UploadRepository(_fixture.CreateContextFactory(databaseName));
+	}
+
+	/// <summary>
 	///     Creates a Draft Article written by <paramref name="authorUserId" /> on its own context of the named
 	///     database, as one request of the app would, and returns its id.
 	/// </summary>
@@ -655,13 +744,11 @@ public class ArticleFeatureHandlerTests
 
 	/// <summary>
 	///     Saves the <c>Upload</c> record of <paramref name="fileName" />, uploaded by
-	///     <paramref name="uploaderUserId" />, on its own context of the named database, as the editor's request
-	///     would.
+	///     <paramref name="uploaderUserId" />, in the named database, as the editor's request would.
 	/// </summary>
 	private async Task SaveUploadAsync(string databaseName, string fileName, string uploaderUserId)
 	{
-		await using var context = _fixture.CreateContext(databaseName);
-		await new UploadRepository(context).AddAsync(
+		await CreateUploadRepository(databaseName).AddAsync(
 			new Upload(fileName, uploaderUserId, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)),
 			TestContext.Current.CancellationToken);
 	}
@@ -728,6 +815,22 @@ public class ArticleFeatureHandlerTests
 		{
 			DeletedFileNames.Add(fileName);
 			return Task.CompletedTask;
+		}
+	}
+
+	/// <summary>
+	///     A file storage that can't delete: it records each file name it's asked to delete, and then fails.
+	/// </summary>
+	private sealed class FailingFileStorage : IFileStorage
+	{
+		public List<string> AttemptedFileNames { get; } = [];
+
+		public Task<string> AddFile(FileData fileData) => Task.FromResult(Guid.NewGuid().ToString());
+
+		public Task DeleteFile(string fileName)
+		{
+			AttemptedFileNames.Add(fileName);
+			return Task.FromException(new IOException($"The file {fileName} can't be deleted."));
 		}
 	}
 }

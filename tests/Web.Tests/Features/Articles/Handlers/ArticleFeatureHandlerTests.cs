@@ -15,6 +15,7 @@ using FluentAssertions;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 using MongoDB.Bson;
@@ -676,7 +677,7 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var fileStorage = new RecordingFileStorage();
-		var uploads = new UploadRepository(context);
+		var uploads = CreateUploadRepository(context);
 		await SaveUploadAsync(uploads, "removed.jpg", uploaderUserId: "user-1");
 		await SaveUploadAsync(uploads, "kept.jpg", uploaderUserId: "user-1");
 		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage, uploads);
@@ -706,7 +707,7 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var fileStorage = new RecordingFileStorage();
-		var uploads = new UploadRepository(context);
+		var uploads = CreateUploadRepository(context);
 		await SaveUploadAsync(uploads, "kept.jpg", uploaderUserId: "user-1");
 		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage, uploads);
 		var createCommand = ArticleTestData.CreateCommand(
@@ -735,7 +736,7 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var fileStorage = new RecordingFileStorage();
-		var uploads = new UploadRepository(context);
+		var uploads = CreateUploadRepository(context);
 		await SaveUploadAsync(uploads, "first.jpg", uploaderUserId: "user-1");
 		await SaveUploadAsync(uploads, "second.jpg", uploaderUserId: "user-1");
 		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage, uploads);
@@ -1149,6 +1150,16 @@ public class ArticleFeatureHandlerTests
 	}
 
 	/// <summary>
+	///     Builds an <c>UploadRepository</c> whose contexts are on the in-memory database of
+	///     <paramref name="context" />: each is built from that context's own options.
+	/// </summary>
+	private static UploadRepository CreateUploadRepository(ArticlesMongoDbContext context)
+	{
+		var options = (DbContextOptions<ArticlesMongoDbContext>)context.GetService<IDbContextOptions>();
+		return new UploadRepository(new SameDatabaseContextFactory(options));
+	}
+
+	/// <summary>
 	///     Builds the handler as the app's DI does, with <paramref name="user" /> as the server's signed-in user and
 	///     <paramref name="uploadRepository" />, when given, as its record of who uploaded each file.
 	/// </summary>
@@ -1231,6 +1242,15 @@ public class ArticleFeatureHandlerTests
 		public override Task<AuthenticationState> GetAuthenticationStateAsync()
 		{
 			return Task.FromResult(new AuthenticationState(user));
+		}
+	}
+
+	private sealed class SameDatabaseContextFactory(DbContextOptions<ArticlesMongoDbContext> options)
+		: IDbContextFactory<ArticlesMongoDbContext>
+	{
+		public ArticlesMongoDbContext CreateDbContext()
+		{
+			return new ArticlesMongoDbContext(options);
 		}
 	}
 
