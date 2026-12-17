@@ -52,16 +52,38 @@ public sealed class MongoContainerFixture : IAsyncLifetime
 	/// </param>
 	public ArticlesMongoDbContext CreateContext(string databaseName)
 	{
+		return new ArticlesMongoDbContext(CreateOptions(databaseName));
+	}
+
+	/// <summary>
+	///     Creates a factory of contexts against the named database, each built as <see cref="CreateContext" />
+	///     builds its own, for the code that creates a context per call, as <c>UploadRepository</c> does.
+	/// </summary>
+	/// <param name="databaseName">The name of the database, as passed to <see cref="CreateContext" />.</param>
+	public IDbContextFactory<ArticlesMongoDbContext> CreateContextFactory(string databaseName)
+	{
+		return new ContextFactory(CreateOptions(databaseName));
+	}
+
+	private DbContextOptions<ArticlesMongoDbContext> CreateOptions(string databaseName)
+	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(databaseName);
 
-		var options = new DbContextOptionsBuilder<ArticlesMongoDbContext>()
+		return new DbContextOptionsBuilder<ArticlesMongoDbContext>()
 			.UseMongoDB(_container.GetConnectionString(), databaseName)
 			// Each unique database name (one per test method) builds its own internal EF Core
 			// service provider; this pattern is intentional test isolation, not a leak, so the
 			// "many service providers" warning is expected and not something to fail tests over.
 			.ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning))
 			.Options;
+	}
 
-		return new ArticlesMongoDbContext(options);
+	private sealed class ContextFactory(DbContextOptions<ArticlesMongoDbContext> options)
+		: IDbContextFactory<ArticlesMongoDbContext>
+	{
+		public ArticlesMongoDbContext CreateDbContext()
+		{
+			return new ArticlesMongoDbContext(options);
+		}
 	}
 }
