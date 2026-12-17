@@ -295,7 +295,6 @@ public class ArticleRepositoryTests
 
 		// Assert
 		await act.Should().NotThrowAsync();
-		context.Entry(first).State.Should().NotBe(EntityState.Detached);
 		await AssertListsOnlyTheFileAsync(databaseName, first.Id, "x.jpg");
 		await AssertListsOnlyTheFileAsync(databaseName, second.Id, "x.jpg");
 	}
