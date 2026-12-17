@@ -52,6 +52,8 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.195](https://github.com/mpaulosky/Articles/releases/tag/v0.1.195) | 2026-12-17 | fix(web): Ask Auth0 that the caller is still Admin before a Role change | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-544-fix-web-ask-auth0-that-the-caller-is-still-admin-before-a-role-change.md) |
+| [v0.1.194](https://github.com/mpaulosky/Articles/releases/tag/v0.1.194) | 2026-12-17 | fix(web): Delete a removed upload only for its uploader or an Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-546-fix-web-delete-a-removed-upload-only-for-its-uploader-or-an-admin.md) |
 | [v0.1.193](https://github.com/mpaulosky/Articles/releases/tag/v0.1.193) | 2026-12-17 | test(web): Guard the change tracker clear in ArticleRepository.UpdateAsync | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-540-test-web-guard-the-change-tracker-clear-in-articlerepository-updateasync.md) |
 | [v0.1.192](https://github.com/mpaulosky/Articles/releases/tag/v0.1.192) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.1 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-541-chore-workshop-reapply-the-workshop-v0-3-1.md) |
 | [v0.1.191](https://github.com/mpaulosky/Articles/releases/tag/v0.1.191) | 2026-12-17 | chore(workshop): Send Auth0 sign-in Roles caching to a person | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-536-chore-workshop-send-auth0-sign-in-roles-caching-to-a-person.md) |
@@ -60,8 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.188](https://github.com/mpaulosky/Articles/releases/tag/v0.1.188) | 2026-12-17 | fix(service-defaults): Keep Auth0 user ids out of HttpClient traces | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md) |
 | [v0.1.187](https://github.com/mpaulosky/Articles/releases/tag/v0.1.187) | 2026-12-17 | fix(web): Check the Admin Role on the server before changing a user's Roles | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md) |
 | [v0.1.186](https://github.com/mpaulosky/Articles/releases/tag/v0.1.186) | 2026-12-17 | fix(web): Share and limit Auth0 role lookups across circuits | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md) |
-| [v0.1.185](https://github.com/mpaulosky/Articles/releases/tag/v0.1.185) | 2026-12-17 | fix(web): Clear the change tracker after each Article save | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-521-fix-web-clear-the-change-tracker-after-each-article-save.md) |
-| [v0.1.184](https://github.com/mpaulosky/Articles/releases/tag/v0.1.184) | 2026-12-17 | chore(workshop): Run up to three jobs at once | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-517-chore-workshop-run-up-to-three-jobs-at-once.md) |
 
 <!-- RELEASES_END -->
 

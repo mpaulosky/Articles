@@ -349,6 +349,22 @@
           <ul class="post-grid">
             <li class="post-card">
               <article>
+                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.195</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-544-fix-web-ask-auth0-that-the-caller-is-still-admin-before-a-role-change.md">fix(web): Ask Auth0 that the caller is still Admin before a Role change</a></h3>
+                <p class="post-excerpt">AssignRoleCommand and RemoveRoleCommand trusted only the circuit&#x27;s cached principal, which Auth0 rechecks every 5 minutes. An Admin whose Role was just removed could still change Roles in that…</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/544">PR #544</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
+                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.194</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-546-fix-web-delete-a-removed-upload-only-for-its-uploader-or-an-admin.md">fix(web): Delete a removed upload only for its uploader or an Admin</a></h3>
+                <p class="post-excerpt">Removing an image from an Article deleted the uploaded file whenever no other saved Article listed it, so another Author could delete an upload that wasn&#x27;t saved anywhere yet. The editor now records…</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/546">PR #546</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
                 <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.193</span></p>
                 <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-540-test-web-guard-the-change-tracker-clear-in-articlerepository-updateasync.md">test(web): Guard the change tracker clear in ArticleRepository.UpdateAsync</a></h3>
                 <p class="post-excerpt">ArticleRepository.UpdateAsync clears EF Core&#x27;s change tracker after it saves, but no test failed without that line. This adds the test that guards it.</p>
@@ -411,22 +427,6 @@
                 <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/522">PR #522</a></p>
               </article>
             </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.185</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-521-fix-web-clear-the-change-tracker-after-each-article-save.md">fix(web): Clear the change tracker after each Article save</a></h3>
-                <p class="post-excerpt">One context per circuit kept every Article it saved tracked. An ArticleImage is keyed on FileName alone, so two tracked Articles listing the same file clashed (&quot;another instance with the same key…</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/521">PR #521</a></p>
-              </article>
-            </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.184</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-517-chore-workshop-run-up-to-three-jobs-at-once.md">chore(workshop): Run up to three jobs at once</a></h3>
-                <p class="post-excerpt">The Workshop can now have three jobs active at once, up from two.</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/517">PR #517</a></p>
-              </article>
-            </li>
           </ul>
           <!-- BLOGS_HTML_END -->
         </section>
@@ -445,6 +445,18 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.195">v0.1.195</a></td>
+                  <td>2026-12-17</td>
+                  <td>fix(web): Ask Auth0 that the caller is still Admin before a Role change</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-544-fix-web-ask-auth0-that-the-caller-is-still-admin-before-a-role-change.md">Post</a></td>
+                </tr>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.194">v0.1.194</a></td>
+                  <td>2026-12-17</td>
+                  <td>fix(web): Delete a removed upload only for its uploader or an Admin</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-546-fix-web-delete-a-removed-upload-only-for-its-uploader-or-an-admin.md">Post</a></td>
+                </tr>
                 <tr>
                   <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.193">v0.1.193</a></td>
                   <td>2026-12-17</td>
@@ -492,18 +504,6 @@
                   <td>2026-12-17</td>
                   <td>fix(web): Share and limit Auth0 role lookups across circuits</td>
                   <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-522-fix-web-share-and-limit-auth0-role-lookups-across-circuits.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.185">v0.1.185</a></td>
-                  <td>2026-12-17</td>
-                  <td>fix(web): Clear the change tracker after each Article save</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-521-fix-web-clear-the-change-tracker-after-each-article-save.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.184">v0.1.184</a></td>
-                  <td>2026-12-17</td>
-                  <td>chore(workshop): Run up to three jobs at once</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-517-chore-workshop-run-up-to-three-jobs-at-once.md">Post</a></td>
                 </tr>
               </tbody>
             </table>
