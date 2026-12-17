@@ -65,6 +65,39 @@ public class ArticleAuthorizationServiceTests
 		canEditOther.Should().BeFalse();
 	}
 
+	[Theory]
+	[InlineData("", "")]
+	[InlineData("  ", "  ")]
+	[InlineData("", "author-1")]
+	public void CanEditArticle_ReturnsFalse_WhenAuthorOrArticleAuthorUserIdIsBlank(
+		string userId,
+		string articleAuthorUserId)
+	{
+		// Arrange
+		var author = CreateUser(userId, "Author");
+		var article = CreateArticle("article-5", "Article without an owner", articleAuthorUserId, published: true);
+
+		// Act
+		var canEdit = ArticleAuthorizationService.CanEditArticle(author, article);
+
+		// Assert
+		canEdit.Should().BeFalse();
+	}
+
+	[Fact]
+	public void CanEditArticle_AllowsAdminToEditArticleWithBlankAuthorUserId()
+	{
+		// Arrange
+		var admin = CreateUser("admin-1", "Admin");
+		var article = CreateArticle("article-6", "Article without an owner", string.Empty, published: true);
+
+		// Act
+		var canEdit = ArticleAuthorizationService.CanEditArticle(admin, article);
+
+		// Assert
+		canEdit.Should().BeTrue();
+	}
+
 	[Fact]
 	public void CanViewArticle_AuthorCanViewAllArticles_IncludingOthersUnpublishedWork()
 	{

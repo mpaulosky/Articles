@@ -194,7 +194,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var host = CreateHost(CreateAdminUser());
-		var created = await host.Mediator.Send(CreateCommand("first-article"), TestContext.Current.CancellationToken);
+		var created = await host.Mediator.Send(CreateCommand("first-article", authorUserId: "admin-1"), TestContext.Current.CancellationToken);
 
 		// Act
 		var result = await host.Mediator.Send(
@@ -212,7 +212,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var host = CreateHost(CreateAdminUser());
-		var created = await host.Mediator.Send(CreateCommand("first-article"), TestContext.Current.CancellationToken);
+		var created = await host.Mediator.Send(CreateCommand("first-article", authorUserId: "admin-1"), TestContext.Current.CancellationToken);
 		await host.Mediator.Send(new PublishArticleCommand(created.Value!.Id), TestContext.Current.CancellationToken);
 
 		// Act
@@ -231,7 +231,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var host = CreateHost(CreateAdminUser());
-		var created = await host.Mediator.Send(CreateCommand("first-article"), TestContext.Current.CancellationToken);
+		var created = await host.Mediator.Send(CreateCommand("first-article", authorUserId: "admin-1"), TestContext.Current.CancellationToken);
 
 		// Act
 		var result = await host.Mediator.Send(
@@ -248,7 +248,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var host = CreateHost(CreateAdminUser());
-		var created = await host.Mediator.Send(CreateCommand("first-article"), TestContext.Current.CancellationToken);
+		var created = await host.Mediator.Send(CreateCommand("first-article", authorUserId: "admin-1"), TestContext.Current.CancellationToken);
 		await host.Mediator.Send(new ArchiveArticleCommand(created.Value!.Id), TestContext.Current.CancellationToken);
 
 		// Act
@@ -261,19 +261,42 @@ public class ArticleFeatureHandlerTests
 		result.Value!.IsArchived.Should().BeFalse();
 	}
 
-	private static CreateArticleCommand CreateCommand(string slug)
+	private static CreateArticleCommand CreateCommand(string slug, string authorUserId = "user-1")
 	{
-		return ArticleTestData.CreateCommand(title: "First Article", slug: slug, category: CategoryDto.Empty);
+		return ArticleTestData.CreateCommand(
+			title: "First Article",
+			slug: slug,
+			author: AuthorTestData.Create(userId: authorUserId),
+			category: CategoryDto.Empty);
 	}
 
 	private static ClaimsPrincipal CreateAdminUser()
 	{
-		Claim[] claims = [new(ClaimTypes.NameIdentifier, "admin-1"), new(ClaimTypes.Role, "Admin")];
+		return CreateSignedInUser("admin-1", "Admin");
+	}
+
+	/// <summary>
+	///     The Author <c>user-1</c>, whose id is the default Author snapshot of <see cref="ArticleTestData" />.
+	/// </summary>
+	private static ClaimsPrincipal CreateAuthorUser()
+	{
+		return CreateSignedInUser("user-1", "Author");
+	}
+
+	private static ClaimsPrincipal CreateSignedInUser(string userId, string role)
+	{
+		Claim[] claims = [new(ClaimTypes.NameIdentifier, userId), new(ClaimTypes.Role, role)];
 		return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
 	}
 
+	/// <summary>
+	///     Builds the host with <paramref name="user" /> as the signed-in user, or the Author <c>user-1</c>.
+	/// </summary>
 	private MediatorTestHost CreateHost(ClaimsPrincipal? user = null)
 	{
-		return MediatorTestHost.Create(_fixture, $"{nameof(ArticleFeatureHandlerTests)}-{Guid.NewGuid()}", user);
+		return MediatorTestHost.Create(
+			_fixture,
+			$"{nameof(ArticleFeatureHandlerTests)}-{Guid.NewGuid()}",
+			user ?? CreateAuthorUser());
 	}
 }
