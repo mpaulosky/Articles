@@ -214,7 +214,8 @@ internal sealed class ArticleFeatureHandler(
 	///     Removes uploaded images that <paramref name="previousImages" /> referenced but
 	///     <paramref name="updatedImages" /> no longer does, once that change is actually persisted. A removed file
 	///     that any Article other than <paramref name="articleId" /> still lists in its ArticleImages, in any state,
-	///     is kept; only a file no other Article lists is deleted.
+	///     is kept; only a file no other Article lists is deleted. File names are compared regardless of case, and
+	///     the file is deleted under its lowercase name.
 	/// </summary>
 	private async Task DeleteOrphanedImagesAsync(
 		ObjectId articleId,
