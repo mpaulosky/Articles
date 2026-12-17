@@ -7,6 +7,8 @@
 // Project Name :  Web.Integration.Tests
 // =============================================
 
+using MongoDB.Driver;
+
 using Web.Components.Features.Articles.Entities;
 using Web.Components.Features.AuthInfo.Entities;
 using Web.Integration.Tests.Fixtures;
@@ -243,6 +245,93 @@ public class ArticleRepositoryTests
 		retrieved.Should().BeNull();
 	}
 
+	[Fact]
+	public async Task AddAsync_SecondArticleListsTheSameFileInOneContext_BothArticlesListTheFile()
+	{
+		// Arrange
+		var databaseName = NewDatabaseName();
+		await using var context = _fixture.CreateContext(databaseName);
+		var repository = new ArticleRepository(context);
+		var first = Article.Create(
+			"First",
+			"Has ![](/uploads/x.jpg) image",
+			new AuthorDto("user-1", "Author", "author@example.com"));
+		var second = Article.Create(
+			"Second",
+			"Also ![](/uploads/x.jpg) image",
+			new AuthorDto("user-2", "Author 2", "author2@example.com"));
+		await repository.AddAsync(first, TestContext.Current.CancellationToken);
+
+		// Act
+		var act = () => repository.AddAsync(second, TestContext.Current.CancellationToken);
+
+		// Assert
+		await act.Should().NotThrowAsync();
+		await AssertListsOnlyTheFileAsync(databaseName, first.Id, "x.jpg");
+		await AssertListsOnlyTheFileAsync(databaseName, second.Id, "x.jpg");
+	}
+
+	[Fact]
+	public async Task UpdateAsync_ArticleGainsAFileAnotherTrackedArticleLists_BothArticlesListTheFile()
+	{
+		// Arrange
+		var databaseName = NewDatabaseName();
+		await using var context = _fixture.CreateContext(databaseName);
+		var repository = new ArticleRepository(context);
+		var first = Article.Create(
+			"First",
+			"Has ![](/uploads/x.jpg) image",
+			new AuthorDto("user-1", "Author", "author@example.com"));
+		var second = Article.Create(
+			"Second",
+			"No image here",
+			new AuthorDto("user-2", "Author 2", "author2@example.com"));
+		await repository.AddAsync(first, TestContext.Current.CancellationToken);
+		await repository.AddAsync(second, TestContext.Current.CancellationToken);
+		second.Update("Second", "Now ![](/uploads/x.jpg) image");
+
+		// Act
+		var act = () => repository.UpdateAsync(second, TestContext.Current.CancellationToken);
+
+		// Assert
+		await act.Should().NotThrowAsync();
+		context.Entry(first).State.Should().NotBe(EntityState.Detached);
+		await AssertListsOnlyTheFileAsync(databaseName, first.Id, "x.jpg");
+		await AssertListsOnlyTheFileAsync(databaseName, second.Id, "x.jpg");
+	}
+
+	[Fact]
+	public async Task AddAsync_ArticleListsAnImage_StoresTheImageWithOnlyItsOwnFields()
+	{
+		// Arrange
+		var databaseName = NewDatabaseName();
+		await using var context = _fixture.CreateContext(databaseName);
+		var repository = new ArticleRepository(context);
+		var article = Article.Create(
+			"Title",
+			"Has ![](/uploads/x.jpg) image",
+			new AuthorDto("user-1", "Author", "author@example.com"));
+
+		// Act
+		await repository.AddAsync(article, TestContext.Current.CancellationToken);
+
+		// Assert
+		var document = await new MongoClient(_fixture.ConnectionString)
+			.GetDatabase(databaseName)
+			.GetCollection<BsonDocument>("articles")
+			.Find(Builders<BsonDocument>.Filter.Eq("_id", article.Id))
+			.SingleAsync(TestContext.Current.CancellationToken);
+		var images = document["articleImages"].AsBsonArray;
+		images.Should().ContainSingle();
+		images[0].AsBsonDocument.Names.Should().BeEquivalentTo(
+			"fileName",
+			"url",
+			"sizeInBytes",
+			"mimeType",
+			"altText",
+			"uploadedAt");
+	}
+
 	[Theory]
 	[InlineData("Draft")]
 	[InlineData("Published")]
@@ -325,6 +414,14 @@ public class ArticleRepositoryTests
 		return $"{nameof(ArticleRepositoryTests)}-{Guid.NewGuid()}";
 	}
 
+	private async Task AssertListsOnlyTheFileAsync(string databaseName, ObjectId articleId, string fileName)
+	{
+		await using var verifyContext = _fixture.CreateContext(databaseName);
+		var stored = await verifyContext.Articles.AsNoTracking()
+			.FirstAsync(a => a.Id == articleId, TestContext.Current.CancellationToken);
+		stored.ArticleImages.Should().ContainSingle().Which.FileName.Should().Be(fileName);
+	}
+
 	private Task<Article> AddArticleAsync(string databaseName, string title, string content)
 	{
 		return AddArticleAsync(
@@ -333,8 +430,7 @@ public class ArticleRepositoryTests
 	}
 
 	/// <summary>
-	///     Adds <paramref name="article" /> through its own context: one context can't track two Articles that list
-	///     the same file, since an ArticleImage's key is its file name.
+	///     Adds <paramref name="article" /> through its own context, as a separate request would.
 	/// </summary>
 	private async Task<Article> AddArticleAsync(string databaseName, Article article)
 	{
