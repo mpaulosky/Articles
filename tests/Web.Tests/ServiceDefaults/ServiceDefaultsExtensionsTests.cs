@@ -38,6 +38,9 @@ public class ServiceDefaultsExtensionsTests
 	[InlineData("Auth0Management:Domain", "articles-mgmt.us.auth0.com", "articles-mgmt.us.auth0.com")]
 	[InlineData("Auth0:Management:Domain", "articles-legacy.eu.auth0.com", "articles-legacy.eu.auth0.com")]
 	[InlineData("Auth0:Domain", "Articles-Test.US.Auth0.com", "articles-test.us.auth0.com")]
+	[InlineData("Auth0:Domain", "articles-test.us.auth0.com/", "articles-test.us.auth0.com")]
+	[InlineData("Auth0:Domain", "articles-test.us.auth0.com:443", "articles-test.us.auth0.com")]
+	[InlineData("Auth0:Domain", "articles-test.us.auth0.com.", "articles-test.us.auth0.com")]
 	public async Task ConfigureOpenTelemetry_RequestToAuth0Host_ExportsNoSpanHoldingTheUserId(
 		string key, string configuredDomain, string requestHost)
 	{
