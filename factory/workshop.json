@@ -1,7 +1,7 @@
 {
 	"source": "mpaulosky/workshop",
-	"version": "v0.2.71",
-	"commit": "820d427dc64f365d52e1f5dc0ac0fbb87d5b114c",
+	"version": "v0.3.1",
+	"commit": "ec3521eff525cd6cd3990bf014699635e64f1d5e",
 	"owned": [
 		"factory/src/",
 		"factory/bin/",
@@ -22,6 +22,7 @@
 		"factory/Directory.Packages.props",
 		"factory/checks.sh",
 		"factory/release-docs-only.sh",
+		"factory/install-chromium.sh",
 		"factory/labels.tsv",
 		".github/workflows/release.yml",
 		".github/workflows/backfill-blog-posts.yml",
