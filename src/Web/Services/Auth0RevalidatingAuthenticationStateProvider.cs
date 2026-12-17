@@ -28,9 +28,10 @@ namespace Web.Services;
 ///     The circuit's user comes from the cookie, whose Roles are frozen at sign-in, so a reload alone would bring back
 ///     a Role Auth0 has since removed: the first check runs before the circuit gets the user. Each check compares every
 ///     Role claim the app's Role checks read (<see cref="RoleClaimsHelper.GetRoles" />), ignoring case, with Auth0's
-///     current Roles, read afresh from the Management API each time, so a Role removed a moment ago is never let
-///     through. Any failure to confirm the user signs the circuit out (fails closed), and so does a sign-in check Auth0
-///     doesn't answer within ten seconds. Nothing here logs a claim value.
+///     Roles. The revalidation reads them afresh from the Management API each time; the sign-in check reuses a lookup
+///     from the last minute (<see cref="Auth0SignInRolesCache" />), since a page load starts two circuits and Auth0
+///     rate-limits the lookups. Any failure to confirm the user signs the circuit out (fails closed), and so does a
+///     sign-in check Auth0 doesn't answer within ten seconds. Nothing here logs a claim value.
 /// </remarks>
 internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	: RevalidatingServerAuthenticationStateProvider, IHostEnvironmentAuthenticationStateProvider
@@ -45,14 +46,17 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 
 	private readonly IManagementApiClientFactory managementApiClientFactory;
 
+	private readonly Auth0SignInRolesCache signInRoles;
+
 	private readonly ILogger logger;
 
 	private readonly TimeSpan signInTimeout;
 
 	public Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
-		IManagementApiClientFactory managementApiClientFactory)
-		: this(loggerFactory, managementApiClientFactory, DefaultInterval, DefaultSignInTimeout)
+		IManagementApiClientFactory managementApiClientFactory,
+		Auth0SignInRolesCache signInRoles)
+		: this(loggerFactory, managementApiClientFactory, signInRoles, DefaultInterval, DefaultSignInTimeout)
 	{
 	}
 
@@ -62,11 +66,13 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	internal Auth0RevalidatingAuthenticationStateProvider(
 		ILoggerFactory loggerFactory,
 		IManagementApiClientFactory managementApiClientFactory,
+		Auth0SignInRolesCache signInRoles,
 		TimeSpan revalidationInterval,
 		TimeSpan signInTimeout)
 		: base(loggerFactory)
 	{
 		this.managementApiClientFactory = managementApiClientFactory;
+		this.signInRoles = signInRoles;
 		logger = loggerFactory.CreateLogger<Auth0RevalidatingAuthenticationStateProvider>();
 		RevalidationInterval = revalidationInterval;
 		this.signInTimeout = signInTimeout;
@@ -96,7 +102,7 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	{
 		try
 		{
-			return await ConfirmAsync(authenticationState.User, cancellationToken).ConfigureAwait(false);
+			return await ConfirmAsync(authenticationState.User, atSignIn: false, cancellationToken).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
@@ -106,11 +112,11 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 	}
 
 	/// <summary>
-	///     Whether Auth0 still lists every Role the user holds; throws <see cref="OperationCanceledException" /> only
-	///     when <paramref name="cancellationToken" /> is cancelled, and answers <see langword="false" /> on any other
-	///     failure.
+	///     Whether Auth0 still lists every Role the user holds, from a recent lookup when <paramref name="atSignIn" />;
+	///     throws <see cref="OperationCanceledException" /> only when <paramref name="cancellationToken" /> is
+	///     cancelled, and answers <see langword="false" /> on any other failure.
 	/// </summary>
-	private async Task<bool> ConfirmAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
+	private async Task<bool> ConfirmAsync(ClaimsPrincipal user, bool atSignIn, CancellationToken cancellationToken)
 	{
 		var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -120,11 +126,15 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 			return false;
 		}
 
-		HashSet<string> auth0Roles;
+		IReadOnlySet<string>? auth0Roles = null;
 
 		try
 		{
-			auth0Roles = await ListAuth0RolesAsync(userId, cancellationToken).ConfigureAwait(false);
+			if (!atSignIn || !signInRoles.TryGet(userId, out auth0Roles))
+			{
+				auth0Roles = await ListAuth0RolesAsync(userId, cancellationToken).ConfigureAwait(false);
+				signInRoles.Set(userId, auth0Roles);
+			}
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
@@ -135,6 +145,7 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 		catch (Exception)
 #pragma warning restore CA1031
 		{
+			signInRoles.Remove(userId);
 			LogLookupFailed();
 			return false;
 		}
@@ -163,7 +174,8 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 			try
 			{
 				// WaitAsync ends the wait even when a lookup ignores its token.
-				confirmed = await ConfirmAsync(state.User, timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false);
+				confirmed = await ConfirmAsync(state.User, atSignIn: true, timeout.Token).WaitAsync(timeout.Token)
+					.ConfigureAwait(false);
 			}
 			catch (OperationCanceledException) when (timeout.IsCancellationRequested)
 			{
