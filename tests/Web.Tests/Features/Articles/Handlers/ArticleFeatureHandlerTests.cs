@@ -20,6 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Bson;
 
 using Web.Components.Features.Articles.Commands;
+using Web.Components.Features.Articles.Entities;
 using Web.Components.Features.Articles.Handlers;
 using Web.Components.Features.Articles.Queries;
 using Web.Components.Features.Articles.Services;
@@ -37,7 +38,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var context = CreateContext();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context));
+		var handler = CreateHandler(context, CreateSignedInUser("user-42", "Author"));
 		var category = CategoryTestData.Dto(categoryName: "Technology", slug: "technology");
 		var command = ArticleTestData.CreateCommand(
 			title: "My first article",
@@ -63,7 +64,8 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var context = CreateContext();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context));
+		var handler = CreateHandler(context, CreateSignedInUser("user-10", "Author"));
+		var secondHandler = CreateHandler(context, CreateSignedInUser("user-20", "Author"));
 		var first = ArticleTestData.CreateCommand(
 			title: "First article",
 			slug: "first-article",
@@ -77,7 +79,7 @@ public class ArticleFeatureHandlerTests
 			author: AuthorTestData.Create(userId: "user-20", name: "Second Author", email: "two@example.com"),
 			category: CategoryTestData.Dto(categoryName: "News", slug: "news"));
 		await handler.Handle(first, TestContext.Current.CancellationToken);
-		await handler.Handle(second, TestContext.Current.CancellationToken);
+		await secondHandler.Handle(second, TestContext.Current.CancellationToken);
 
 		// Act
 		var result = await handler.Handle(new GetArticlesQuery(), TestContext.Current.CancellationToken);
@@ -142,7 +144,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var context = CreateContext();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context));
+		var handler = CreateHandler(context, CreateSignedInUser("author-1", "Author"));
 		var createCommand = ArticleTestData.CreateCommand(
 			title: "Existing Article",
 			slug: "existing-article",
@@ -183,7 +185,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var context = CreateContext();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context));
+		var handler = CreateHandler(context, CreateSignedInUser("author-1", "Author"));
 		var createCommand = ArticleTestData.CreateCommand(
 			title: "Existing Article",
 			slug: "existing-article",
@@ -258,7 +260,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var context = CreateContext();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context));
+		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"));
 		var category1 = CategoryTestData.Dto(categoryName: "Cat1", slug: "cat1");
 		var category2 = CategoryTestData.Dto(categoryName: "Cat2", slug: "cat2");
 
@@ -291,7 +293,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var context = CreateContext();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context));
+		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"));
 		var category = CategoryTestData.Dto(categoryName: "Cat1", slug: "cat1");
 
 		var createCommand = ArticleTestData.CreateCommand(
@@ -356,7 +358,7 @@ public class ArticleFeatureHandlerTests
 	{
 		// Arrange
 		await using var context = CreateContext();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context));
+		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"));
 		var createCommand = ArticleTestData.CreateCommand(title: "To Delete", slug: "to-delete", content: "Content to delete");
 		var created = await handler.Handle(createCommand, TestContext.Current.CancellationToken);
 
@@ -378,7 +380,11 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var handler = CreateHandler(context, CreateAdminUser());
-		var createCommand = ArticleTestData.CreateCommand(title: "Draft Article", slug: "draft-article", content: "Draft content");
+		var createCommand = ArticleTestData.CreateCommand(
+			title: "Draft Article",
+			slug: "draft-article",
+			content: "Draft content",
+			author: AuthorTestData.Create(userId: "admin-1"));
 		var created = await handler.Handle(createCommand, TestContext.Current.CancellationToken);
 
 		var command = new PublishArticleCommand(created.Value!.Id);
@@ -430,7 +436,11 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var handler = CreateHandler(context, CreateAdminUser());
-		var createCommand = ArticleTestData.CreateCommand(title: "Live Article", slug: "live-article", content: "Live content");
+		var createCommand = ArticleTestData.CreateCommand(
+			title: "Live Article",
+			slug: "live-article",
+			content: "Live content",
+			author: AuthorTestData.Create(userId: "admin-1"));
 		var created = await handler.Handle(createCommand, TestContext.Current.CancellationToken);
 		await handler.Handle(new PublishArticleCommand(created.Value!.Id), TestContext.Current.CancellationToken);
 
@@ -483,7 +493,11 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var handler = CreateHandler(context, CreateAdminUser());
-		var createCommand = ArticleTestData.CreateCommand(title: "Article To Archive", slug: "article-to-archive", content: "Content");
+		var createCommand = ArticleTestData.CreateCommand(
+			title: "Article To Archive",
+			slug: "article-to-archive",
+			content: "Content",
+			author: AuthorTestData.Create(userId: "admin-1"));
 		var created = await handler.Handle(createCommand, TestContext.Current.CancellationToken);
 
 		var command = new ArchiveArticleCommand(created.Value!.Id);
@@ -502,7 +516,11 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var handler = CreateHandler(context, CreateAdminUser());
-		var createCommand = ArticleTestData.CreateCommand(title: "Live Archived Article", slug: "live-archived-article", content: "Content");
+		var createCommand = ArticleTestData.CreateCommand(
+			title: "Live Archived Article",
+			slug: "live-archived-article",
+			content: "Content",
+			author: AuthorTestData.Create(userId: "admin-1"));
 		var created = await handler.Handle(createCommand, TestContext.Current.CancellationToken);
 		await handler.Handle(new PublishArticleCommand(created.Value!.Id), TestContext.Current.CancellationToken);
 
@@ -523,7 +541,11 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var handler = CreateHandler(context, CreateAdminUser());
-		var createCommand = ArticleTestData.CreateCommand(title: "Already Archived Article", slug: "already-archived-article", content: "Content");
+		var createCommand = ArticleTestData.CreateCommand(
+			title: "Already Archived Article",
+			slug: "already-archived-article",
+			content: "Content",
+			author: AuthorTestData.Create(userId: "admin-1"));
 		var created = await handler.Handle(createCommand, TestContext.Current.CancellationToken);
 		await handler.Handle(new ArchiveArticleCommand(created.Value!.Id), TestContext.Current.CancellationToken);
 
@@ -575,7 +597,11 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var handler = CreateHandler(context, CreateAdminUser());
-		var createCommand = ArticleTestData.CreateCommand(title: "Article To Unarchive", slug: "article-to-unarchive", content: "Content");
+		var createCommand = ArticleTestData.CreateCommand(
+			title: "Article To Unarchive",
+			slug: "article-to-unarchive",
+			content: "Content",
+			author: AuthorTestData.Create(userId: "admin-1"));
 		var created = await handler.Handle(createCommand, TestContext.Current.CancellationToken);
 		await handler.Handle(new ArchiveArticleCommand(created.Value!.Id), TestContext.Current.CancellationToken);
 
@@ -595,7 +621,11 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var handler = CreateHandler(context, CreateAdminUser());
-		var createCommand = ArticleTestData.CreateCommand(title: "Already Unarchived Article", slug: "already-unarchived-article", content: "Content");
+		var createCommand = ArticleTestData.CreateCommand(
+			title: "Already Unarchived Article",
+			slug: "already-unarchived-article",
+			content: "Content",
+			author: AuthorTestData.Create(userId: "admin-1"));
 		var created = await handler.Handle(createCommand, TestContext.Current.CancellationToken);
 
 		var command = new UnarchiveArticleCommand(created.Value!.Id);
@@ -646,7 +676,7 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var fileStorage = new RecordingFileStorage();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context), fileStorage: fileStorage);
+		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage);
 		var createCommand = ArticleTestData.CreateCommand(
 			title: "Initial Title",
 			slug: "initial-title",
@@ -673,7 +703,7 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var fileStorage = new RecordingFileStorage();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context), fileStorage: fileStorage);
+		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage);
 		var createCommand = ArticleTestData.CreateCommand(
 			title: "Initial Title",
 			slug: "initial-title",
@@ -700,7 +730,7 @@ public class ArticleFeatureHandlerTests
 		// Arrange
 		await using var context = CreateContext();
 		var fileStorage = new RecordingFileStorage();
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context), fileStorage: fileStorage);
+		var handler = CreateHandler(context, CreateSignedInUser("user-1", "Author"), fileStorage);
 		var createCommand = ArticleTestData.CreateCommand(
 			title: "To Delete",
 			slug: "to-delete",
@@ -836,10 +866,238 @@ public class ArticleFeatureHandlerTests
 	}
 
 	[Theory]
+	[InlineData("Reader")]
+	[InlineData("Author")]
+	[InlineData("Anonymous")]
+	public async Task Handle_UpdateArticleCommandFromUserWhoCannotEdit_ReturnsUnauthorizedAndLeavesArticleUnchanged(
+		string userKind)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var articleId = await CreateArticleAsync(context, authorUserId: "author-2");
+		var handler = CreateHandler(context, CreateUser(userKind, userId: "author-1"));
+		var command = ArticleTestData.UpdateCommand(
+			articleId,
+			title: "Updated Title",
+			slug: "updated-title",
+			content: "Updated content here.");
+
+		// Act
+		var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You don't have permission to change this article.");
+		var stored = await handler.Handle(new GetArticleByIdQuery(articleId), TestContext.Current.CancellationToken);
+		stored.Value!.Title.Should().Be("My first article");
+		stored.Value.Content.Should().Be("This is the article body.");
+	}
+
+	[Theory]
+	[InlineData("Reader")]
+	[InlineData("Author")]
+	[InlineData("Anonymous")]
+	public async Task Handle_DeleteArticleCommandFromUserWhoCannotEdit_ReturnsUnauthorizedAndKeepsArticleAndImages(
+		string userKind)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var articleId = await CreateArticleAsync(
+			context,
+			authorUserId: "author-2",
+			content: "Has ![](https://example.com/uploads/kept.jpg) image");
+		var fileStorage = new RecordingFileStorage();
+		var handler = CreateHandler(context, CreateUser(userKind, userId: "author-1"), fileStorage);
+
+		// Act
+		var result = await handler.Handle(new DeleteArticleCommand(articleId), TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You don't have permission to change this article.");
+		var stored = await handler.Handle(new GetArticleByIdQuery(articleId), TestContext.Current.CancellationToken);
+		stored.Success.Should().BeTrue();
+		stored.Value!.Id.Should().Be(articleId);
+		fileStorage.DeletedFileNames.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData("Admin")]
+	[InlineData("Author")]
+	public async Task Handle_UpdateArticleCommandFromAdminOrOwnAuthor_UpdatesArticle(string userKind)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var articleId = await CreateArticleAsync(context, authorUserId: "author-1");
+		var handler = CreateHandler(context, CreateUser(userKind, userId: "author-1"));
+		var command = ArticleTestData.UpdateCommand(
+			articleId,
+			title: "Updated Title",
+			slug: "updated-title",
+			content: "Updated content here.");
+
+		// Act
+		var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		var stored = await handler.Handle(new GetArticleByIdQuery(articleId), TestContext.Current.CancellationToken);
+		stored.Value!.Title.Should().Be("Updated Title");
+	}
+
+	[Theory]
+	[InlineData("Admin")]
+	[InlineData("Author")]
+	public async Task Handle_DeleteArticleCommandFromAdminOrOwnAuthor_DeletesArticle(string userKind)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var articleId = await CreateArticleAsync(context, authorUserId: "author-1");
+		var handler = CreateHandler(context, CreateUser(userKind, userId: "author-1"));
+
+		// Act
+		var result = await handler.Handle(new DeleteArticleCommand(articleId), TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		var stored = await handler.Handle(new GetArticleByIdQuery(articleId), TestContext.Current.CancellationToken);
+		stored.Success.Should().BeFalse();
+		stored.ErrorCode.Should().Be(ResultErrorCode.NotFound);
+	}
+
+	[Theory]
+	[InlineData("Reader")]
+	[InlineData("Anonymous")]
+	public async Task Handle_CreateArticleCommandFromUserWhoCannotCreate_ReturnsUnauthorizedAndStoresNothing(
+		string userKind)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var handler = CreateHandler(context, CreateUser(userKind, userId: "reader-1"));
+		var command = ArticleTestData.CreateCommand(author: AuthorTestData.Create(userId: "reader-1"));
+
+		// Act
+		var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You don't have permission to create articles.");
+		var stored = await handler.Handle(new GetArticlesQuery(), TestContext.Current.CancellationToken);
+		stored.Value.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData("Author")]
+	[InlineData("Admin")]
+	public async Task Handle_CreateArticleCommandWithAnotherUsersAuthorSnapshot_ReturnsUnauthorizedAndStoresNothing(
+		string userKind)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var handler = CreateHandler(context, CreateUser(userKind, userId: "author-1"));
+		var command = ArticleTestData.CreateCommand(author: AuthorTestData.Create(userId: "author-2"));
+
+		// Act
+		var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You can only create articles as yourself.");
+		var stored = await handler.Handle(new GetArticlesQuery(), TestContext.Current.CancellationToken);
+		stored.Value.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task Handle_CreateArticleCommandWithoutAuthorSnapshot_ReturnsUnauthorizedAndStoresNothing()
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var handler = CreateHandler(context, CreateUser("Author", userId: "author-1"));
+		var command = new CreateArticleCommand("My first article", "my-first-article", "This is the article body.", null!);
+
+		// Act
+		var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You can only create articles as yourself.");
+		var stored = await handler.Handle(new GetArticlesQuery(), TestContext.Current.CancellationToken);
+		stored.Value.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("  ")]
+	public async Task Handle_CreateArticleCommandFromAuthorWithBlankUserId_ReturnsUnauthorizedAndStoresNothing(
+		string blankUserId)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var handler = CreateHandler(context, CreateSignedInUser(blankUserId, "Author"));
+		var command = ArticleTestData.CreateCommand(author: AuthorTestData.Create(userId: blankUserId));
+
+		// Act
+		var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You can only create articles as yourself.");
+		var stored = await handler.Handle(new GetArticlesQuery(), TestContext.Current.CancellationToken);
+		stored.Value.Should().BeEmpty();
+	}
+
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	[InlineData("Publish")]
+	public async Task Handle_EditCommandFromAuthorWithBlankUserIdOnArticleWithBlankAuthorId_ReturnsUnauthorized(
+		string commandName)
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var article = Article.Create(
+			"My first article",
+			"This is the article body.",
+			AuthorTestData.Create(userId: string.Empty),
+			"my-first-article");
+		await new ArticleRepository(context).AddAsync(article, TestContext.Current.CancellationToken);
+		var articleId = article.Id.ToString();
+		var handler = CreateHandler(context, CreateSignedInUser(string.Empty, "Author"));
+
+		// Act
+		Result result = commandName switch
+		{
+			"Update" => await handler.Handle(
+				ArticleTestData.UpdateCommand(articleId, title: "Updated Title", content: "Updated content here."),
+				TestContext.Current.CancellationToken),
+			"Delete" => await handler.Handle(new DeleteArticleCommand(articleId), TestContext.Current.CancellationToken),
+			"Publish" => await handler.Handle(new PublishArticleCommand(articleId), TestContext.Current.CancellationToken),
+			_ => throw new ArgumentOutOfRangeException(nameof(commandName), commandName, "Unknown command.")
+		};
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You don't have permission to change this article.");
+		var stored = await handler.Handle(new GetArticleByIdQuery(articleId), TestContext.Current.CancellationToken);
+		stored.Value!.Title.Should().Be("My first article");
+		stored.Value.IsPublished.Should().BeFalse();
+	}
+
+	[Theory]
 	[InlineData("Archive")]
 	[InlineData("Unarchive")]
 	[InlineData("Publish")]
 	[InlineData("Unpublish")]
+	[InlineData("Update")]
+	[InlineData("Delete")]
+	[InlineData("Create")]
 	public async Task Handle_StateChangingCommandWithoutSignInState_ReturnsUnauthorized(string commandName)
 	{
 		// Arrange
@@ -848,7 +1106,7 @@ public class ArticleFeatureHandlerTests
 		var handler = new ArticleFeatureHandler(new ArticleRepository(context));
 
 		// Act
-		var result = commandName switch
+		Result result = commandName switch
 		{
 			"Archive" => await handler.Handle(new ArchiveArticleCommand(articleId), TestContext.Current.CancellationToken),
 			"Unarchive" => await handler.Handle(
@@ -857,6 +1115,13 @@ public class ArticleFeatureHandlerTests
 			"Publish" => await handler.Handle(new PublishArticleCommand(articleId), TestContext.Current.CancellationToken),
 			"Unpublish" => await handler.Handle(
 				new UnpublishArticleCommand(articleId),
+				TestContext.Current.CancellationToken),
+			"Update" => await handler.Handle(
+				ArticleTestData.UpdateCommand(articleId, title: "Updated Title", content: "Updated content here."),
+				TestContext.Current.CancellationToken),
+			"Delete" => await handler.Handle(new DeleteArticleCommand(articleId), TestContext.Current.CancellationToken),
+			"Create" => await handler.Handle(
+				ArticleTestData.CreateCommand(title: "Second article", slug: "second-article"),
 				TestContext.Current.CancellationToken),
 			_ => throw new ArgumentOutOfRangeException(nameof(commandName), commandName, "Unknown command.")
 		};
@@ -878,23 +1143,34 @@ public class ArticleFeatureHandlerTests
 	/// <summary>
 	///     Builds the handler as the app's DI does, with <paramref name="user" /> as the server's signed-in user.
 	/// </summary>
-	private static ArticleFeatureHandler CreateHandler(ArticlesMongoDbContext context, ClaimsPrincipal user)
+	private static ArticleFeatureHandler CreateHandler(
+		ArticlesMongoDbContext context,
+		ClaimsPrincipal user,
+		IFileStorage? fileStorage = null)
 	{
 		var services = new ServiceCollection()
-			.AddSingleton<AuthenticationStateProvider>(new FixedAuthenticationStateProvider(user))
-			.BuildServiceProvider();
+			.AddSingleton<AuthenticationStateProvider>(new FixedAuthenticationStateProvider(user));
+		if (fileStorage is not null)
+		{
+			services.AddSingleton(fileStorage);
+		}
 
-		return ActivatorUtilities.CreateInstance<ArticleFeatureHandler>(services, new ArticleRepository(context));
+		return ActivatorUtilities.CreateInstance<ArticleFeatureHandler>(
+			services.BuildServiceProvider(),
+			new ArticleRepository(context));
 	}
 
 	/// <summary>
 	///     Creates a Draft, not Archived Article written by <paramref name="authorUserId" /> and returns its id.
 	/// </summary>
-	private static async Task<string> CreateArticleAsync(ArticlesMongoDbContext context, string authorUserId)
+	private static async Task<string> CreateArticleAsync(
+		ArticlesMongoDbContext context,
+		string authorUserId,
+		string content = "This is the article body.")
 	{
-		var handler = new ArticleFeatureHandler(new ArticleRepository(context));
+		var handler = CreateHandler(context, CreateSignedInUser(authorUserId, "Author"));
 		var created = await handler.Handle(
-			ArticleTestData.CreateCommand(author: AuthorTestData.Create(userId: authorUserId)),
+			ArticleTestData.CreateCommand(content: content, author: AuthorTestData.Create(userId: authorUserId)),
 			TestContext.Current.CancellationToken);
 
 		return created.Value!.Id;
@@ -911,6 +1187,7 @@ public class ArticleFeatureHandlerTests
 		{
 			"Reader" => CreateSignedInUser("reader-1", "Reader"),
 			"Author" => CreateSignedInUser(userId, "Author"),
+			"Admin" => CreateAdminUser(),
 			"Anonymous" => new ClaimsPrincipal(new ClaimsIdentity()),
 			_ => throw new ArgumentOutOfRangeException(nameof(userKind), userKind, "Unknown kind of user.")
 		};
