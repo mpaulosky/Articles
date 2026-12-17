@@ -10,9 +10,9 @@
 namespace Web.Services;
 
 /// <summary>
-///     Runs the Management API lookups of a user's Roles for every circuit's sign-in check and revalidation, so that
-///     checks for one user share a lookup and no more than <see cref="DefaultLimit" /> lookups run at once across the
-///     app.
+///     Runs the Management API lookups of a user's Roles and <c>blocked</c> flag for every circuit's sign-in check and
+///     revalidation, so that checks for one user share a lookup and no more than <see cref="DefaultLimit" /> lookups
+///     run at once across the app.
 /// </summary>
 /// <remarks>
 ///     A page load starts two circuits whose sign-in checks can both miss <see cref="Auth0SignInRolesCache" /> at the
@@ -20,10 +20,11 @@ namespace Web.Services;
 ///     every check fails closed and signs its circuit out. A check that starts while a lookup for the same user id is
 ///     running waits for that lookup's answer, but for one case: a check that needs an answer from after it started
 ///     (a revalidation) waits only for a lookup whose request hasn't gone to Auth0 yet, and otherwise sends its own,
-///     since an answer already on its way can be from before a Role was removed. A lookup waits up to ten seconds for
-///     a free slot, then runs under its own ten-second time limit, never under one caller's token, so a caller that
-///     gives up doesn't end it for the others. It frees its slot however it ends, and a lookup that has ended is
-///     never handed to a later check. It holds only user ids and the lookups now running, and logs nothing.
+///     since an answer already on its way can be from before a Role was removed or the user was blocked. A lookup,
+///     the Roles call and the user read together, waits up to ten seconds for a free slot, then runs under its own
+///     ten-second time limit, never under one caller's token, so a caller that gives up doesn't end it for the
+///     others. It frees its slot however it ends, and a lookup that has ended is never handed to a later check. It
+///     holds only user ids and the lookups now running, and logs nothing.
 /// </remarks>
 #pragma warning disable CA1001 // A SemaphoreSlim holds something to dispose only once its AvailableWaitHandle is read,
 // which nothing here does; disposing it at shutdown would make a lookup still running throw instead of failing closed.
@@ -65,7 +66,7 @@ internal sealed class Auth0RoleLookups
 	/// <summary>How a lookup ended.</summary>
 	internal enum Outcome
 	{
-		/// <summary>Auth0 listed the user's Roles.</summary>
+		/// <summary>Auth0 listed the user's Roles and answered whether the user is blocked.</summary>
 		Listed,
 
 		/// <summary>No slot came free in time, so Auth0 was never asked.</summary>
@@ -76,16 +77,16 @@ internal sealed class Auth0RoleLookups
 	}
 
 	/// <summary>
-	///     The user's Roles from the lookup now running for <paramref name="userId" />, or from
+	///     The user's Roles and <c>blocked</c> flag from the lookup now running for <paramref name="userId" />, or from
 	///     <paramref name="lookup" /> when none is, or when <paramref name="mayJoinSent" /> is
 	///     <see langword="false" /> and the running lookup's request has already gone to Auth0: the answer then comes
 	///     from a request sent after this call. Throws <see cref="OperationCanceledException" /> only when
 	///     <paramref name="cancellationToken" /> is cancelled, which ends this caller's wait and not the lookup; any
-	///     other failure comes back as the <see cref="Outcome" />, with no Roles.
+	///     other failure comes back as the <see cref="Outcome" />, with no Roles and not blocked.
 	/// </summary>
 	public Task<Answer> ListRolesAsync(
 		string userId,
-		Func<string, CancellationToken, Task<IReadOnlySet<string>>> lookup,
+		Func<string, CancellationToken, Task<Listing>> lookup,
 		bool mayJoinSent,
 		CancellationToken cancellationToken)
 	{
@@ -110,13 +111,13 @@ internal sealed class Auth0RoleLookups
 	private async Task<Answer> RunAsync(
 		string userId,
 		RunningLookup self,
-		Func<string, CancellationToken, Task<IReadOnlySet<string>>> lookup)
+		Func<string, CancellationToken, Task<Listing>> lookup)
 	{
 		try
 		{
 			if (!await slots.WaitAsync(slotWait).ConfigureAwait(false))
 			{
-				return new Answer(Outcome.NoFreeSlot, null);
+				return new Answer(Outcome.NoFreeSlot, null, false);
 			}
 
 			try
@@ -130,15 +131,15 @@ internal sealed class Auth0RoleLookups
 				}
 
 				// WaitAsync ends the wait, and frees the slot, even when a lookup ignores its token.
-				var roles = await lookup(userId, timeLimit.Token).WaitAsync(timeLimit.Token).ConfigureAwait(false);
-				return new Answer(Outcome.Listed, roles);
+				var listing = await lookup(userId, timeLimit.Token).WaitAsync(timeLimit.Token).ConfigureAwait(false);
+				return new Answer(Outcome.Listed, listing.Roles, listing.Blocked);
 			}
 #pragma warning disable CA1031 // Fails closed on any failure, for every check waiting on this lookup. The exception
 			// isn't kept: its message can hold the user id from the request's URL.
 			catch (Exception)
 #pragma warning restore CA1031
 			{
-				return new Answer(Outcome.Failed, null);
+				return new Answer(Outcome.Failed, null, false);
 			}
 			finally
 			{
@@ -160,9 +161,15 @@ internal sealed class Auth0RoleLookups
 	}
 
 	/// <summary>
-	///     A lookup's <see cref="Outcome" />, and the Roles Auth0 listed when it's <see cref="Outcome.Listed" />.
+	///     What one lookup read from Auth0: the user's Roles, and whether an administrator blocked the user.
 	/// </summary>
-	internal readonly record struct Answer(Outcome Outcome, IReadOnlySet<string>? Roles);
+	internal readonly record struct Listing(IReadOnlySet<string> Roles, bool Blocked);
+
+	/// <summary>
+	///     A lookup's <see cref="Outcome" />, and, when it's <see cref="Outcome.Listed" />, the Roles Auth0 listed and
+	///     whether it marks the user blocked.
+	/// </summary>
+	internal readonly record struct Answer(Outcome Outcome, IReadOnlySet<string>? Roles, bool Blocked);
 
 	/// <summary>
 	///     One lookup in the record: its task, and whether its request has gone to Auth0 (read and written under
