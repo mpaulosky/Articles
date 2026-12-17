@@ -215,6 +215,26 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	}
 
 	[Fact]
+	public async Task SetAuthenticationState_WhenCalledOnTheProviderItself_ConfirmsTheUserWithAuth0()
+	{
+		// Arrange: Auth0 lists no Role for Ada, whose cookie still says Admin. The call goes through the provider's own
+		// type, not the interface Blazor uses, so it must be checked all the same.
+		var auth0 = new FakeAuth0(AdaId, []);
+		using var provider = NewProvider(auth0, Never);
+		var user = new ClaimsPrincipal(new ClaimsIdentity(
+			[new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")], "Auth0"));
+
+		// Act
+		provider.SetAuthenticationState(Task.FromResult(new AuthenticationState(user)));
+		var state = await provider.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeFalse();
+	}
+
+	[Fact]
 	public async Task SetAuthenticationState_WhenAuth0RemovesTheRoleBetweenTwoCircuits_StartsTheSecondSignedOut()
 	{
 		// Arrange
