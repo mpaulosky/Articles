@@ -34,6 +34,7 @@ using Web.Components.Features.Categories.Models;
 using Web.Components.Features.Categories.Queries;
 using Web.MyMediator;
 using Web.UI.Tests.Fakes;
+using Web.UI.Tests.Helpers;
 
 namespace Web.UI.Tests.Features.Articles.Pages;
 
@@ -492,7 +493,7 @@ public class ArticlesPageTests : BunitContext
 		titlesBefore.Should().ContainInOrder("Alpha", "Bravo");
 
 		// Act - follow the Title header's link to reverse the sort
-		FollowLink(FindColumnHeader(cut, "Title").QuerySelector("a.col-title")!);
+		this.FollowLink(FindColumnHeader(cut, "Title").QuerySelector("a.col-title")!);
 
 		// Assert descending sort (Bravo before Alpha)
 		var titlesAfter = cut.FindAll("td.font-medium").Select(td => td.TextContent.Trim()).ToList();
@@ -518,7 +519,7 @@ public class ArticlesPageTests : BunitContext
 		PaginationText(cut).Should().Be("Page 1 of 2");
 
 		// Act
-		FollowLink(cut.Find("a.go-next"));
+		this.FollowLink(cut.Find("a.go-next"));
 
 		// Assert second page shows the remaining 5 populated rows
 		NonEmptyRows(cut).Should().Be(5);
@@ -982,13 +983,6 @@ public class ArticlesPageTests : BunitContext
 
 	// Helper methods
 
-	// QuickGrid renders its sort headers and its paginator as links that keep their state in the URL;
-	// bUnit doesn't follow a click on a link, so navigate to its href the way the browser would.
-	private void FollowLink(IElement link)
-	{
-		Services.GetRequiredService<Bunit.TestDoubles.BunitNavigationManager>().NavigateTo(link.GetAttribute("href")!);
-	}
-
 	private static IElement FindColumnHeader(IRenderedComponent<ArticlesPage> cut, string columnTitle)
 	{
 		return cut.FindAll("th")
@@ -1013,8 +1007,11 @@ public class ArticlesPageTests : BunitContext
 	private void SetupAuthState(ClaimsPrincipal user)
 	{
 		var authState = new AuthenticationState(user);
+		// An NSubstitute setup must call the method it sets up, so this test double can't subscribe to changes.
+#pragma warning disable BL0013
 		_authStateProvider.GetAuthenticationStateAsync()
 			.Returns(Task.FromResult(authState));
+#pragma warning restore BL0013
 	}
 
 	private void SetupEmptyArticles()
