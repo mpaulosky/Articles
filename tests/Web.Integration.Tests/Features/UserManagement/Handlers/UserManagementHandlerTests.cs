@@ -53,6 +53,9 @@ public class UserManagementHandlerTests
 		userRolesClient.ListAsync("auth0|alice", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
 				Arg.Any<CancellationToken>())
 			.Returns(Task.FromResult<Pager<Role>>(new FakePager<Role>([new Role { Id = "rol_1", Name = "Admin" }])));
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(Task.FromResult<Pager<Role>>(new FakePager<Role>([new Role { Id = "rol_1", Name = "Admin" }])));
 		usersClient.Roles.Returns(userRolesClient);
 
 		var managementClient = Substitute.For<IManagementApiClient>();
@@ -83,8 +86,16 @@ public class UserManagementHandlerTests
 		rolesClient.ListAsync(Arg.Any<ListRolesRequestParameters>(), Arg.Any<RequestOptions>(), Arg.Any<CancellationToken>())
 			.Returns(Task.FromResult<Pager<Role>>(new FakePager<Role>([new Role { Id = "rol_1", Name = "Admin" }])));
 
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(Task.FromResult<Pager<Role>>(new FakePager<Role>([new Role { Id = "rol_1", Name = "Admin" }])));
+		var usersClient = Substitute.For<IUsersClient>();
+		usersClient.Roles.Returns(userRolesClient);
+
 		var managementClient = Substitute.For<IManagementApiClient>();
 		managementClient.Roles.Returns(rolesClient);
+		managementClient.Users.Returns(usersClient);
 
 		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
 		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
@@ -100,6 +111,178 @@ public class UserManagementHandlerTests
 		result.Success.Should().BeTrue();
 		var role = result.Value.Should().ContainSingle().Subject;
 		role.Should().Be(new RoleDto("rol_1", "Admin"));
+	}
+
+	[Fact]
+	public async Task
+		SendAsync_GetUsersWithRolesQuery_WhenUsersAreCachedAndAuth0NoLongerListsCallerAsAdmin_ReturnsUnauthorizedAsync()
+	{
+		// Arrange
+		List<UserResponseSchema> auth0Users =
+		[
+			new UserResponseSchema { UserId = "auth0|alice", Email = "alice@example.com", Name = "Alice" }
+		];
+		List<Role> adminRoles = [new Role { Id = "rol_1", Name = "Admin" }];
+
+		// Auth0 answers from the two lists as they are when it's asked, so the test can change them later.
+		var usersClient = Substitute.For<IUsersClient>();
+		usersClient.ListAsync(Arg.Any<ListUsersRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(_ => Task.FromResult<Pager<UserResponseSchema>>(new FakePager<UserResponseSchema>([.. auth0Users])));
+
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		userRolesClient.ListAsync("auth0|alice", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(_ => Task.FromResult<Pager<Role>>(new FakePager<Role>([new Role { Id = "rol_1", Name = "Admin" }])));
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(_ => Task.FromResult<Pager<Role>>(new FakePager<Role>([.. adminRoles])));
+		usersClient.Roles.Returns(userRolesClient);
+
+		var managementClient = Substitute.For<IManagementApiClient>();
+		managementClient.Users.Returns(usersClient);
+
+		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
+		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
+
+		await using var host = UserManagementTestHost.Create(
+			managementApiClientFactory,
+			CreateSignedInUser("admin-1", "Admin"));
+
+		// Act
+		var whileAdmin = await host.Mediator.Send(new GetUsersWithRolesQuery(), TestContext.Current.CancellationToken);
+		// Auth0 has no users any more, so a later answer that still holds Alice comes from the cache.
+		auth0Users.Clear();
+		var fromCache = await host.Mediator.Send(new GetUsersWithRolesQuery(), TestContext.Current.CancellationToken);
+		// Auth0 drops the Admin Role for the caller, whose cached sign-in still says Admin.
+		adminRoles.Clear();
+		var afterAdminRemoved = await host.Mediator.Send(
+			new GetUsersWithRolesQuery(),
+			TestContext.Current.CancellationToken);
+
+		// Assert
+		whileAdmin.Success.Should().BeTrue();
+		whileAdmin.Value.Should().ContainSingle().Which.UserId.Should().Be("auth0|alice");
+		fromCache.Success.Should().BeTrue();
+		fromCache.Value.Should().ContainSingle().Which.UserId.Should().Be("auth0|alice");
+		afterAdminRemoved.Success.Should().BeFalse();
+		afterAdminRemoved.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		afterAdminRemoved.Value.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task
+		SendAsync_GetAvailableRolesQuery_WhenRolesAreCachedAndAuth0NoLongerListsCallerAsAdmin_ReturnsUnauthorizedAsync()
+	{
+		// Arrange
+		List<Role> auth0Roles = [new Role { Id = "rol_1", Name = "Admin" }];
+		List<Role> adminRoles = [new Role { Id = "rol_1", Name = "Admin" }];
+
+		// Auth0 answers from the two lists as they are when it's asked, so the test can change them later.
+		var rolesClient = Substitute.For<TopLevelRolesClient>();
+		rolesClient.ListAsync(Arg.Any<ListRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(_ => Task.FromResult<Pager<Role>>(new FakePager<Role>([.. auth0Roles])));
+
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(_ => Task.FromResult<Pager<Role>>(new FakePager<Role>([.. adminRoles])));
+		var usersClient = Substitute.For<IUsersClient>();
+		usersClient.Roles.Returns(userRolesClient);
+
+		var managementClient = Substitute.For<IManagementApiClient>();
+		managementClient.Roles.Returns(rolesClient);
+		managementClient.Users.Returns(usersClient);
+
+		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
+		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
+
+		await using var host = UserManagementTestHost.Create(
+			managementApiClientFactory,
+			CreateSignedInUser("admin-1", "Admin"));
+
+		// Act
+		var whileAdmin = await host.Mediator.Send(new GetAvailableRolesQuery(), TestContext.Current.CancellationToken);
+		// Auth0 has no Roles any more, so a later answer that still holds rol_1 comes from the cache.
+		auth0Roles.Clear();
+		var fromCache = await host.Mediator.Send(new GetAvailableRolesQuery(), TestContext.Current.CancellationToken);
+		// Auth0 drops the Admin Role for the caller, whose cached sign-in still says Admin.
+		adminRoles.Clear();
+		var afterAdminRemoved = await host.Mediator.Send(
+			new GetAvailableRolesQuery(),
+			TestContext.Current.CancellationToken);
+
+		// Assert
+		whileAdmin.Success.Should().BeTrue();
+		whileAdmin.Value.Should().ContainSingle().Which.Should().Be(new RoleDto("rol_1", "Admin"));
+		fromCache.Success.Should().BeTrue();
+		fromCache.Value.Should().ContainSingle().Which.Should().Be(new RoleDto("rol_1", "Admin"));
+		afterAdminRemoved.Success.Should().BeFalse();
+		afterAdminRemoved.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		afterAdminRemoved.Value.Should().BeNull();
+	}
+
+	[Theory]
+	[InlineData("Users")]
+	[InlineData("Roles")]
+	public async Task SendAsync_RoleQuery_WhenAdminLookupFails_ReturnsUnauthorizedAsync(string queryKind)
+	{
+		// Arrange
+		var alice = new UserResponseSchema { UserId = "auth0|alice", Email = "alice@example.com", Name = "Alice" };
+
+		var usersClient = Substitute.For<IUsersClient>();
+		usersClient.ListAsync(Arg.Any<ListUsersRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(Task.FromResult<Pager<UserResponseSchema>>(new FakePager<UserResponseSchema>([alice])));
+
+		var userRolesClient = Substitute.For<UserRolesClient>();
+		userRolesClient.ListAsync("auth0|alice", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(Task.FromResult<Pager<Role>>(new FakePager<Role>([new Role { Id = "rol_1", Name = "Admin" }])));
+		// Auth0 can't be asked about the caller; everything else it would answer.
+		userRolesClient.ListAsync("admin-1", Arg.Any<ListUserRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(Task.FromException<Pager<Role>>(new HttpRequestException("Connection refused.")));
+		usersClient.Roles.Returns(userRolesClient);
+
+		var rolesClient = Substitute.For<TopLevelRolesClient>();
+		rolesClient.ListAsync(Arg.Any<ListRolesRequestParameters>(), Arg.Any<RequestOptions>(),
+				Arg.Any<CancellationToken>())
+			.Returns(Task.FromResult<Pager<Role>>(new FakePager<Role>([new Role { Id = "rol_1", Name = "Admin" }])));
+
+		var managementClient = Substitute.For<IManagementApiClient>();
+		managementClient.Users.Returns(usersClient);
+		managementClient.Roles.Returns(rolesClient);
+
+		var managementApiClientFactory = Substitute.For<IManagementApiClientFactory>();
+		managementApiClientFactory.CreateAsync(Arg.Any<CancellationToken>()).Returns(managementClient);
+
+		await using var host = UserManagementTestHost.Create(
+			managementApiClientFactory,
+			CreateSignedInUser("admin-1", "Admin"));
+
+		// Act
+		Result result;
+		object? value;
+		switch (queryKind)
+		{
+			case "Users":
+				var users = await host.Mediator.Send(new GetUsersWithRolesQuery(), TestContext.Current.CancellationToken);
+				(result, value) = (users, users.Value);
+				break;
+			case "Roles":
+				var roles = await host.Mediator.Send(new GetAvailableRolesQuery(), TestContext.Current.CancellationToken);
+				(result, value) = (roles, roles.Value);
+				break;
+			default:
+				throw new ArgumentOutOfRangeException(nameof(queryKind), queryKind, "Unknown kind of query.");
+		}
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		value.Should().BeNull();
 	}
 
 	[Fact]
