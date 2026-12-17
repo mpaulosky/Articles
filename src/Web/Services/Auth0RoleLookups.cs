@@ -139,11 +139,42 @@ internal sealed class Auth0RoleLookups
 
 	private async Task RunAsync(string userId, SharedLookup self)
 	{
-		var answer = await AskAsync(userId, self).ConfigureAwait(false);
+		// Whatever throws from here on, the lookup still leaves the record and still answers: a lookup left in the
+		// record without an answer would keep every later check for the user waiting, and a revalidation that waits
+		// for good never takes a removed Role or a block from the circuit.
+		var answer = new Answer(Outcome.Failed, null, false);
 
-		// Leaves the record before its answer is out, so a later check never gets an ended lookup. The user's
-		// follow-up, if any check waits for one, takes its place and starts only now, with the slot already free: its
-		// wait for a slot counts from here, and its request leaves after every check waiting for it had started.
+		try
+		{
+			answer = await AskAsync(userId, self).ConfigureAwait(false);
+		}
+#pragma warning disable CA1031 // Fails closed, as AskAsync does for a failed request; the exception isn't kept.
+		catch (Exception)
+#pragma warning restore CA1031
+		{
+			// The answer stays Failed.
+		}
+		finally
+		{
+			try
+			{
+				LeaveRecord(userId);
+			}
+			finally
+			{
+				self.End(answer);
+			}
+		}
+	}
+
+	/// <summary>
+	///     Takes the user's ended lookup out of the record, before its answer is out, so a later check never gets an
+	///     ended lookup. The user's follow-up, if any check waits for one, takes its place and starts only now, with
+	///     the slot already free: its wait for a slot counts from here, and its request leaves after every check
+	///     waiting for it had started.
+	/// </summary>
+	private void LeaveRecord(string userId)
+	{
 		lock (recordLock)
 		{
 			if (followUps.Remove(userId, out var followUp))
@@ -156,8 +187,6 @@ internal sealed class Auth0RoleLookups
 				running.Remove(userId);
 			}
 		}
-
-		self.End(answer);
 	}
 
 	private async Task<Answer> AskAsync(string userId, SharedLookup self)
