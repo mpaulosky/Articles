@@ -17,7 +17,7 @@ using Auth0.ManagementApi.Users;
 using FluentAssertions;
 
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.AspNetCore.Components.Server;
 using Microsoft.Extensions.Logging;
 
 using NSubstitute;
@@ -59,7 +59,9 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	public static TheoryData<string> ChangedDuringSessionCases => new()
 	{
 		"admin role removed in Auth0",
-		"lookup throws"
+		"admin role only in the custom claim and none in Auth0",
+		"lookup throws",
+		"no user id"
 	};
 
 	public static TheoryData<string> ConfirmedUserCases => new()
@@ -125,29 +127,49 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		// Arrange
 		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
 		using var provider = NewProvider(auth0, Interval);
-		SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		var signedOut = WaitForSignOut(provider);
+		switch (scenario)
+		{
+			case "admin role only in the custom claim and none in Auth0":
+				SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(CustomRolesClaim, "Admin")]);
+				break;
+			case "no user id":
+				// The sign-in check never hands the circuit a user without an id, so only the base class's own setter,
+				// which skips that check, puts one in front of the 5-minute check.
+				((ServerAuthenticationStateProvider)provider).SetAuthenticationState(Task.FromResult(
+					new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(
+						[new Claim(ClaimTypes.Role, "Admin")], "Auth0")))));
+				break;
+			default:
+				SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+				break;
+		}
+
 		var signedIn = await provider.GetAuthenticationStateAsync();
-		var signedOut = WaitForChange(provider);
 
 		// Act
-		if (scenario == "lookup throws")
+		switch (scenario)
 		{
-			auth0.Fail("Not found");
-		}
-		else
-		{
-			auth0.ListRoles(["Author"]);
+			case "admin role removed in Auth0":
+				auth0.ListRoles(["Author"]);
+				break;
+			case "admin role only in the custom claim and none in Auth0":
+				auth0.ListRoles([]);
+				break;
+			case "lookup throws":
+				auth0.Fail("Not found");
+				break;
 		}
 
 		var changedState = await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 		var currentState = await provider.GetAuthenticationStateAsync();
 
 		// Assert
-		signedIn.User.IsInRole("Admin").Should().BeTrue();
+		ArticleAuthorizationService.IsInRole(signedIn.User, "Admin").Should().BeTrue();
 		changedState.User.Identity!.IsAuthenticated.Should().BeFalse();
-		changedState.User.IsInRole("Admin").Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(changedState.User, "Admin").Should().BeFalse();
 		currentState.User.Identity!.IsAuthenticated.Should().BeFalse();
-		currentState.User.IsInRole("Admin").Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(currentState.User, "Admin").Should().BeFalse();
 	}
 
 	[Theory]
@@ -175,25 +197,25 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	}
 
 	[Fact]
-	public async Task GetAuthenticationStateAsync_WhenTwoCircuitsOfOneUserStart_AsksAuth0Once()
+	public async Task SetAuthenticationState_WhenAuth0RemovesTheRoleBetweenTwoCircuits_StartsTheSecondSignedOut()
 	{
 		// Arrange
 		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
-		using var cache = new MemoryCache(new MemoryCacheOptions());
-		using var first = NewProvider(auth0, Never, cache, TimeSpan.FromMinutes(1));
-		using var second = NewProvider(auth0, Never, cache, TimeSpan.FromMinutes(1));
+		using var first = NewProvider(auth0, Never);
+		using var second = NewProvider(auth0, Never);
 		Claim[] claims = [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")];
-
-		// Act
 		SetUser(first, claims);
 		var firstState = await first.GetAuthenticationStateAsync();
+
+		// Act
+		auth0.ListRoles(["Author"]);
 		SetUser(second, claims);
 		var secondState = await second.GetAuthenticationStateAsync();
 
 		// Assert
 		firstState.User.IsInRole("Admin").Should().BeTrue();
-		secondState.User.IsInRole("Admin").Should().BeTrue();
-		auth0.Lookups.Should().Be(1);
+		secondState.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(secondState.User, "Admin").Should().BeFalse();
 	}
 
 	[Theory]
@@ -218,26 +240,32 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	public async Task SetAuthenticationState_WhenSignedInAndRevalidated_LogsNoClaimValue(string scenario)
 	{
 		// Arrange
-		var auth0 = scenario switch
-		{
-			"still valid" => new FakeAuth0(AdaId, ["Admin"]),
-			"no roles in Auth0" => new FakeAuth0(AdaId, []),
-			_ => FakeAuth0.Throwing("Not found: /api/v2/users/auth0|ada/roles")
-		};
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
 		var loggerFactory = new RecordingLoggerFactory();
-		using var provider = NewProvider(auth0, Interval, loggerFactory: loggerFactory);
+		using var provider = NewProvider(auth0, Interval, loggerFactory);
+		var signedOut = WaitForSignOut(provider);
 		SetUser(provider, [
 			new Claim(ClaimTypes.NameIdentifier, AdaId),
 			new Claim(ClaimTypes.Name, "Ada Lovelace"),
 			new Claim(ClaimTypes.Email, "ada@example.com"),
 			new Claim(ClaimTypes.Role, "Admin")
 		]);
+		await provider.GetAuthenticationStateAsync();
 
 		// Act
-		await provider.GetAuthenticationStateAsync();
-		if (scenario == "still valid")
+		switch (scenario)
 		{
-			await auth0.WaitForLookupsAsync(2).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+			case "still valid":
+				await auth0.WaitForLookupsAsync(2).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+				break;
+			case "no roles in Auth0":
+				auth0.ListRoles([]);
+				await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+				break;
+			default:
+				auth0.Fail("Not found: /api/v2/users/auth0|ada/roles");
+				await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+				break;
 		}
 
 		// Assert
@@ -250,11 +278,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	private static Auth0RevalidatingAuthenticationStateProvider NewProvider(
 		FakeAuth0 auth0,
 		TimeSpan interval,
-		IMemoryCache? cache = null,
-		TimeSpan? cacheDuration = null,
 		RecordingLoggerFactory? loggerFactory = null) =>
-		new(loggerFactory ?? new RecordingLoggerFactory(), auth0, cache ?? new MemoryCache(new MemoryCacheOptions()),
-			interval, cacheDuration ?? TimeSpan.Zero);
+		new(loggerFactory ?? new RecordingLoggerFactory(), auth0, interval);
 
 	private static void SetUser(Auth0RevalidatingAuthenticationStateProvider provider, Claim[] claims)
 	{
@@ -263,11 +288,18 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 			.SetAuthenticationState(Task.FromResult(new AuthenticationState(user)));
 	}
 
-	private static Task<AuthenticationState> WaitForChange(AuthenticationStateProvider provider)
+	private static Task<AuthenticationState> WaitForSignOut(AuthenticationStateProvider provider)
 	{
-		var changed = new TaskCompletionSource<AuthenticationState>(TaskCreationOptions.RunContinuationsAsynchronously);
-		provider.AuthenticationStateChanged += async task => changed.TrySetResult(await task);
-		return changed.Task;
+		var signedOut = new TaskCompletionSource<AuthenticationState>(TaskCreationOptions.RunContinuationsAsynchronously);
+		provider.AuthenticationStateChanged += async task =>
+		{
+			var state = await task;
+			if (state.User.Identity?.IsAuthenticated != true)
+			{
+				signedOut.TrySetResult(state);
+			}
+		};
+		return signedOut.Task;
 	}
 
 	/// <summary>

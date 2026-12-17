@@ -96,6 +96,31 @@ public class Auth0ManagementApiClientFactoryTests
 	}
 
 	[Fact]
+	public async Task CreateAsync_WhenOnlyAuth0ManagementDomainIsSet_DoesNotTakeTheOtherNamesCredentials()
+	{
+		// Arrange: a Domain from one set of names and credentials from the other could send one tenant's secret to
+		// another tenant's domain.
+		var configuration = new ConfigurationBuilder()
+			.AddInMemoryCollection(new Dictionary<string, string?>
+			{
+				["Auth0Management:Domain"] = "other.auth0.com",
+				["Auth0:Management:Domain"] = "test.auth0.com",
+				["Auth0:Management:ClientId"] = "test-client-id",
+				["Auth0:Management:ClientSecret"] = "test-client-secret"
+			})
+			.Build();
+		var httpClientFactory = CreateHttpClientFactory();
+		using var factory = new Auth0ManagementApiClientFactory(configuration, httpClientFactory);
+
+		// Act
+		var act = () => factory.CreateAsync(CancellationToken.None);
+
+		// Assert
+		var exception = await act.Should().ThrowAsync<InvalidOperationException>();
+		exception.Which.Message.Should().Be("Auth0Management:ClientId not configured.");
+	}
+
+	[Fact]
 	public async Task CreateAsync_WhenCalledMultipleTimes_ReusesTheSameTokenProvider()
 	{
 		// Arrange: httpClientFactory.CreateClient() is called once to back the cached token
