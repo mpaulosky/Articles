@@ -1010,6 +1010,25 @@ public class ArticleFeatureHandlerTests
 		stored.Value.Should().BeEmpty();
 	}
 
+	[Fact]
+	public async Task Handle_CreateArticleCommandWithoutAuthorSnapshot_ReturnsUnauthorizedAndStoresNothing()
+	{
+		// Arrange
+		await using var context = CreateContext();
+		var handler = CreateHandler(context, CreateUser("Author", userId: "author-1"));
+		var command = new CreateArticleCommand("My first article", "my-first-article", "This is the article body.", null!);
+
+		// Act
+		var result = await handler.Handle(command, TestContext.Current.CancellationToken);
+
+		// Assert
+		result.Success.Should().BeFalse();
+		result.ErrorCode.Should().Be(ResultErrorCode.Unauthorized);
+		result.Error.Should().Be("You can only create articles as yourself.");
+		var stored = await handler.Handle(new GetArticlesQuery(), TestContext.Current.CancellationToken);
+		stored.Value.Should().BeEmpty();
+	}
+
 	[Theory]
 	[InlineData("Archive")]
 	[InlineData("Unarchive")]
