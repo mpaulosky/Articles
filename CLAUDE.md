@@ -13,7 +13,7 @@ each script. Change its engine, agents, skills and `checks.sh` there and run its
 the next apply overwrites them. This repository's own parts are `factory/config.json`, `factory/triage.md`,
 `factory/review.md` (what the agents check in this app), `.claude/rules/testing.md` and
 `factory/tests/Workshop.Tests.Repository/Config/`. It builds on its own `factory/Directory.*.props`, on `net11.0` (the
-SDK in `global.json`), apart from the app's .NET 10 projects.
+SDK in `global.json`), apart from the app's .NET 11 projects.
 
 Its words, used in the agents, scripts and job files:
 

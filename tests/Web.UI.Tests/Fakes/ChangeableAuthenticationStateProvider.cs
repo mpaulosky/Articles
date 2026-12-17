@@ -34,7 +34,7 @@ internal sealed class ChangeableAuthenticationStateProvider : AuthenticationStat
 	public void ChangeUser(ClaimsPrincipal user)
 	{
 		_user = user;
-		NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
+		NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(user)));
 	}
 
 	/// <summary>
