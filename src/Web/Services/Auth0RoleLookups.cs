@@ -19,14 +19,20 @@ namespace Web.Services;
 ///     same moment, and the tenant's Management API rate limit is shared with user management: once it's used up, every
 ///     lookup fails, and its check fails closed and signs its circuit out. A check that starts while a lookup for the
 ///     same user id is running waits for that lookup's answer, but for one case: a check that needs an answer from
-///     after it started (a revalidation) waits only for a lookup whose request hasn't gone to Auth0 yet, and otherwise
-///     sends its own, since an answer already on its way can be from before a Role was removed or the user was blocked.
+///     after it started (a revalidation) waits only for a lookup whose request hasn't gone to Auth0 yet, since an
+///     answer already on its way can be from before a Role was removed or the user was blocked. When the running
+///     lookup's request has gone, the revalidation waits for the user's follow-up lookup instead: the one lookup
+///     that every such revalidation for the user shares, which starts, and only then asks for a slot, when the
+///     running lookup ends, however it ended. It then takes the running lookup's place, so a user id has one running
+///     lookup and one follow-up at most, and one user never holds more than one slot, whatever the number of their
+///     circuits.
 ///     A lookup, the Roles call and the user read together, waits up to ten seconds for a free slot, then runs under
 ///     its own ten-second time limit, never under one caller's token, so a caller that gives up doesn't end it for the
 ///     others. A lookup that gets no free slot in that time ends as <see cref="Outcome.NoFreeSlot" />, without asking
 ///     Auth0, and its caller decides what that means: a sign-in check starts its circuit signed out, and a revalidation
 ///     keeps its circuit and asks again at its next interval. It frees its slot however it ends, and a lookup that has
-///     ended is never handed to a later check. It holds only user ids and the lookups now running, and logs nothing.
+///     ended is never handed to a later check. It holds only user ids and the lookups now running or waiting as a
+///     follow-up, and logs nothing.
 /// </remarks>
 #pragma warning disable CA1001 // A SemaphoreSlim holds something to dispose only once its AvailableWaitHandle is read,
 // which nothing here does; disposing it at shutdown would make a lookup still running throw instead of failing closed.
@@ -40,9 +46,13 @@ internal sealed class Auth0RoleLookups
 
 	private static readonly TimeSpan DefaultLookupTimeLimit = TimeSpan.FromSeconds(10);
 
-	private readonly Lock runningLock = new();
+	private readonly Lock recordLock = new();
 
-	private readonly Dictionary<string, RunningLookup> running = new(StringComparer.Ordinal);
+	/// <summary>Each user id's one running lookup.</summary>
+	private readonly Dictionary<string, SharedLookup> running = new(StringComparer.Ordinal);
+
+	/// <summary>Each user id's one follow-up, which starts when that user's running lookup ends.</summary>
+	private readonly Dictionary<string, SharedLookup> followUps = new(StringComparer.Ordinal);
 
 	private readonly SemaphoreSlim slots;
 
@@ -80,11 +90,13 @@ internal sealed class Auth0RoleLookups
 
 	/// <summary>
 	///     The user's Roles and <c>blocked</c> flag from the lookup now running for <paramref name="userId" />, or from
-	///     <paramref name="lookup" /> when none is, or when <paramref name="mayJoinSent" /> is
-	///     <see langword="false" /> and the running lookup's request has already gone to Auth0: the answer then comes
-	///     from a request sent after this call. Throws <see cref="OperationCanceledException" /> only when
-	///     <paramref name="cancellationToken" /> is cancelled, which ends this caller's wait and not the lookup; any
-	///     other failure comes back as the <see cref="Outcome" />, with no Roles and not blocked.
+	///     <paramref name="lookup" /> when none is. When <paramref name="mayJoinSent" /> is <see langword="false" />
+	///     and the running lookup's request has already gone to Auth0, they come from the user's follow-up lookup,
+	///     which every such caller shares and which starts when the running lookup ends: the answer is then from a
+	///     request sent after this call, and the user still has one request at Auth0 at a time. Throws
+	///     <see cref="OperationCanceledException" /> only when <paramref name="cancellationToken" /> is cancelled,
+	///     which ends this caller's wait and not the lookup or the follow-up; any other failure comes back as the
+	///     <see cref="Outcome" />, with no Roles and not blocked.
 	/// </summary>
 	public Task<Answer> ListRolesAsync(
 		string userId,
@@ -92,73 +104,93 @@ internal sealed class Auth0RoleLookups
 		bool mayJoinSent,
 		CancellationToken cancellationToken)
 	{
-		RunningLookup? shared;
+		SharedLookup? shared;
 
-		lock (runningLock)
+		lock (recordLock)
 		{
-			if (!running.TryGetValue(userId, out shared) || (shared.Sent && !mayJoinSent))
+			if (!running.TryGetValue(userId, out shared))
 			{
-				// The new lookup takes the user's place in the record, so later checks wait for the newest request.
 				// It starts on another thread, which needs this lock to leave the record: the lookup can't end, and
 				// try to leave the record, before it's in it.
-				var started = new RunningLookup(self => RunAsync(userId, self, lookup));
-				running[userId] = started;
-				shared = started;
+				shared = new SharedLookup(lookup);
+				running[userId] = shared;
+				Start(userId, shared);
+			}
+			else if (shared.Sent && !mayJoinSent)
+			{
+				// The running lookup's answer can be from before this call, and a lookup of this call's own would
+				// take a second slot for the user: it waits for the one follow-up, which starts when that lookup ends.
+				if (!followUps.TryGetValue(userId, out shared))
+				{
+					shared = new SharedLookup(lookup);
+					followUps[userId] = shared;
+				}
 			}
 		}
 
-		return shared.Task.WaitAsync(cancellationToken);
+		return shared.Answer.WaitAsync(cancellationToken);
 	}
 
-	private async Task<Answer> RunAsync(
-		string userId,
-		RunningLookup self,
-		Func<string, CancellationToken, Task<Listing>> lookup)
+	/// <summary>
+	///     Starts <paramref name="shared" /> on the thread pool, under no caller's token.
+	/// </summary>
+	private void Start(string userId, SharedLookup shared) =>
+		_ = Task.Run(() => RunAsync(userId, shared), CancellationToken.None);
+
+	private async Task RunAsync(string userId, SharedLookup self)
 	{
+		var answer = await AskAsync(userId, self).ConfigureAwait(false);
+
+		// Leaves the record before its answer is out, so a later check never gets an ended lookup. The user's
+		// follow-up, if any check waits for one, takes its place and starts only now, with the slot already free: its
+		// wait for a slot counts from here, and its request leaves after every check waiting for it had started.
+		lock (recordLock)
+		{
+			if (followUps.Remove(userId, out var followUp))
+			{
+				running[userId] = followUp;
+				Start(userId, followUp);
+			}
+			else
+			{
+				running.Remove(userId);
+			}
+		}
+
+		self.End(answer);
+	}
+
+	private async Task<Answer> AskAsync(string userId, SharedLookup self)
+	{
+		if (!await slots.WaitAsync(slotWait).ConfigureAwait(false))
+		{
+			return new Answer(Outcome.NoFreeSlot, null, false);
+		}
+
 		try
 		{
-			if (!await slots.WaitAsync(slotWait).ConfigureAwait(false))
+			using var timeLimit = new CancellationTokenSource(lookupTimeLimit);
+
+			// Marked before the request leaves: a check that joined earlier gets an answer from after it started.
+			lock (recordLock)
 			{
-				return new Answer(Outcome.NoFreeSlot, null, false);
+				self.Sent = true;
 			}
 
-			try
-			{
-				using var timeLimit = new CancellationTokenSource(lookupTimeLimit);
-
-				// Marked before the request leaves: a check that joined earlier gets an answer from after it started.
-				lock (runningLock)
-				{
-					self.Sent = true;
-				}
-
-				// WaitAsync ends the wait, and frees the slot, even when a lookup ignores its token.
-				var listing = await lookup(userId, timeLimit.Token).WaitAsync(timeLimit.Token).ConfigureAwait(false);
-				return new Answer(Outcome.Listed, listing.Roles, listing.Blocked);
-			}
+			// WaitAsync ends the wait, and frees the slot, even when a lookup ignores its token.
+			var listing = await self.Lookup(userId, timeLimit.Token).WaitAsync(timeLimit.Token).ConfigureAwait(false);
+			return new Answer(Outcome.Listed, listing.Roles, listing.Blocked);
+		}
 #pragma warning disable CA1031 // Fails closed on any failure, for every check waiting on this lookup. The exception
-			// isn't kept: its message can hold the user id from the request's URL.
-			catch (Exception)
+		// isn't kept: its message can hold the user id from the request's URL.
+		catch (Exception)
 #pragma warning restore CA1031
-			{
-				return new Answer(Outcome.Failed, null, false);
-			}
-			finally
-			{
-				slots.Release();
-			}
+		{
+			return new Answer(Outcome.Failed, null, false);
 		}
 		finally
 		{
-			// Leaves the record before the task ends, so a later check starts a lookup of its own. A newer lookup
-			// for the user may have taken its place there, and stays.
-			lock (runningLock)
-			{
-				if (running.TryGetValue(userId, out var recorded) && ReferenceEquals(recorded, self))
-				{
-					running.Remove(userId);
-				}
-			}
+			slots.Release();
 		}
 	}
 
@@ -174,20 +206,20 @@ internal sealed class Auth0RoleLookups
 	internal readonly record struct Answer(Outcome Outcome, IReadOnlySet<string>? Roles, bool Blocked);
 
 	/// <summary>
-	///     One lookup in the record: its task, and whether its request has gone to Auth0 (read and written under
-	///     <see cref="runningLock" />). The task is the lookup's own from the moment the record is built, so a check
-	///     that joins it always gets that lookup's answer.
+	///     One lookup in the record, running or waiting as a follow-up: what it asks Auth0 with, the answer its checks
+	///     wait for, and whether its request has gone to Auth0 (read and written under <see cref="recordLock" />).
 	/// </summary>
-	private sealed class RunningLookup
+	private sealed class SharedLookup(Func<string, CancellationToken, Task<Listing>> lookup)
 	{
-		/// <summary>
-		///     Starts <paramref name="run" /> for this lookup on the thread pool; its task is <see cref="Task" />.
-		/// </summary>
-		public RunningLookup(Func<RunningLookup, Task<Answer>> run) =>
-			Task = System.Threading.Tasks.Task.Run(() => run(this), CancellationToken.None);
+		// Its checks go on from the answer on other threads, never inside the lookup that gives it.
+		private readonly TaskCompletionSource<Answer> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-		public Task<Answer> Task { get; }
+		public Func<string, CancellationToken, Task<Listing>> Lookup { get; } = lookup;
+
+		public Task<Answer> Answer => answer.Task;
 
 		public bool Sent { get; set; }
+
+		public void End(Answer ended) => answer.SetResult(ended);
 	}
 }

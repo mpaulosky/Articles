@@ -41,8 +41,10 @@ namespace Web.Services;
 ///     circuit shares, and no more than four lookups run at once across the app, since the tenant's rate limit is
 ///     shared with user management. A sign-in check that starts while a lookup for its user is running waits for that
 ///     lookup's answer instead of sending its own. A revalidation does so only while that lookup's request hasn't
-///     gone to Auth0 yet (it's waiting for a free slot); otherwise it sends its own, so its answer is always from a
-///     request sent after the revalidation started, never from before a Role was removed or the user was blocked. Any
+///     gone to Auth0 yet (it's waiting for a free slot); otherwise it waits for that lookup to end, then shares one
+///     follow-up lookup with the user's other revalidations that wait, so its answer is always from a request sent
+///     after the revalidation started, never from before a Role was removed or the user was blocked, and one user
+///     never has two lookups running. Any
 ///     failure to confirm the user signs the circuit out (fails closed), and so do a sign-in check Auth0 doesn't
 ///     answer within ten seconds and a sign-in check that gets no free lookup slot within ten seconds. A revalidation
 ///     that gets no free slot in that time is the one exception: every slot taken is a matter of availability, not of
@@ -191,7 +193,8 @@ internal sealed partial class Auth0RevalidatingAuthenticationStateProvider
 		{
 			// Throws only when this check's own token is cancelled: a failed lookup comes back as its outcome. The
 			// exception behind it isn't logged: its message can hold the user id from the request's URL.
-			// Only the sign-in check takes the answer of a request already at Auth0: a revalidation reads afresh.
+			// Only the sign-in check takes the answer of a request already at Auth0: a revalidation that finds the
+			// user's lookup there waits for it to end, then shares one follow-up lookup that reads afresh.
 			var lookup = await roleLookups
 				.ListRolesAsync(userId, ListAuth0RolesAsync, mayJoinSent: atSignIn, cancellationToken)
 				.ConfigureAwait(false);
