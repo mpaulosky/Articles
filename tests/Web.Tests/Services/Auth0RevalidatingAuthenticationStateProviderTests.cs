@@ -668,6 +668,40 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		ArticleAuthorizationService.IsInRole(bobState.User, "Author").Should().BeTrue();
 	}
 
+	[Fact]
+	public async Task SetAuthenticationState_WhenRevalidationStartsWhileALookupIsAlreadyAtAuth0_AsksAuth0Afresh()
+	{
+		// Arrange: Ada's Roles are in one sign-in cache, so her revalidating circuit starts without a lookup, while
+		// another circuit's sign-in lookup for her, sent before that, is still unanswered at Auth0.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		var signInRoles = new Auth0SignInRolesCache(new FakeClock());
+		var roleLookups = new Auth0RoleLookups();
+		using var earlier = NewProvider(auth0, Never, signInRoles: signInRoles, roleLookups: roleLookups);
+		using var signingIn = NewProvider(auth0, Never, roleLookups: roleLookups);
+		using var revalidating = NewProvider(auth0, Interval, signInRoles: signInRoles, roleLookups: roleLookups);
+		Claim[] claims = [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")];
+		SetUser(earlier, claims);
+		await earlier.GetAuthenticationStateAsync().WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		auth0.Hold(AdaId);
+		SetUser(signingIn, claims);
+		await auth0.WaitForLookupsAsync(AdaId, 2).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Act: the revalidation starts after that lookup was sent, so its answer may be from before a Role was removed.
+		SetUser(revalidating, claims);
+		var revalidatingState = await revalidating.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		var sentItsOwn = auth0.WaitForLookupsAsync(AdaId, 3);
+		await Task.WhenAny(sentItsOwn, Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
+		var lookupsWhileHeld = auth0.LookupsFor(AdaId);
+		var runningWhileHeld = auth0.Running;
+		auth0.Release();
+
+		// Assert
+		ArticleAuthorizationService.IsInRole(revalidatingState.User, "Admin").Should().BeTrue();
+		lookupsWhileHeld.Should().Be(3);
+		runningWhileHeld.Should().Be(2);
+	}
+
 	private static Auth0RevalidatingAuthenticationStateProvider NewProvider(
 		FakeAuth0 auth0,
 		TimeSpan interval,
