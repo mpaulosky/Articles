@@ -132,6 +132,33 @@ public class UploadRepositoryTests
 		kept!.UploaderUserId.Should().Be("author-b");
 	}
 
+	[Fact]
+	public async Task DeleteByFileNameAsync_AnotherRequestDeletesTheRecordFirst_CompletesAndKeepsTheOtherRecords()
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		var setUp = new UploadRepository(_fixture.CreateContextFactory(databaseName));
+		await setUp.AddAsync(new Upload("b.jpg", "author-b", UploadedAt), TestContext.Current.CancellationToken);
+		await setUp.AddAsync(new Upload("a.jpg", "author-a", UploadedAt), TestContext.Current.CancellationToken);
+		var otherRequest = new DeletesTheRecordBeforeTheSave(_fixture.ConnectionString, databaseName, "a.jpg");
+		var repository = new UploadRepository(new InterceptedContextFactory(
+			_fixture.ConnectionString,
+			databaseName,
+			otherRequest));
+
+		// Act
+		var act = () => repository.DeleteByFileNameAsync("a.jpg", TestContext.Current.CancellationToken);
+
+		// Assert
+		await act.Should().NotThrowAsync();
+		otherRequest.DeletedCount.Should().Be(1);
+		var deleted = await setUp.GetByFileNameAsync("a.jpg", TestContext.Current.CancellationToken);
+		deleted.Should().BeNull();
+		var kept = await setUp.GetByFileNameAsync("b.jpg", TestContext.Current.CancellationToken);
+		kept.Should().NotBeNull();
+		kept!.UploaderUserId.Should().Be("author-b");
+	}
+
 	private static string CreateDatabaseName()
 	{
 		return $"{nameof(UploadRepositoryTests)}-{Guid.NewGuid()}";
@@ -151,5 +178,53 @@ public class UploadRepositoryTests
 		services.AddScoped<ArticleRepository>();
 		services.AddScoped<IUploadRepository, UploadRepository>();
 		return services.BuildServiceProvider();
+	}
+
+	/// <summary>
+	///     Makes contexts on the named database, as <see cref="MongoContainerFixture.CreateContextFactory" /> does,
+	///     that also run <paramref name="interceptor" /> on every save.
+	/// </summary>
+	private sealed class InterceptedContextFactory(
+		string connectionString,
+		string databaseName,
+		IInterceptor interceptor) : IDbContextFactory<ArticlesMongoDbContext>
+	{
+		private readonly DbContextOptions<ArticlesMongoDbContext> _options =
+			new DbContextOptionsBuilder<ArticlesMongoDbContext>()
+				.UseMongoDB(connectionString, databaseName)
+				.AddInterceptors(interceptor)
+				.ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning))
+				.Options;
+
+		public ArticlesMongoDbContext CreateDbContext()
+		{
+			return new ArticlesMongoDbContext(_options);
+		}
+	}
+
+	/// <summary>
+	///     Plays the request that wins the race: just before a save, it deletes the record of the file name
+	///     straight from MongoDB, so the save that follows removes a record that's no longer stored.
+	/// </summary>
+	private sealed class DeletesTheRecordBeforeTheSave(
+		string connectionString,
+		string databaseName,
+		string fileName) : SaveChangesInterceptor
+	{
+		public long DeletedCount { get; private set; }
+
+		public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+			DbContextEventData eventData,
+			InterceptionResult<int> result,
+			CancellationToken cancellationToken = default)
+		{
+			var deleted = await new MongoClient(connectionString)
+				.GetDatabase(databaseName)
+				.GetCollection<BsonDocument>("uploads")
+				.DeleteOneAsync(Builders<BsonDocument>.Filter.Eq("_id", fileName), cancellationToken);
+			DeletedCount += deleted.DeletedCount;
+
+			return result;
+		}
 	}
 }

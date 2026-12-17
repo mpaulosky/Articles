@@ -461,6 +461,40 @@ public class ArticleFeatureHandlerTests
 	[Theory]
 	[InlineData("Update")]
 	[InlineData("Delete")]
+	public async Task Handle_UpdateOrDeleteRemovingAFileStoredInUpperCase_DeletesTheLowercaseFilesUploadRecord(
+		string commandName)
+	{
+		// Arrange
+		var databaseName = CreateDatabaseName();
+		var articleId = await CreateArticleInDatabaseAsync(
+			databaseName,
+			authorUserId: "author-b",
+			slug: "second-article",
+			content: "Second ![](/uploads/Y.jpg) body");
+		await StoreTheFirstImageUnderTheFileNameAsync(databaseName, articleId, "Y.jpg");
+		await SaveUploadAsync(databaseName, "y.jpg", uploaderUserId: "author-b");
+		var fileStorage = new RecordingFileStorage();
+		await using var context = _fixture.CreateContext(databaseName);
+		var handler = CreateHandler(
+			context,
+			CreateSignedInUser("author-b", "Author"),
+			fileStorage,
+			CreateUploadRepository(databaseName));
+
+		// Act
+		var result = await RemoveTheArticlesImagesAsync(handler, commandName, articleId);
+
+		// Assert
+		result.Success.Should().BeTrue();
+		fileStorage.DeletedFileNames.Should().Equal("y.jpg");
+		var upload = await CreateUploadRepository(databaseName)
+			.GetByFileNameAsync("y.jpg", TestContext.Current.CancellationToken);
+		upload.Should().BeNull();
+	}
+
+	[Theory]
+	[InlineData("Update")]
+	[InlineData("Delete")]
 	public async Task
 		Handle_UpdateOrDeleteByAnotherAuthorRemovingAnUploadNoOtherArticleLists_KeepsTheFileAndItsUploadRecord(
 			string commandName)
