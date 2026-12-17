@@ -2,7 +2,7 @@
 
 ## Core Platform
 
-- [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) — Main platform (SDK 10.0.300)
+- [.NET 11](https://dotnet.microsoft.com/download/dotnet/11.0) — Main platform (SDK 11.0.100)
 - [C# 14](https://learn.microsoft.com/dotnet/csharp/whats-new/csharp-14) — Language features used in this template
 - [Blazor Server](https://learn.microsoft.com/aspnet/core/blazor/) — Interactive Server Rendering UI framework
 

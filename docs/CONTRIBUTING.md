@@ -1,6 +1,6 @@
 # Contributing to Articles
 
-Thank you for your interest in contributing. Articles is a .NET 10 Blazor web
+Thank you for your interest in contributing. Articles is a .NET 11 Blazor web
 application, orchestrated with .NET Aspire, that lets authors create, edit, and
 publish articles. This guide covers how to set up the repo, where things live,
 and how a change travels from an issue to `main`.
@@ -9,7 +9,7 @@ and how a change travels from an issue to `main`.
 
 ### 1. Prerequisites
 
-- .NET 10 SDK (the exact version is pinned in [global.json](../global.json))
+- .NET 11 SDK (the exact version is pinned in [global.json](../global.json))
 - `git` and the GitHub CLI (`gh`)
 - Docker, for the integration and E2E tests (TestContainers) and for running the
   AppHost
