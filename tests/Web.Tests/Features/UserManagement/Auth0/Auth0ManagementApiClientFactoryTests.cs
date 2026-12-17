@@ -123,10 +123,10 @@ public class Auth0ManagementApiClientFactoryTests
 	[Fact]
 	public async Task CreateAsync_WhenCalledMultipleTimes_ReusesTheSameTokenProvider()
 	{
-		// Arrange: httpClientFactory.CreateClient() is called once to back the cached token
+		// Arrange: httpClientFactory.CreateClient(name) is called once to back the cached token
 		// provider, plus once per CreateAsync call for the returned client's own HttpClient.
 		// A fresh token provider per call (defeating the caching fix) would show up as an extra
-		// CreateClient() call per invocation instead.
+		// CreateClient(name) call per invocation instead.
 		var configuration = CreateConfiguration();
 		var httpClientFactory = CreateHttpClientFactory();
 		using var factory = new Auth0ManagementApiClientFactory(configuration, httpClientFactory);
@@ -136,7 +136,7 @@ public class Auth0ManagementApiClientFactoryTests
 		await factory.CreateAsync(CancellationToken.None);
 
 		// Assert
-		httpClientFactory.Received(3).CreateClient();
+		httpClientFactory.Received(3).CreateClient(Arg.Any<string>());
 	}
 
 	private static IConfiguration CreateConfiguration(bool hasDomain = true, bool hasClientId = true,
@@ -164,7 +164,7 @@ public class Auth0ManagementApiClientFactoryTests
 	private static IHttpClientFactory CreateHttpClientFactory()
 	{
 		var httpClientFactory = Substitute.For<IHttpClientFactory>();
-		httpClientFactory.CreateClient().Returns(_ => new HttpClient());
+		httpClientFactory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient());
 		return httpClientFactory;
 	}
 }

@@ -36,13 +36,13 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 	private const string CustomRolesClaim = "https://articlesite.com/roles";
 
-	private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(50);
-
-	private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(5);
-
 	private const string MyBlogRolesClaim = "https://myblog/roles";
 
 	private const string ArticlesRolesClaim = "https://articles/roles";
+
+	private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(50);
+
+	private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(5);
 
 	private static readonly TimeSpan Never = TimeSpan.FromHours(1);
 
@@ -197,6 +197,24 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	}
 
 	[Fact]
+	public async Task SetAuthenticationState_WhenAuth0DoesNotAnswerInTime_StartsTheCircuitSignedOut()
+	{
+		// Arrange: Auth0 never answers, so only the sign-in check's own time limit can end the wait.
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		auth0.Hang();
+		using var provider = NewProvider(auth0, Never, signInTimeout: TimeSpan.FromMilliseconds(100));
+		SetUser(provider, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+
+		// Act
+		var state = await provider.GetAuthenticationStateAsync()
+			.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeFalse();
+	}
+
+	[Fact]
 	public async Task SetAuthenticationState_WhenAuth0RemovesTheRoleBetweenTwoCircuits_StartsTheSecondSignedOut()
 	{
 		// Arrange
@@ -278,8 +296,9 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 	private static Auth0RevalidatingAuthenticationStateProvider NewProvider(
 		FakeAuth0 auth0,
 		TimeSpan interval,
-		RecordingLoggerFactory? loggerFactory = null) =>
-		new(loggerFactory ?? new RecordingLoggerFactory(), auth0, interval);
+		RecordingLoggerFactory? loggerFactory = null,
+		TimeSpan? signInTimeout = null) =>
+		new(loggerFactory ?? new RecordingLoggerFactory(), auth0, interval, signInTimeout ?? WaitLimit);
 
 	private static void SetUser(Auth0RevalidatingAuthenticationStateProvider provider, Claim[] claims)
 	{
@@ -316,6 +335,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		private volatile string? failure;
 
+		private volatile bool hang;
+
 		public FakeAuth0(string userId, string[] roles, string? failure = null)
 		{
 			this.roles = roles;
@@ -326,6 +347,11 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 				.Returns(callInfo =>
 				{
 					CountLookup();
+					if (hang)
+					{
+						return NeverAnswerAsync(callInfo.ArgAt<CancellationToken>(3));
+					}
+
 					if (this.failure is not null || callInfo.ArgAt<string>(0) != userId)
 					{
 						throw new InvalidOperationException(this.failure ?? "Not found");
@@ -347,6 +373,11 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		public void Fail(string message) => failure = message;
 
+		/// <summary>
+		///     Auth0 stops answering; a lookup waits until its cancellation token fires, as an HTTP call does.
+		/// </summary>
+		public void Hang() => hang = true;
+
 		public Task<IManagementApiClient> CreateAsync(CancellationToken cancellationToken) => Task.FromResult(client);
 
 		public async Task WaitForLookupsAsync(int count)
@@ -358,6 +389,12 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		}
 
 		private void CountLookup() => Interlocked.Increment(ref lookups);
+
+		private static async Task<Pager<Role>> NeverAnswerAsync(CancellationToken cancellationToken)
+		{
+			await Task.Delay(Timeout.Infinite, cancellationToken);
+			throw new InvalidOperationException("Unreachable: the delay never ends without cancellation.");
+		}
 	}
 
 	private sealed class FakePager<T>(IReadOnlyList<T> items) : Pager<T>
