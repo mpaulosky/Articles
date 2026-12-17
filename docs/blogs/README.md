@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [chore(web): Keep the circuit when a revalidation gets no lookup slot](2026-12-17-pr-559-chore-web-keep-the-circuit-when-a-revalidation-gets-no-lookup-slot.md) | release,automation |
 | 2026-12-17 | [test(web): Pin the Auth0 user read's fields and take Renewed out of UserSeen](2026-12-17-pr-562-test-web-pin-the-auth0-user-read-s-fields-and-take-renewed-out-of-userseen.md) | release,automation |
 | 2026-12-17 | [fix(web): Ask Auth0 that the caller is still Admin before the Role read queries](2026-12-17-pr-558-fix-web-ask-auth0-that-the-caller-is-still-admin-before-the-role-read-queries.md) | release,automation |
 | 2026-12-17 | [chore(workshop): Reapply the Workshop v0.3.3](2026-12-17-pr-561-chore-workshop-reapply-the-workshop-v0-3-3.md) | release,automation |
