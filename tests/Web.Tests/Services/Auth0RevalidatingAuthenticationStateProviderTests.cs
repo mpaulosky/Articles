@@ -313,12 +313,116 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 		}
 	}
 
+	[Theory]
+	[InlineData(0)]
+	[InlineData(59)]
+	public async Task SetAuthenticationState_SecondSignInWithinAMinute_AsksAuth0Once(int secondsLater)
+	{
+		// Arrange
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		var clock = new FakeClock();
+		var signInRoles = new Auth0SignInRolesCache(clock);
+		using var first = NewProvider(auth0, Never, signInRoles: signInRoles);
+		using var second = NewProvider(auth0, Never, signInRoles: signInRoles);
+		SetUser(first, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		await first.GetAuthenticationStateAsync();
+		clock.Advance(TimeSpan.FromSeconds(secondsLater));
+
+		// Act
+		SetUser(second, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		var state = await second.GetAuthenticationStateAsync();
+
+		// Assert
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeTrue();
+		auth0.Lookups.Should().Be(1);
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_SignInAMinuteAfterTheLastLookup_AsksAuth0Again()
+	{
+		// Arrange
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		var clock = new FakeClock();
+		var signInRoles = new Auth0SignInRolesCache(clock);
+		using var first = NewProvider(auth0, Never, signInRoles: signInRoles);
+		using var second = NewProvider(auth0, Never, signInRoles: signInRoles);
+		SetUser(first, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		await first.GetAuthenticationStateAsync();
+		auth0.ListRoles([]);
+		clock.Advance(TimeSpan.FromSeconds(60));
+
+		// Act
+		SetUser(second, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		var state = await second.GetAuthenticationStateAsync();
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().BeFalse();
+		auth0.Lookups.Should().Be(2);
+	}
+
+	[Theory]
+	[InlineData("admin role removed in Auth0")]
+	[InlineData("lookup throws")]
+	public async Task SetAuthenticationState_AfterRevalidationFailedToConfirmTheUser_StartsTheNextCircuitSignedOut(
+		string scenario)
+	{
+		// Arrange
+		var auth0 = new FakeAuth0(AdaId, ["Admin"]);
+		var signInRoles = new Auth0SignInRolesCache(new FakeClock());
+		using var first = NewProvider(auth0, Interval, signInRoles: signInRoles);
+		using var second = NewProvider(auth0, Never, signInRoles: signInRoles);
+		var signedOut = WaitForSignOut(first);
+		SetUser(first, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		(await first.GetAuthenticationStateAsync()).User.Identity!.IsAuthenticated.Should().BeTrue();
+		if (scenario == "lookup throws")
+		{
+			auth0.Fail("Not found");
+		}
+		else
+		{
+			auth0.ListRoles([]);
+		}
+
+		await signedOut.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+
+		// Act
+		SetUser(second, [new Claim(ClaimTypes.NameIdentifier, AdaId), new Claim(ClaimTypes.Role, "Admin")]);
+		var state = await second.GetAuthenticationStateAsync();
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().BeFalse();
+		ArticleAuthorizationService.IsInRole(state.User, "Admin").Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task SetAuthenticationState_AfterASignInLookupFailed_AsksAuth0Again()
+	{
+		// Arrange
+		var auth0 = FakeAuth0.Throwing("Not found");
+		var signInRoles = new Auth0SignInRolesCache(new FakeClock());
+		using var first = NewProvider(auth0, Never, signInRoles: signInRoles);
+		using var second = NewProvider(auth0, Never, signInRoles: signInRoles);
+		SetUser(first, [new Claim(ClaimTypes.NameIdentifier, AdaId)]);
+		(await first.GetAuthenticationStateAsync()).User.Identity!.IsAuthenticated.Should().BeFalse();
+		auth0.Recover();
+
+		// Act
+		SetUser(second, [new Claim(ClaimTypes.NameIdentifier, AdaId)]);
+		var state = await second.GetAuthenticationStateAsync();
+
+		// Assert
+		state.User.Identity!.IsAuthenticated.Should().BeTrue();
+		auth0.Lookups.Should().Be(2);
+	}
+
 	private static Auth0RevalidatingAuthenticationStateProvider NewProvider(
 		FakeAuth0 auth0,
 		TimeSpan interval,
 		RecordingLoggerFactory? loggerFactory = null,
-		TimeSpan? signInTimeout = null) =>
-		new(loggerFactory ?? new RecordingLoggerFactory(), auth0, interval, signInTimeout ?? WaitLimit);
+		TimeSpan? signInTimeout = null,
+		Auth0SignInRolesCache? signInRoles = null) =>
+		new(loggerFactory ?? new RecordingLoggerFactory(), auth0, signInRoles ?? new Auth0SignInRolesCache(new FakeClock()),
+			interval, signInTimeout ?? WaitLimit);
 
 	private static void SetUser(Auth0RevalidatingAuthenticationStateProvider provider, Claim[] claims)
 	{
@@ -393,6 +497,8 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 
 		public void Fail(string message) => failure = message;
 
+		public void Recover() => failure = null;
+
 		/// <summary>
 		///     Auth0 stops answering; a lookup waits until its cancellation token fires, as an HTTP call does.
 		/// </summary>
@@ -415,6 +521,18 @@ public class Auth0RevalidatingAuthenticationStateProviderTests
 			await Task.Delay(Timeout.Infinite, cancellationToken);
 			throw new InvalidOperationException("Unreachable: the delay never ends without cancellation.");
 		}
+	}
+
+	/// <summary>
+	///     A clock that moves only when the test moves it.
+	/// </summary>
+	private sealed class FakeClock : TimeProvider
+	{
+		private DateTimeOffset now = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
+
+		public override DateTimeOffset GetUtcNow() => now;
+
+		public void Advance(TimeSpan by) => now += by;
 	}
 
 	private sealed class FakePager<T>(IReadOnlyList<T> items) : Pager<T>
