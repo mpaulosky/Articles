@@ -287,13 +287,15 @@ public class Auth0RoleLookupsTests
 	[Fact]
 	public async Task ListRolesAsync_WhenTheRunningLookupOutlastsTheSlotWait_StartsTheFollowUpsSlotWaitWhenItEnds()
 	{
-		// Arrange: one slot, which Ada's sign-in lookup holds at Auth0, and a 300 ms wait for a free one.
-		var slotWait = TimeSpan.FromMilliseconds(300);
+		// Arrange: one slot, which Ada's sign-in lookup holds at Auth0, and a 500 ms wait for a free one.
+		var slotWait = TimeSpan.FromMilliseconds(500);
 		var lookups = new Auth0RoleLookups(1, slotWait, WaitLimit);
 		var auth0 = new FakeAuth0();
 		auth0.Answer(AdaId, 1, "Admin");
 		auth0.Answer(AdaId, 2, "Author");
+		auth0.Answer(BobId, 1, "Reader");
 		auth0.Hold(AdaId, 1);
+		auth0.Hold(BobId, 1);
 		var signInAnswer = lookups.ListRolesAsync(
 			AdaId, auth0.ListAsync, mayJoinSent: true, TestContext.Current.CancellationToken);
 		await auth0.WaitForCallsAsync(AdaId, 1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
@@ -301,10 +303,22 @@ public class Auth0RoleLookupsTests
 		// Act: her revalidation waits for the follow-up while the lookup stays at Auth0 for over twice that wait.
 		var revalidationAnswer = lookups.ListRolesAsync(
 			AdaId, auth0.ListAsync, mayJoinSent: false, TestContext.Current.CancellationToken);
-		await Task.Delay(TimeSpan.FromMilliseconds(750), TestContext.Current.CancellationToken);
+		await Task.Delay(TimeSpan.FromMilliseconds(1100), TestContext.Current.CancellationToken);
 		var revalidationEndedWhileHeld = revalidationAnswer.IsCompleted;
+
+		// Bob's lookup is next for the slot and keeps it for a moment, so the follow-up finds no slot free when it
+		// starts: a wait counted from when the follow-up was queued would be over by then.
+		var bobAnswer = lookups.ListRolesAsync(
+			BobId, auth0.ListAsync, mayJoinSent: true, TestContext.Current.CancellationToken);
+
+		// Long enough for Bob's lookup to reach its wait for the slot.
+		await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
 		auth0.Release(AdaId, 1);
+		await auth0.WaitForCallsAsync(BobId, 1).WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
+		auth0.Release(BobId, 1);
 		await signInAnswer.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
+		await bobAnswer.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 		var revalidation = await revalidationAnswer.WaitAsync(WaitLimit, TestContext.Current.CancellationToken);
 
 		// Assert
@@ -559,6 +573,8 @@ public class Auth0RoleLookupsTests
 
 			try
 			{
+				// A request whose token is already cancelled fails, as an HTTP call does.
+				cancellationToken.ThrowIfCancellationRequested();
 				if (holds.TryGetValue((userId, call), out var hold))
 				{
 					await hold.Task.WaitAsync(cancellationToken);
