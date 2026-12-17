@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.191](https://github.com/mpaulosky/Articles/releases/tag/v0.1.191) | 2026-12-17 | chore(workshop): Send Auth0 sign-in Roles caching to a person | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-536-chore-workshop-send-auth0-sign-in-roles-caching-to-a-person.md) |
 | [v0.1.190](https://github.com/mpaulosky/Articles/releases/tag/v0.1.190) | 2026-12-17 | docs(adr): Record that each stored ArticleImage keeps its ArticleId | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-535-docs-adr-record-that-each-stored-articleimage-keeps-its-articleid.md) |
 | [v0.1.189](https://github.com/mpaulosky/Articles/releases/tag/v0.1.189) | 2026-12-17 | fix(web): Compare uploaded file names one way, ignoring case | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-531-fix-web-compare-uploaded-file-names-one-way-ignoring-case.md) |
 | [v0.1.188](https://github.com/mpaulosky/Articles/releases/tag/v0.1.188) | 2026-12-17 | fix(service-defaults): Keep Auth0 user ids out of HttpClient traces | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.184](https://github.com/mpaulosky/Articles/releases/tag/v0.1.184) | 2026-12-17 | chore(workshop): Run up to three jobs at once | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-517-chore-workshop-run-up-to-three-jobs-at-once.md) |
 | [v0.1.183](https://github.com/mpaulosky/Articles/releases/tag/v0.1.183) | 2026-12-17 | fix(web): Revalidate the signed-in user and stop logging claim values | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-498-fix-web-revalidate-the-signed-in-user-and-stop-logging-claim-values.md) |
 | [v0.1.182](https://github.com/mpaulosky/Articles/releases/tag/v0.1.182) | 2026-12-17 | fix(web): Keep an uploaded image another Article still references | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-511-fix-web-keep-an-uploaded-image-another-article-still-references.md) |
-| [v0.1.181](https://github.com/mpaulosky/Articles/releases/tag/v0.1.181) | 2026-12-17 | chore(tests): Turn BL0013 back on in the UI tests and share FollowLink | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-506-chore-tests-turn-bl0013-back-on-in-the-ui-tests-and-share-followlink.md) |
 
 <!-- RELEASES_END -->
 
