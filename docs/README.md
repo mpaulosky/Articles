@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.197](https://github.com/mpaulosky/Articles/releases/tag/v0.1.197) | 2026-12-17 | fix(web): Sign out blocked users and expired sessions | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md) |
 | [v0.1.196](https://github.com/mpaulosky/Articles/releases/tag/v0.1.196) | 2026-12-17 | docs(context): Record that only the Author or an Admin may delete an Article | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-550-docs-context-record-that-only-the-author-or-an-admin-may-delete-an-article.md) |
 | [v0.1.195](https://github.com/mpaulosky/Articles/releases/tag/v0.1.195) | 2026-12-17 | fix(web): Ask Auth0 that the caller is still Admin before a Role change | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-544-fix-web-ask-auth0-that-the-caller-is-still-admin-before-a-role-change.md) |
 | [v0.1.194](https://github.com/mpaulosky/Articles/releases/tag/v0.1.194) | 2026-12-17 | fix(web): Delete a removed upload only for its uploader or an Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-546-fix-web-delete-a-removed-upload-only-for-its-uploader-or-an-admin.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.190](https://github.com/mpaulosky/Articles/releases/tag/v0.1.190) | 2026-12-17 | docs(adr): Record that each stored ArticleImage keeps its ArticleId | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-535-docs-adr-record-that-each-stored-articleimage-keeps-its-articleid.md) |
 | [v0.1.189](https://github.com/mpaulosky/Articles/releases/tag/v0.1.189) | 2026-12-17 | fix(web): Compare uploaded file names one way, ignoring case | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-531-fix-web-compare-uploaded-file-names-one-way-ignoring-case.md) |
 | [v0.1.188](https://github.com/mpaulosky/Articles/releases/tag/v0.1.188) | 2026-12-17 | fix(service-defaults): Keep Auth0 user ids out of HttpClient traces | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-529-fix-service-defaults-keep-auth0-user-ids-out-of-httpclient-traces.md) |
-| [v0.1.187](https://github.com/mpaulosky/Articles/releases/tag/v0.1.187) | 2026-12-17 | fix(web): Check the Admin Role on the server before changing a user's Roles | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-526-fix-web-check-the-admin-role-on-the-server-before-changing-a-user-s-roles.md) |
 
 <!-- RELEASES_END -->
 
