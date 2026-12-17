@@ -426,12 +426,19 @@ public sealed class CategoriesPageTests : BunitContext
 		var namesBefore = cut.FindAll("td.font-medium").Select(td => td.TextContent.Trim()).ToList();
 		namesBefore.Should().ContainInOrder("Alpha", "Bravo");
 
-		// Act - click Name header to reverse the sort
-		FindColumnHeader(cut, "Name").QuerySelector("button.col-title")!.Click();
+		// Act - follow the Name header's link to reverse the sort
+		FollowLink(FindColumnHeader(cut, "Name").QuerySelector("a.col-title")!);
 
 		// Assert descending sort (Bravo before Alpha)
 		var namesAfter = cut.FindAll("td.font-medium").Select(td => td.TextContent.Trim()).ToList();
 		namesAfter.Should().ContainInOrder("Bravo", "Alpha");
+	}
+
+	// QuickGrid renders its sort headers and its paginator as links that keep their state in the URL;
+	// bUnit doesn't follow a click on a link, so navigate to its href the way the browser would.
+	private void FollowLink(AngleSharp.Dom.IElement link)
+	{
+		Services.GetRequiredService<Bunit.TestDoubles.BunitNavigationManager>().NavigateTo(link.GetAttribute("href")!);
 	}
 
 	private static AngleSharp.Dom.IElement FindColumnHeader(IRenderedComponent<CategoriesPage> cut, string columnTitle)
