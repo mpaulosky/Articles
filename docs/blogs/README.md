@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [chore(workshop): Reapply the Workshop v0.3.3](2026-12-17-pr-561-chore-workshop-reapply-the-workshop-v0-3-3.md) | release,automation |
 | 2026-12-17 | [fix(web): Delete an Upload record with its file and save it on its own context](2026-12-17-pr-552-fix-web-delete-an-upload-record-with-its-file-and-save-it-on-its-own-context.md) | release,automation |
 | 2026-12-17 | [fix(web): Sign out blocked users and expired sessions](2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md) | release,automation |
 | 2026-12-17 | [docs(context): Record that only the Author or an Admin may delete an Article](2026-12-17-pr-550-docs-context-record-that-only-the-author-or-an-admin-may-delete-an-article.md) | release,automation |
