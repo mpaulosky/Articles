@@ -31,6 +31,7 @@ using Web.Components.Features.Articles.Services;
 using Web.Components.Features.AuthInfo.Entities;
 using Web.Components.Features.Categories.Models;
 using Web.Components.Features.Categories.Queries;
+using Web.Data;
 using Web.MyMediator;
 using Web.UI.Tests.Fakes;
 
@@ -62,6 +63,7 @@ public class ArticleEditPageTests : BunitContext
 		Services.AddSingleton(_mediator);
 		Services.AddSingleton(_authStateProvider);
 		Services.AddSingleton(Substitute.For<IFileStorage>());
+		Services.AddSingleton(Substitute.For<IUploadRepository>());
 	}
 
 	[Fact]

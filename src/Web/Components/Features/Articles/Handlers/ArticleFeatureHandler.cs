@@ -38,7 +38,8 @@ internal sealed class ArticleFeatureHandler(
 	IValidator<CreateArticleCommand>? createValidator = null,
 	IValidator<UpdateArticleCommand>? updateValidator = null,
 	IFileStorage? fileStorage = null,
-	AuthenticationStateProvider? authenticationStateProvider = null)
+	AuthenticationStateProvider? authenticationStateProvider = null,
+	IUploadRepository? uploadRepository = null)
 	: IRequestHandler<CreateArticleCommand, Result<ArticleDto>>,
 		IRequestHandler<GetArticlesQuery, Result<IReadOnlyList<ArticleDto>>>,
 		IRequestHandler<GetArticleByIdQuery, Result<ArticleDto>>,
@@ -213,9 +214,11 @@ internal sealed class ArticleFeatureHandler(
 	/// <summary>
 	///     Removes uploaded images that <paramref name="previousImages" /> referenced but
 	///     <paramref name="updatedImages" /> no longer does, once that change is actually persisted. A removed file
-	///     that any Article other than <paramref name="articleId" /> still lists in its ArticleImages, in any state,
-	///     is kept; only a file no other Article lists is deleted. File names are compared regardless of case, and
-	///     the file is deleted under its lowercase name.
+	///     is deleted only when all of these hold: no Article other than <paramref name="articleId" /> still lists
+	///     it in its ArticleImages, in any state; an <see cref="Upload" /> record exists for it; and the signed-in
+	///     user is that record's uploader or an Admin. So a file with no record is always kept, whoever removes it,
+	///     and the right to edit the Article alone never deletes another user's upload. File names are compared regardless
+	///     of case, and the file is looked up and deleted under its lowercase name.
 	/// </summary>
 	private async Task DeleteOrphanedImagesAsync(
 		ObjectId articleId,
@@ -223,11 +226,12 @@ internal sealed class ArticleFeatureHandler(
 		IReadOnlyList<ArticleImage> updatedImages,
 		CancellationToken cancellationToken)
 	{
-		if (fileStorage is null)
+		if (fileStorage is null || uploadRepository is null)
 		{
 			return;
 		}
 
+		var user = await GetCurrentUserAsync().ConfigureAwait(false);
 		foreach (var fileName in ArticleImageParser.FindRemoved(previousImages, updatedImages))
 		{
 			if (await repository.IsImageReferencedByOtherArticleAsync(fileName, articleId, cancellationToken)
@@ -236,8 +240,32 @@ internal sealed class ArticleFeatureHandler(
 				continue;
 			}
 
+			var upload = await uploadRepository.GetByFileNameAsync(fileName, cancellationToken)
+				.ConfigureAwait(false);
+			if (upload is null || !IsUploaderOrAdmin(user, upload))
+			{
+				continue;
+			}
+
 			await fileStorage.DeleteFile(fileName).ConfigureAwait(false);
 		}
+	}
+
+	/// <summary>
+	///     Says whether <paramref name="user" /> may cause the file of <paramref name="upload" /> to be deleted: an
+	///     Admin, or the user whose non-blank id is the recorded uploader's, compared ordinally.
+	/// </summary>
+	private static bool IsUploaderOrAdmin(ClaimsPrincipal? user, Upload upload)
+	{
+		if (ArticleAuthorizationService.IsInRole(user, "Admin"))
+		{
+			return true;
+		}
+
+		// A blank id identifies nobody, so it uploaded nothing: two blank ids never match.
+		var userId = ArticleAuthorizationService.GetCurrentUserId(user);
+		return !string.IsNullOrWhiteSpace(userId)
+			&& string.Equals(upload.UploaderUserId, userId, StringComparison.Ordinal);
 	}
 
 	/// <summary>

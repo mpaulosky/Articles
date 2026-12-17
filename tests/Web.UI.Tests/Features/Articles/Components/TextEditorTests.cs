@@ -7,11 +7,14 @@
 // Project Name :  Web.UI.Tests
 // =============================================
 
+using System.Security.Claims;
+
 using Bunit;
 
 using FluentAssertions;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 
@@ -20,15 +23,23 @@ using PSC.Blazor.Components.MarkdownEditor.EventsArgs;
 using PSC.Blazor.Components.MarkdownEditor.Models;
 
 using Web.Components.Features.Articles.Components;
+using Web.Components.Features.Articles.Entities;
 using Web.Components.Features.Articles.Services;
+using Web.Data;
+using Web.UI.Tests.Fakes;
 
 namespace Web.UI.Tests.Features.Articles.Components;
 
 public class TextEditorTests : BunitContext
 {
+	private readonly ChangeableAuthenticationStateProvider _authenticationStateProvider = new(CreateSignedInAuthor());
+	private readonly FakeUploadRepository _uploadRepository = new();
+
 	public TextEditorTests()
 	{
 		JSInterop.Mode = JSRuntimeMode.Loose;
+		Services.AddSingleton<AuthenticationStateProvider>(_authenticationStateProvider);
+		Services.AddSingleton<IUploadRepository>(_uploadRepository);
 	}
 
 	[Fact]
@@ -101,6 +112,58 @@ public class TextEditorTests : BunitContext
 		// Assert
 		fakeStorage.LastUploadedFileName.Should().Be("upload.png");
 		result.UploadUrl.Should().Be("http://localhost/uploads/generated-name.png");
+	}
+
+	[Fact]
+	public async Task HandleImageUpload_SignedInUser_SavesAnUploadRecordWithTheUploadersUserId()
+	{
+		// Arrange
+		Services.AddSingleton<IFileStorage>(new FakeFileStorage("generated-name.png"));
+		var cut = Render<TextEditor>(parameters => parameters
+			.Add(p => p.AlignmentOptionsEnabled, true));
+		var file = new FileEntry
+		{
+			Name = "upload.png",
+			ContentBase64 = Convert.ToBase64String([1, 2, 3, 4]),
+			LastModified = DateTime.UtcNow,
+		};
+		var before = DateTime.UtcNow;
+
+		// Act
+		await cut.Instance.HandleImageUpload(null!, file);
+
+		// Assert
+		var after = DateTime.UtcNow;
+		var upload = _uploadRepository.Uploads.Should().ContainSingle().Which;
+		upload.FileName.Should().Be("generated-name.png");
+		upload.UploaderUserId.Should().Be("auth0|author-a");
+		upload.UploadedAt.Kind.Should().Be(DateTimeKind.Utc);
+		upload.UploadedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(after);
+	}
+
+	[Fact]
+	public async Task HandleImageUpload_UserWithoutAnId_StoresTheFileAndSavesNoUploadRecord()
+	{
+		// Arrange
+		var fakeStorage = new FakeFileStorage("generated-name.png");
+		Services.AddSingleton<IFileStorage>(fakeStorage);
+		_authenticationStateProvider.ChangeUser(new ClaimsPrincipal(new ClaimsIdentity()));
+		var cut = Render<TextEditor>(parameters => parameters
+			.Add(p => p.AlignmentOptionsEnabled, true));
+		var file = new FileEntry
+		{
+			Name = "upload.png",
+			ContentBase64 = Convert.ToBase64String([1, 2, 3, 4]),
+			LastModified = DateTime.UtcNow,
+		};
+
+		// Act
+		var result = await cut.Instance.HandleImageUpload(null!, file);
+
+		// Assert
+		fakeStorage.LastUploadedFileName.Should().Be("upload.png");
+		result.UploadUrl.Should().Be("http://localhost/uploads/generated-name.png");
+		_uploadRepository.Uploads.Should().BeEmpty();
 	}
 
 	[Fact]
@@ -269,6 +332,39 @@ public class TextEditorTests : BunitContext
 		// Assert
 		await act.Should().NotThrowAsync();
 		cut.Instance.Content.Should().Be("original");
+	}
+
+	/// <summary>
+	///     The signed-in Author <c>auth0|author-a</c>, named Ada.
+	/// </summary>
+	private static ClaimsPrincipal CreateSignedInAuthor()
+	{
+		Claim[] claims =
+		[
+			new(ClaimTypes.NameIdentifier, "auth0|author-a"),
+			new(ClaimTypes.Name, "Ada"),
+			new(ClaimTypes.Role, "Author"),
+		];
+		return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
+	}
+
+	/// <summary>
+	///     Keeps each <see cref="Upload" /> it's given, and returns it by its file name.
+	/// </summary>
+	private sealed class FakeUploadRepository : IUploadRepository
+	{
+		public List<Upload> Uploads { get; } = [];
+
+		public Task AddAsync(Upload upload, CancellationToken cancellationToken = default)
+		{
+			Uploads.Add(upload);
+			return Task.CompletedTask;
+		}
+
+		public Task<Upload?> GetByFileNameAsync(string fileName, CancellationToken cancellationToken = default)
+		{
+			return Task.FromResult(Uploads.SingleOrDefault(upload => upload.FileName == fileName));
+		}
 	}
 
 	private sealed class FakeFileStorage(string fileNameToReturn) : IFileStorage
