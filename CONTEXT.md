@@ -18,6 +18,11 @@ and changing it always goes through `Archive()`/`Unarchive()` rather than a plai
 Only an Admin may Archive or Unarchive an Article, regardless of authorship.
 _Avoid_: Delete, Remove — Archive is reversible; Delete is permanent.
 
+**Delete**:
+Permanently removing an Article, unlike Archive, which can be undone.
+Only the Article's Author or an Admin may Delete an Article; no other user may, whatever their role.
+_Avoid_: Remove — say Delete for the permanent removal and Archive for the one that can be undone.
+
 **ArticleImage**:
 A structured record of one image referenced inside an Article's `Content` markdown (filename/url, size, mimetype, alt text, uploaded timestamp),
 held in an array on Article and kept in sync by parsing `Content` on every save.
