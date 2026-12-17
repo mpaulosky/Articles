@@ -100,8 +100,9 @@ public class UploadRepositoryTests
 	{
 		// Arrange
 		var repository = new UploadRepository(_fixture.CreateContextFactory(CreateDatabaseName()));
-		await repository.AddAsync(new Upload("a.jpg", "author-a", UploadedAt), TestContext.Current.CancellationToken);
+		// The record to keep is stored first, so a delete that takes the first record it finds takes the wrong one.
 		await repository.AddAsync(new Upload("b.jpg", "author-b", UploadedAt), TestContext.Current.CancellationToken);
+		await repository.AddAsync(new Upload("a.jpg", "author-a", UploadedAt), TestContext.Current.CancellationToken);
 
 		// Act
 		await repository.DeleteByFileNameAsync("a.jpg", TestContext.Current.CancellationToken);
@@ -110,6 +111,7 @@ public class UploadRepositoryTests
 		var deleted = await repository.GetByFileNameAsync("a.jpg", TestContext.Current.CancellationToken);
 		deleted.Should().BeNull();
 		var kept = await repository.GetByFileNameAsync("b.jpg", TestContext.Current.CancellationToken);
+		kept.Should().NotBeNull();
 		kept!.UploaderUserId.Should().Be("author-b");
 	}
 
@@ -126,6 +128,7 @@ public class UploadRepositoryTests
 		// Assert
 		await act.Should().NotThrowAsync();
 		var kept = await repository.GetByFileNameAsync("b.jpg", TestContext.Current.CancellationToken);
+		kept.Should().NotBeNull();
 		kept!.UploaderUserId.Should().Be("author-b");
 	}
 

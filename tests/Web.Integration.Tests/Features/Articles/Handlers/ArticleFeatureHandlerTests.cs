@@ -313,6 +313,7 @@ public class ArticleFeatureHandlerTests
 		stored!.ArticleImages.Select(image => image.FileName).Should().Equal("x.jpg");
 		var upload = await CreateUploadRepository(databaseName)
 			.GetByFileNameAsync("x.jpg", TestContext.Current.CancellationToken);
+		upload.Should().NotBeNull();
 		upload!.UploaderUserId.Should().Be("author-b");
 	}
 
@@ -488,6 +489,7 @@ public class ArticleFeatureHandlerTests
 		fileStorage.DeletedFileNames.Should().BeEmpty();
 		var upload = await CreateUploadRepository(databaseName)
 			.GetByFileNameAsync("z.jpg", TestContext.Current.CancellationToken);
+		upload.Should().NotBeNull();
 		upload!.UploaderUserId.Should().Be("author-a");
 	}
 
@@ -558,6 +560,7 @@ public class ArticleFeatureHandlerTests
 		fileStorage.AttemptedFileNames.Should().Equal("z.jpg");
 		var upload = await CreateUploadRepository(databaseName)
 			.GetByFileNameAsync("z.jpg", TestContext.Current.CancellationToken);
+		upload.Should().NotBeNull();
 		upload!.UploaderUserId.Should().Be("author-a");
 	}
 
