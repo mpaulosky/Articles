@@ -56,12 +56,77 @@ public class Auth0ManagementApiClientFactoryTests
 	}
 
 	[Fact]
+	public async Task CreateAsync_WhenSettingsAreUnderAuth0Management_ReturnsClient()
+	{
+		// Arrange: CI's TEST_ENV exports Auth0Management__Domain and the like, which bind to Auth0Management:*.
+		var configuration = new ConfigurationBuilder()
+			.AddInMemoryCollection(new Dictionary<string, string?>
+			{
+				["Auth0Management:Domain"] = "test.auth0.com",
+				["Auth0Management:ClientId"] = "test-client-id",
+				["Auth0Management:ClientSecret"] = "test-client-secret",
+				["Auth0Management:Audience"] = "https://test.auth0.com/api/v2/"
+			})
+			.Build();
+		var httpClientFactory = CreateHttpClientFactory();
+		using var factory = new Auth0ManagementApiClientFactory(configuration, httpClientFactory);
+
+		// Act
+		var client = await factory.CreateAsync(CancellationToken.None);
+
+		// Assert
+		client.Should().NotBeNull();
+	}
+
+	[Fact]
+	public async Task CreateAsync_WhenDomainIsMissing_NamesBothSettingNames()
+	{
+		// Arrange
+		var configuration = new ConfigurationBuilder().Build();
+		var httpClientFactory = CreateHttpClientFactory();
+		using var factory = new Auth0ManagementApiClientFactory(configuration, httpClientFactory);
+
+		// Act
+		var act = () => factory.CreateAsync(CancellationToken.None);
+
+		// Assert
+		var exception = await act.Should().ThrowAsync<InvalidOperationException>();
+		exception.Which.Message.Should()
+			.Be("Auth0Management:Domain not configured. Auth0:Management:Domain not configured.");
+	}
+
+	[Fact]
+	public async Task CreateAsync_WhenOnlyAuth0ManagementDomainIsSet_DoesNotTakeTheOtherNamesCredentials()
+	{
+		// Arrange: a Domain from one set of names and credentials from the other could send one tenant's secret to
+		// another tenant's domain.
+		var configuration = new ConfigurationBuilder()
+			.AddInMemoryCollection(new Dictionary<string, string?>
+			{
+				["Auth0Management:Domain"] = "other.auth0.com",
+				["Auth0:Management:Domain"] = "test.auth0.com",
+				["Auth0:Management:ClientId"] = "test-client-id",
+				["Auth0:Management:ClientSecret"] = "test-client-secret"
+			})
+			.Build();
+		var httpClientFactory = CreateHttpClientFactory();
+		using var factory = new Auth0ManagementApiClientFactory(configuration, httpClientFactory);
+
+		// Act
+		var act = () => factory.CreateAsync(CancellationToken.None);
+
+		// Assert
+		var exception = await act.Should().ThrowAsync<InvalidOperationException>();
+		exception.Which.Message.Should().Be("Auth0Management:ClientId not configured.");
+	}
+
+	[Fact]
 	public async Task CreateAsync_WhenCalledMultipleTimes_ReusesTheSameTokenProvider()
 	{
-		// Arrange: httpClientFactory.CreateClient() is called once to back the cached token
+		// Arrange: httpClientFactory.CreateClient(name) is called once to back the cached token
 		// provider, plus once per CreateAsync call for the returned client's own HttpClient.
 		// A fresh token provider per call (defeating the caching fix) would show up as an extra
-		// CreateClient() call per invocation instead.
+		// CreateClient(name) call per invocation instead.
 		var configuration = CreateConfiguration();
 		var httpClientFactory = CreateHttpClientFactory();
 		using var factory = new Auth0ManagementApiClientFactory(configuration, httpClientFactory);
@@ -71,7 +136,7 @@ public class Auth0ManagementApiClientFactoryTests
 		await factory.CreateAsync(CancellationToken.None);
 
 		// Assert
-		httpClientFactory.Received(3).CreateClient();
+		httpClientFactory.Received(3).CreateClient(Arg.Any<string>());
 	}
 
 	private static IConfiguration CreateConfiguration(bool hasDomain = true, bool hasClientId = true,
@@ -99,7 +164,7 @@ public class Auth0ManagementApiClientFactoryTests
 	private static IHttpClientFactory CreateHttpClientFactory()
 	{
 		var httpClientFactory = Substitute.For<IHttpClientFactory>();
-		httpClientFactory.CreateClient().Returns(_ => new HttpClient());
+		httpClientFactory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient());
 		return httpClientFactory;
 	}
 }

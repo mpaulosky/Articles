@@ -12,6 +12,7 @@ using Auth0.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Web.Security;
 
@@ -53,7 +54,8 @@ internal static class AuthenticationServiceExtensions
 					options.AccessDeniedPath = "/Account/AccessDenied";
 				});
 
-			services.AddScoped<AuthenticationStateProvider, Auth0AuthenticationStateProvider>();
+			services.TryAddSingleton<Auth0SignInRolesCache>();
+			services.AddScoped<AuthenticationStateProvider, Auth0RevalidatingAuthenticationStateProvider>();
 			services.AddCascadingAuthenticationState();
 			services.AddScoped<IClaimsTransformation, RoleClaimNormalizer>();
 			return;
@@ -76,7 +78,8 @@ internal static class AuthenticationServiceExtensions
 			CookieAuthenticationDefaults.AuthenticationScheme,
 			options => options.AccessDeniedPath = "/not-authorized");
 
-		services.AddScoped<AuthenticationStateProvider, Auth0AuthenticationStateProvider>();
+		services.TryAddSingleton<Auth0SignInRolesCache>();
+		services.AddScoped<AuthenticationStateProvider, Auth0RevalidatingAuthenticationStateProvider>();
 		services.AddCascadingAuthenticationState();
 		services.AddScoped<IClaimsTransformation, RoleClaimNormalizer>();
 	}

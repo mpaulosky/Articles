@@ -52,6 +52,8 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.184](https://github.com/mpaulosky/Articles/releases/tag/v0.1.184) | 2026-12-17 | chore(workshop): Run up to three jobs at once | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-517-chore-workshop-run-up-to-three-jobs-at-once.md) |
+| [v0.1.183](https://github.com/mpaulosky/Articles/releases/tag/v0.1.183) | 2026-12-17 | fix(web): Revalidate the signed-in user and stop logging claim values | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-498-fix-web-revalidate-the-signed-in-user-and-stop-logging-claim-values.md) |
 | [v0.1.182](https://github.com/mpaulosky/Articles/releases/tag/v0.1.182) | 2026-12-17 | fix(web): Keep an uploaded image another Article still references | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-511-fix-web-keep-an-uploaded-image-another-article-still-references.md) |
 | [v0.1.181](https://github.com/mpaulosky/Articles/releases/tag/v0.1.181) | 2026-12-17 | chore(tests): Turn BL0013 back on in the UI tests and share FollowLink | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-506-chore-tests-turn-bl0013-back-on-in-the-ui-tests-and-share-followlink.md) |
 | [v0.1.180](https://github.com/mpaulosky/Articles/releases/tag/v0.1.180) | 2026-12-17 | fix(web): Check the user's rights on the server for Update, Delete and Create | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-500-fix-web-check-the-user-s-rights-on-the-server-for-update-delete-and-create.md) |
@@ -60,8 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.177](https://github.com/mpaulosky/Articles/releases/tag/v0.1.177) | 2026-12-16 | fix(web): Fix the .NET 11 analyzer errors and re-apply rights on sign-in changes | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-491-fix-web-fix-the-net-11-analyzer-errors-and-re-apply-rights-on-sign-in-changes.md) |
 | [v0.1.176](https://github.com/mpaulosky/Articles/releases/tag/v0.1.176) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.71 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-486-chore-workshop-reapply-the-workshop-v0-2-71.md) |
 | [v0.1.175](https://github.com/mpaulosky/Articles/releases/tag/v0.1.175) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.70 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-483-chore-workshop-reapply-the-workshop-v0-2-70.md) |
-| [v0.1.174](https://github.com/mpaulosky/Articles/releases/tag/v0.1.174) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.69 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-16-pr-480-chore-workshop-reapply-the-workshop-v0-2-69.md) |
-| [v0.1.173](https://github.com/mpaulosky/Articles/releases/tag/v0.1.173) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.68 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-15-pr-477-chore-workshop-reapply-the-workshop-v0-2-68.md) |
 
 <!-- RELEASES_END -->
 
