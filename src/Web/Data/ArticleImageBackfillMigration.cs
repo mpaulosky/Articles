@@ -29,21 +29,20 @@ public static class ArticleImageBackfillMigration
 		ArgumentNullException.ThrowIfNull(context);
 
 		var articles = await context.Articles
+			.AsNoTracking()
 			.ToListAsync(cancellationToken)
 			.ConfigureAwait(false);
 
-		var articlesNeedingBackfill = articles.Where(article => article.ArticleImages.Count == 0).ToList();
-
-		if (articlesNeedingBackfill.Count == 0)
+		// Save each Article on its own and clear the tracker after each save: an ArticleImage is keyed by its file
+		// name, so one context can't track two Articles that list the same file, and a save that spans two
+		// documents would need a transaction.
+		foreach (var loaded in articles.Where(article => article.ArticleImages.Count == 0))
 		{
-			return;
-		}
-
-		foreach (var article in articlesNeedingBackfill)
-		{
+			var article = context.Articles.Local.FirstOrDefault(tracked => tracked.Id == loaded.Id)
+				?? context.Articles.Attach(loaded).Entity;
 			article.BackfillArticleImages();
+			await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+			context.ChangeTracker.Clear();
 		}
-
-		await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 	}
 }
