@@ -50,7 +50,9 @@ public class Auth0RoleLookupsTests
 		var signInAnswer = lookups.ListRolesAsync(
 			AdaId, CountingLookup, mayJoinSent: true, TestContext.Current.CancellationToken);
 
-		// Long enough for the sign-in lookup to reach its wait for the slot.
+		// Long enough for the sign-in lookup to reach its wait for the slot. The test passes without this wait too,
+		// whichever call runs first: Bob holds the slot, so the sign-in lookup can't be sent. The wait is only there
+		// so that code marking a lookup sent before it has its slot is caught.
 		await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
 		var revalidationAnswer = lookups.ListRolesAsync(
 			AdaId, CountingLookup, mayJoinSent: false, TestContext.Current.CancellationToken);
