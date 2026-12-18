@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.207](https://github.com/mpaulosky/Articles/releases/tag/v0.1.207) | 2026-12-18 | chore(workshop): Reapply the Workshop v0.3.7 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-18-pr-580-chore-workshop-reapply-the-workshop-v0-3-7.md) |
 | [v0.1.206](https://github.com/mpaulosky/Articles/releases/tag/v0.1.206) | 2026-12-17 | fix(web): Stop one user's circuits from taking every Auth0 lookup slot | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-577-fix-web-stop-one-user-s-circuits-from-taking-every-auth0-lookup-slot.md) |
 | [v0.1.205](https://github.com/mpaulosky/Articles/releases/tag/v0.1.205) | 2026-12-17 | test(workshop): Test CLAUDE.md's board line and sandbox note | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-575-test-workshop-test-claude-md-s-board-line-and-sandbox-note.md) |
 | [v0.1.204](https://github.com/mpaulosky/Articles/releases/tag/v0.1.204) | 2026-12-17 | docs(workshop): Fix the board's port and note the sandbox in CLAUDE.md | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-572-docs-workshop-fix-the-board-s-port-and-note-the-sandbox-in-claude-md.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.200](https://github.com/mpaulosky/Articles/releases/tag/v0.1.200) | 2026-12-17 | fix(web): Ask Auth0 that the caller is still Admin before the Role read queries | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-558-fix-web-ask-auth0-that-the-caller-is-still-admin-before-the-role-read-queries.md) |
 | [v0.1.199](https://github.com/mpaulosky/Articles/releases/tag/v0.1.199) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.3 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-561-chore-workshop-reapply-the-workshop-v0-3-3.md) |
 | [v0.1.198](https://github.com/mpaulosky/Articles/releases/tag/v0.1.198) | 2026-12-17 | fix(web): Delete an Upload record with its file and save it on its own context | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-552-fix-web-delete-an-upload-record-with-its-file-and-save-it-on-its-own-context.md) |
-| [v0.1.197](https://github.com/mpaulosky/Articles/releases/tag/v0.1.197) | 2026-12-17 | fix(web): Sign out blocked users and expired sessions | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-553-fix-web-sign-out-blocked-users-and-expired-sessions.md) |
 
 <!-- RELEASES_END -->
 
