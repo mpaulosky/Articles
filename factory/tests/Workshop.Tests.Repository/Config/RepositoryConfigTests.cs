@@ -136,6 +136,24 @@ public sealed class RepositoryConfigTests
 		}
 	}
 
+	// WorkshopConfig accepts any project and folders ending in /, so a typo or a moved host would only show when
+	// shoot.cs starts nothing or shoots no page.
+	[Fact]
+	public void Load_TheRepositorysConfig_PointsThePreviewAtTheHostAndTheAppsPages()
+	{
+		// Arrange
+		string root = RepositoryRoot.Find();
+
+		// Act
+		PreviewSettings? preview = WorkshopConfig.Load(Path.Combine(root, "factory", "config.json")).Value!.Browser.Preview;
+
+		// Assert
+		preview.Should().Be(new PreviewSettings("preview/UI.Preview", "src/Web/Components/", "src/Web/Components/Features/"));
+		File.Exists(Path.Combine(root, "preview", "UI.Preview", "UI.Preview.csproj")).Should().BeTrue();
+		Directory.Exists(Path.Combine(root, "src", "Web", "Components")).Should().BeTrue();
+		Directory.Exists(Path.Combine(root, "src", "Web", "Components", "Features")).Should().BeTrue();
+	}
+
 	[Fact]
 	public void Load_TheRepositorysConfig_HasAPriceForEveryModelTheAgentsUse()
 	{
