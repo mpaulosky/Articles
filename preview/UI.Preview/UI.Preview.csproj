@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+		The preview host: the app's own Program, with a made-up Admin, a made-up Auth0 Management API and a seeded
+		in-memory store, served on loopback only. The Workshop's shoot.cs and its UX reviewer run it
+		(browser.preview in factory/config.json). Neither the app nor the AppHost references it.
+	-->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+		<!-- Microsoft.AspNetCore.Mvc.Testing would otherwise mark this project as a test project. -->
+		<IsTestProject>false</IsTestProject>
+		<RootNamespace>UI.Preview</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App"/>
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing"/>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.InMemory"/>
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../src/Web/Web.csproj"/>
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="UI.Preview.Tests"/>
+	</ItemGroup>
+
+</Project>
