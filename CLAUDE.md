@@ -39,8 +39,10 @@ dotnet run factory/bin/dashboard.cs -- --serve --open  # the board of jobs (port
 
 - The pre-push hook (`.github/hooks/pre-push`, on once per clone with `git config core.hooksPath .github/hooks`) runs
   `factory/checks.sh`, as CI's one **Checks** job does. `gate.cs` pushes a job's branch through it too.
-- A person changes the protected paths (`protectedPaths` in `factory/config.json`) by hand: file that work as its own
-  issue labelled `manual-run`, without `workshop`.
+- An issue that changes protected paths (`protectedPaths` in `factory/config.json`) names each one as an exact file,
+  marked as protected, and is labelled `workshop` like any other when its author has write access. The builder changes
+  them, and the Gate holds the push until a person gives a go-ahead. `manual-run`, without `workshop` and worked with
+  `/workshop manual <n>`, is for a change a person wants to write by hand; no path requires it.
 - `job.cs next` skips a queued issue still labelled `needs-triage` (`labels.exclusive` in `factory/config.json`).
 - Docker must be running: `Web.Integration.Tests` start MongoDB in a container.
 
