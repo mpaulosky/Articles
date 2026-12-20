@@ -175,6 +175,29 @@ public sealed class PreviewHostTests
 	}
 
 	[Fact]
+	public async Task Start_AHostingUrlOffLoopbackPreferredOverListen_StartsOnLoopbackOnly()
+	{
+		// Arrange: the web host reads its own addresses (urls) from configuration, and with preferHostingUrls true
+		// Kestrel binds them in place of the ones the host listens on. This test holds the stray port itself, so a
+		// host that tried to bind it would fail with "address in use".
+		using TcpListener holder = new(IPAddress.Any, 0);
+		holder.Start();
+		int port = ((IPEndPoint)holder.LocalEndpoint).Port;
+		Dictionary<string, string?> preferredUrl = new()
+		{
+			["preferHostingUrls"] = "true",
+			["urls"] = $"http://0.0.0.0:{port}",
+		};
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort, preferredUrl);
+
+		// Act
+		Uri address = host.Start();
+
+		// Assert
+		address.Host.Should().Be("127.0.0.1");
+	}
+
+	[Fact]
 	public async Task Start_ThenAStrayKestrelEndpointInReloadedConfiguration_NeverBindsIt()
 	{
 		// Arrange: ASP.NET Core's defaults reload Kestrel's configuration when it changes, as an edit to
