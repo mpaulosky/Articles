@@ -40,7 +40,7 @@ namespace UI.Preview;
 ///     (<see cref="MadeUpStore" />), with in-memory caches in place of Redis. They replace the app's own whatever its
 ///     configuration or user-secrets hold, so nothing comes from, or goes to, a real Auth0 Tenant, MongoDB or Redis.
 ///     It answers only requests that name a loopback host, refuses to start when its configuration names a Kestrel
-///     endpoint off loopback, before anything binds.
+///     endpoint off loopback, before anything binds, and never binds from configuration, even after it reloads.
 /// </summary>
 internal sealed class PreviewHost : WebApplicationFactory<Program>
 {
@@ -86,7 +86,7 @@ internal sealed class PreviewHost : WebApplicationFactory<Program>
 
 		// Kestrel binds the endpoints its configuration names (Kestrel:Endpoints, from the environment or
 		// user-secrets) beside the ones Listen names. One off loopback would put the always-signed-in Admin on the
-		// network, so the host refuses before anything binds.
+		// network, so the host refuses before anything binds, and Kestrel never binds from configuration at all.
 		builder.ConfigureKestrel((context, options) =>
 		{
 			foreach (IConfigurationSection endpoint in context.Configuration.GetSection("Kestrel:Endpoints").GetChildren())
@@ -102,6 +102,11 @@ internal sealed class PreviewHost : WebApplicationFactory<Program>
 						$"Kestrel:Endpoints names an address that isn't loopback, {url}; the host doesn't start.", refused);
 				}
 			}
+
+			// The web defaults reload Kestrel's configuration when it changes and bind whatever endpoints it then
+			// names, past the check above. An empty configuration, never reloaded, leaves Kestrel only the URLs the
+			// host listens on.
+			options.Configure(new ConfigurationBuilder().Build());
 		});
 		foreach ((string key, string? value) in _settings)
 		{
