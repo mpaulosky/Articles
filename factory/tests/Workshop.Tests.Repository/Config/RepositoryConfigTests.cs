@@ -65,7 +65,7 @@ public sealed class RepositoryConfigTests
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.Concurrency.Should().Be(3);
+		outcome.Value!.Concurrency.Should().Be(4);
 	}
 
 	// factory/docs/workshop.md: low-risk test-fix and refactor jobs write their spec on Sonnet, every other job on Opus.

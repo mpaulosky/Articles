@@ -28,7 +28,7 @@ Its words, used in the agents, scripts and job files:
   test-first, coverage, test count and its Kind). **Merge Gate**: the Gate with `--merge`, run just before merging.
 
 ```bash
-/workshop run                                           # in Claude Code: work the queue, up to two jobs at once
+/workshop run                                           # in Claude Code: work the queue, up to four jobs at once
 /workshop retro [since <issue or date>]                 # in Claude Code: count how the jobs went, suggest changes
 /triage <issue>                                         # in Claude Code: propose splits, labels and blockers
 factory/checks.sh [--merge]                             # what gate.cs runs; --merge adds AppHost and E2E tests
