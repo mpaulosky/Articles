@@ -13,7 +13,8 @@ Issues live in this repo's GitHub Issues (`mpaulosky/Articles`), managed via the
 
 ### Triage labels
 
-Canonical labels used as-is: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+Triage with `/triage`, the Workshop's skill. The canonical roles map onto the Workshop's labels: `ready-for-agent` is
+`workshop` and `ready-for-human` is `manual-run`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
