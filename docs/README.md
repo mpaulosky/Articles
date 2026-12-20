@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.210](https://github.com/mpaulosky/Articles/releases/tag/v0.1.210) | 2026-12-20 | chore(workshop): Work up to four jobs at once | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-593-chore-workshop-work-up-to-four-jobs-at-once.md) |
 | [v0.1.209](https://github.com/mpaulosky/Articles/releases/tag/v0.1.209) | 2026-12-20 | refactor(web): Read Footer's copyright year from the injected TimeProvider | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-590-refactor-web-read-footer-s-copyright-year-from-the-injected-timeprovider.md) |
 | [v0.1.208](https://github.com/mpaulosky/Articles/releases/tag/v0.1.208) | 2026-12-20 | chore(workshop): Reapply the Workshop v0.3.9 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-587-chore-workshop-reapply-the-workshop-v0-3-9.md) |
 | [v0.1.207](https://github.com/mpaulosky/Articles/releases/tag/v0.1.207) | 2026-12-18 | chore(workshop): Reapply the Workshop v0.3.7 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-18-pr-580-chore-workshop-reapply-the-workshop-v0-3-7.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.203](https://github.com/mpaulosky/Articles/releases/tag/v0.1.203) | 2026-12-17 | feat(web): Sign the circuit out at the third no-free-slot revalidation in a row | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-568-feat-web-sign-the-circuit-out-at-the-third-no-free-slot-revalidation-in-a-row.md) |
 | [v0.1.202](https://github.com/mpaulosky/Articles/releases/tag/v0.1.202) | 2026-12-17 | chore(web): Keep the circuit when a revalidation gets no lookup slot | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-559-chore-web-keep-the-circuit-when-a-revalidation-gets-no-lookup-slot.md) |
 | [v0.1.201](https://github.com/mpaulosky/Articles/releases/tag/v0.1.201) | 2026-12-17 | test(web): Pin the Auth0 user read's fields and take Renewed out of UserSeen | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-562-test-web-pin-the-auth0-user-read-s-fields-and-take-renewed-out-of-userseen.md) |
-| [v0.1.200](https://github.com/mpaulosky/Articles/releases/tag/v0.1.200) | 2026-12-17 | fix(web): Ask Auth0 that the caller is still Admin before the Role read queries | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-558-fix-web-ask-auth0-that-the-caller-is-still-admin-before-the-role-read-queries.md) |
 
 <!-- RELEASES_END -->
 
