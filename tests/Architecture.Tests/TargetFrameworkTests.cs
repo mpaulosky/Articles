@@ -75,9 +75,10 @@ public class TargetFrameworkTests
 			version.Should().StartWith("11.", "{0} is versioned with .NET", id);
 		}
 
-		VersionOf(versions, "Auth0.ManagementApi").Should().Be("10.7.0");
-		VersionOf(versions, "Mapster").Should().Be("10.0.13");
-		VersionOf(versions, "PSC.Blazor.Components.MarkdownEditor").Should().Be("10.0.21");
+		// These follow their own 10.x lines, not .NET's: any 10.x release is fine, so Dependabot can update them.
+		VersionOf(versions, "Auth0.ManagementApi").Should().StartWith("10.");
+		VersionOf(versions, "Mapster").Should().StartWith("10.");
+		VersionOf(versions, "PSC.Blazor.Components.MarkdownEditor").Should().StartWith("10.");
 	}
 
 	private static bool IsVersionedWithDotNet(string id) =>
