@@ -105,6 +105,64 @@ public sealed class PreviewHostTests
 		science[0].Should().Be("Science");
 	}
 
+	[Fact]
+	public async Task Get_TheUsersPageWithAnUnreachableRedis_ListsTheMadeUpUsers()
+	{
+		// Arrange: Program.cs caches Users and Roles in Redis whenever this connection string is set, as user-secrets
+		// can set it in Development. A host that still used Redis would fail here, or with a real one, mix real Users
+		// into the preview.
+		Dictionary<string, string?> unreachableRedis = new()
+		{
+			["ConnectionStrings:RedisCache"] = "127.0.0.1:1,abortConnect=false,connectTimeout=250,syncTimeout=250",
+		};
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort, unreachableRedis);
+		using HttpClient client = ClientFor(host);
+
+		// Act
+		using HttpResponseMessage response =
+			await client.GetAsync(new Uri("/admin/users", UriKind.Relative), TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+		html.Should().NotContain("role=\"alert\"");
+		string[] ada = HtmlTable.Rows(html)
+			.Should().ContainSingle(cells => cells.Length > 1 && cells[1] == "ada@preview.invalid").Which;
+		ada[0].Should().Be("Ada Lovelace");
+	}
+
+	[Theory]
+	[InlineData("rebound.example")]
+	[InlineData("127.0.0.1.rebound.example")]
+	public async Task Get_APageForAHostNameOffLoopback_AnswersBadRequest(string hostName)
+	{
+		// Arrange: a page that rebinds its own name to 127.0.0.1 reaches the host with that name in Host.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = new(HttpMethod.Get, new Uri("/admin/users", UriKind.Relative));
+		request.Headers.Host = hostName;
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+	}
+
+	[Fact]
+	public async Task Start_AConfiguredKestrelEndpointOffLoopback_Refuses()
+	{
+		// Arrange: Kestrel binds the endpoints its configuration names beside the ones the host listens on.
+		Dictionary<string, string?> strayEndpoint = new() { ["Kestrel:Endpoints:Stray:Url"] = "http://0.0.0.0:0" };
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort, strayEndpoint);
+
+		// Act
+		Func<Uri> start = host.Start;
+
+		// Assert
+		start.Should().Throw<InvalidOperationException>().WithMessage("*http://0.0.0.0:*");
+	}
+
 	// The host's own entry starts it this way, on the address Kestrel bound, and redirects are left for the test to see.
 	private static HttpClient ClientFor(PreviewHost host) =>
 		new(new HttpClientHandler { AllowAutoRedirect = false, CheckCertificateRevocationList = true })
