@@ -8,6 +8,7 @@
 // =============================================
 
 using System.Net;
+using System.Net.Sockets;
 
 using FluentAssertions;
 
@@ -150,17 +151,24 @@ public sealed class PreviewHostTests
 	}
 
 	[Fact]
-	public async Task Start_AConfiguredKestrelEndpointOffLoopback_Refuses()
+	public async Task Start_AConfiguredKestrelEndpointOffLoopback_RefusesBeforeBindingIt()
 	{
-		// Arrange: Kestrel binds the endpoints its configuration names beside the ones the host listens on.
-		Dictionary<string, string?> strayEndpoint = new() { ["Kestrel:Endpoints:Stray:Url"] = "http://0.0.0.0:0" };
+		// Arrange: Kestrel binds the endpoints its configuration names beside the ones the host listens on. This test
+		// holds the stray port itself, so a host that tried to bind it would fail with "address in use" instead of
+		// refusing first: the refusal's own message shows nothing ever listened there.
+		using TcpListener holder = new(IPAddress.Any, 0);
+		holder.Start();
+		int port = ((IPEndPoint)holder.LocalEndpoint).Port;
+		string stray = $"http://0.0.0.0:{port}";
+		Dictionary<string, string?> strayEndpoint = new() { ["Kestrel:Endpoints:Stray:Url"] = stray };
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort, strayEndpoint);
 
 		// Act
 		Func<Uri> start = host.Start;
 
 		// Assert
-		start.Should().Throw<InvalidOperationException>().WithMessage("*http://0.0.0.0:*");
+		start.Should().Throw<InvalidOperationException>()
+			.WithMessage($"Kestrel:Endpoints names an address that isn't loopback, {stray}; the host doesn't start.");
 	}
 
 	// The host's own entry starts it this way, on the address Kestrel bound, and redirects are left for the test to see.
