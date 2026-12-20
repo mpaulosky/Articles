@@ -12,6 +12,9 @@ using System.Net.Sockets;
 
 using FluentAssertions;
 
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace UI.Preview.Tests;
 
 /// <summary>
@@ -169,6 +172,53 @@ public sealed class PreviewHostTests
 		// Assert
 		start.Should().Throw<InvalidOperationException>()
 			.WithMessage($"Kestrel:Endpoints names an address that isn't loopback, {stray}; the host doesn't start.");
+	}
+
+	[Fact]
+	public async Task Start_ThenAStrayKestrelEndpointInReloadedConfiguration_NeverBindsIt()
+	{
+		// Arrange: ASP.NET Core's defaults reload Kestrel's configuration when it changes, as an edit to
+		// appsettings or user-secrets would while the host runs. A free port off loopback is written into the running
+		// configuration, and the configuration reloaded, which fires the change Kestrel listens for.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		host.Start();
+		int port = FreePort();
+		IConfigurationRoot configuration = (IConfigurationRoot)host.Services.GetRequiredService<IConfiguration>();
+		configuration["Kestrel:Endpoints:Stray:Url"] = $"http://0.0.0.0:{port}";
+
+		// Act
+		configuration.Reload();
+
+		// Assert: a host that rebound would accept a connection on the port within moments.
+		bool connected = await ConnectsWithinAsync(port, TimeSpan.FromSeconds(3));
+		connected.Should().BeFalse();
+	}
+
+	private static int FreePort()
+	{
+		using TcpListener probe = new(IPAddress.Any, 0);
+		probe.Start();
+		return ((IPEndPoint)probe.LocalEndpoint).Port;
+	}
+
+	private static async Task<bool> ConnectsWithinAsync(int port, TimeSpan window)
+	{
+		DateTime until = DateTime.UtcNow + window;
+		while (DateTime.UtcNow < until)
+		{
+			using TcpClient client = new();
+			try
+			{
+				await client.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken);
+				return true;
+			}
+			catch (SocketException)
+			{
+				await Task.Delay(100, TestContext.Current.CancellationToken);
+			}
+		}
+
+		return false;
 	}
 
 	// The host's own entry starts it this way, on the address Kestrel bound, and redirects are left for the test to see.
