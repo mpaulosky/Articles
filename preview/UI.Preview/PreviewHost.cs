@@ -23,6 +23,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -38,8 +39,8 @@ namespace UI.Preview;
 ///     made-up Auth0 Management API (<see cref="MadeUpTenant" />) and a seeded in-memory store
 ///     (<see cref="MadeUpStore" />), with in-memory caches in place of Redis. They replace the app's own whatever its
 ///     configuration or user-secrets hold, so nothing comes from, or goes to, a real Auth0 Tenant, MongoDB or Redis.
-///     It answers only requests that name a loopback host, and starts only when every address Kestrel bound is
-///     loopback.
+///     It answers only requests that name a loopback host, refuses to start when its configuration names a Kestrel
+///     endpoint off loopback, before anything binds.
 /// </summary>
 internal sealed class PreviewHost : WebApplicationFactory<Program>
 {
@@ -65,27 +66,13 @@ internal sealed class PreviewHost : WebApplicationFactory<Program>
 
 	/// <summary>Starts Kestrel and returns the address it listens on first, the port it chose for port 0.</summary>
 	/// <exception cref="InvalidOperationException">
-	///     Kestrel bound an address that isn't loopback, such as an endpoint its configuration names; the host is
-	///     stopped.
+	///     The configuration names a Kestrel endpoint that isn't loopback; nothing has bound.
 	/// </exception>
 	public Uri Start()
 	{
 		StartServer();
 		IServerAddressesFeature addresses = Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()
 			?? throw new InvalidOperationException("Kestrel started without listing its addresses.");
-
-		// Kestrel also binds the endpoints in its configuration (Kestrel:Endpoints, from the environment or
-		// user-secrets) beside the ones Listen names, so every address it bound is checked, not only ASPNETCORE_URLS.
-		string bound = string.Join(';', addresses.Addresses);
-		try
-		{
-			LoopbackUrls.Parse(bound);
-		}
-		catch (ArgumentException refused)
-		{
-			Dispose();
-			throw new InvalidOperationException($"Kestrel bound an address that isn't loopback, in {bound}.", refused);
-		}
 
 		string address = addresses.Addresses.First();
 		return new Uri(address.EndsWith('/', StringComparison.Ordinal) ? address : $"{address}/");
@@ -96,6 +83,26 @@ internal sealed class PreviewHost : WebApplicationFactory<Program>
 		ArgumentNullException.ThrowIfNull(builder);
 
 		builder.UseContentRoot(FindWebContentRoot());
+
+		// Kestrel binds the endpoints its configuration names (Kestrel:Endpoints, from the environment or
+		// user-secrets) beside the ones Listen names. One off loopback would put the always-signed-in Admin on the
+		// network, so the host refuses before anything binds.
+		builder.ConfigureKestrel((context, options) =>
+		{
+			foreach (IConfigurationSection endpoint in context.Configuration.GetSection("Kestrel:Endpoints").GetChildren())
+			{
+				string? url = endpoint["Url"];
+				try
+				{
+					LoopbackUrls.Parse(url);
+				}
+				catch (ArgumentException refused)
+				{
+					throw new InvalidOperationException(
+						$"Kestrel:Endpoints names an address that isn't loopback, {url}; the host doesn't start.", refused);
+				}
+			}
+		});
 		foreach ((string key, string? value) in _settings)
 		{
 			builder.UseSetting(key, value);
