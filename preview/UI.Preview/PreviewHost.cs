@@ -113,6 +113,12 @@ internal sealed class PreviewHost : WebApplicationFactory<Program>
 			builder.UseSetting(key, value);
 		}
 
+		// With preferHostingUrls true, Kestrel binds the web host's own addresses (urls, http_ports, https_ports) in
+		// place of the ones the host listens on. Added last, this source outranks appsettings, user-secrets and the
+		// environment, so the host's loopback address always wins.
+		builder.ConfigureAppConfiguration(configuration =>
+			configuration.AddInMemoryCollection([new KeyValuePair<string, string?>("preferHostingUrls", "false")]));
+
 		builder.ConfigureTestServices(services =>
 		{
 			// The made-up Admin is the user on every request: it's every default scheme, so nothing ever challenges
