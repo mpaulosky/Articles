@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.211](https://github.com/mpaulosky/Articles/releases/tag/v0.1.211) | 2026-12-20 | docs(agents): Map the triage roles onto the Workshop's labels | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-594-docs-agents-map-the-triage-roles-onto-the-workshop-s-labels.md) |
 | [v0.1.210](https://github.com/mpaulosky/Articles/releases/tag/v0.1.210) | 2026-12-20 | chore(workshop): Work up to four jobs at once | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-593-chore-workshop-work-up-to-four-jobs-at-once.md) |
 | [v0.1.209](https://github.com/mpaulosky/Articles/releases/tag/v0.1.209) | 2026-12-20 | refactor(web): Read Footer's copyright year from the injected TimeProvider | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-590-refactor-web-read-footer-s-copyright-year-from-the-injected-timeprovider.md) |
 | [v0.1.208](https://github.com/mpaulosky/Articles/releases/tag/v0.1.208) | 2026-12-20 | chore(workshop): Reapply the Workshop v0.3.9 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-587-chore-workshop-reapply-the-workshop-v0-3-9.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.204](https://github.com/mpaulosky/Articles/releases/tag/v0.1.204) | 2026-12-17 | docs(workshop): Fix the board's port and note the sandbox in CLAUDE.md | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-572-docs-workshop-fix-the-board-s-port-and-note-the-sandbox-in-claude-md.md) |
 | [v0.1.203](https://github.com/mpaulosky/Articles/releases/tag/v0.1.203) | 2026-12-17 | feat(web): Sign the circuit out at the third no-free-slot revalidation in a row | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-568-feat-web-sign-the-circuit-out-at-the-third-no-free-slot-revalidation-in-a-row.md) |
 | [v0.1.202](https://github.com/mpaulosky/Articles/releases/tag/v0.1.202) | 2026-12-17 | chore(web): Keep the circuit when a revalidation gets no lookup slot | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-559-chore-web-keep-the-circuit-when-a-revalidation-gets-no-lookup-slot.md) |
-| [v0.1.201](https://github.com/mpaulosky/Articles/releases/tag/v0.1.201) | 2026-12-17 | test(web): Pin the Auth0 user read's fields and take Renewed out of UserSeen | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-562-test-web-pin-the-auth0-user-read-s-fields-and-take-renewed-out-of-userseen.md) |
 
 <!-- RELEASES_END -->
 
