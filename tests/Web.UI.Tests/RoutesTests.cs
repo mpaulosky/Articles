@@ -31,11 +31,13 @@ public class RoutesTests : BunitContext
 		// MainLayout's NavMenu injects IConfiguration; DI needs it resolvable even though Routes.razor doesn't use it.
 		Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
 
-		// AuthorizeRouteView renders its NotAuthorized content inside MainLayout, whose Footer needs this.
+		// AuthorizeRouteView renders its NotAuthorized content inside MainLayout, whose Footer needs these: an
+		// IHttpClientFactory for its GitHub metadata and a TimeProvider for its copyright year.
 		var httpClientFactory = Substitute.For<IHttpClientFactory>();
 		httpClientFactory.CreateClient().Returns(new HttpClient(new StubHttpMessageHandler(
 			_ => new HttpResponseMessage(System.Net.HttpStatusCode.NotFound))));
 		Services.AddSingleton(httpClientFactory);
+		Services.AddSingleton(TimeProvider.System);
 	}
 
 	[Fact]

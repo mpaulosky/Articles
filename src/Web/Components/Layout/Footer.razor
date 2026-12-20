@@ -2,11 +2,12 @@
 @using Web.Services
 
 @inject IHttpClientFactory HttpClientFactory
+@inject TimeProvider TimeProvider
 
 <footer class="app-footer">
 	<div class="app-footer-inner">
 		<div class="app-footer-brand">
-			<span>© @CurrentYear Articles</span>
+			<span data-copyright>© <span data-copyright-year>@CurrentYear</span> Articles</span>
 			<span>@CompanyName</span>
 		</div>
 
@@ -27,7 +28,7 @@
 	private const string RepoBase = $"https://github.com/mpaulosky/{SiteName}";
 	private GitHubMetadata? _metadata;
 
-	private int CurrentYear => DateTime.UtcNow.Year;
+	private int CurrentYear => TimeProvider.GetUtcNow().Year;
 	private string CompanyName => "from mpaulosky.org";
 
 	private string ReleaseLabel => GetKnownValue(_metadata?.ReleaseTag, BuildInfo.Version, "no release");

@@ -71,6 +71,7 @@ public class MainLayoutThemeTests : BunitContext
 	{
 		AddAuthorization();
 		Services.AddHttpClient();
+		Services.AddSingleton(TimeProvider.System);
 		Services.AddSingleton<AuthenticationStateProvider, TestAuthStateProvider>();
 		Services.AddSingleton<IAuthorizationService, TestAuthorizationService>();
 		Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
@@ -115,6 +116,7 @@ public class MainLayoutThemeTests : BunitContext
 		// Arrange
 		AddAuthorization();
 		Services.AddHttpClient();
+		Services.AddSingleton(TimeProvider.System);
 		Services.AddSingleton<AuthenticationStateProvider, TestAnonymousAuthStateProvider>();
 		Services.AddSingleton<IAuthorizationService, TestAuthorizationService>();
 		Services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
@@ -278,6 +280,7 @@ public class MainLayoutThemeTests : BunitContext
 			return new HttpResponseMessage(HttpStatusCode.NotFound);
 		});
 		Services.AddSingleton<IHttpClientFactory>(new TestHttpClientFactory(new HttpClient(handler)));
+		Services.AddSingleton(TimeProvider.System);
 
 		// Act
 		var cut = Render<Web.Components.Layout.Footer>();
