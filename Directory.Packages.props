@@ -23,16 +23,16 @@
     <PackageVersion Include="StackExchange.Redis" Version="2.13.17" />
     <!-- Authentication -->
     <PackageVersion Include="Auth0.AspNetCore.Authentication" Version="1.12.0" />
-    <PackageVersion Include="Auth0.ManagementApi" Version="10.7.0" />
+    <PackageVersion Include="Auth0.ManagementApi" Version="10.8.0" />
     <!-- Core Libraries -->
     <PackageVersion Include="Bogus" Version="35.6.5" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.75" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.88" />
     <PackageVersion Include="Mapster" Version="10.0.13" />
     <!-- 11.x, the release matching the app's net11.0 target; its Microsoft.Extensions.Validation is past GHSA-rqwp-67g9-2w53 (#391) -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
     <PackageVersion Include="MongoDB.Bson" Version="3.14.1" />
     <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
@@ -75,7 +75,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.0" />
     <PackageVersion Include="Microsoft.Playwright.Xunit.v3" Version="1.63.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
@@ -88,7 +88,7 @@
     <PackageVersion Include="Polly" Version="8.8.0" />
     <PackageVersion Include="Polly.Extensions.Http" Version="3.0.0" />
     <!-- Transitive override for a security advisory: Aspire brings in MessagePack 2.5.302 (GHSA-qhrr-8q5h-9q3h) -->
-    <PackageVersion Include="MessagePack" Version="4.0.0" />
+    <PackageVersion Include="MessagePack" Version="4.1.1" />
     <!-- Transitive override for a security advisory: Auth0.AspNetCore.Authentication's Microsoft.IdentityModel brings in
          Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg, #391). Web references it directly to lift it; drop both
          once Microsoft.IdentityModel resolves 10.0.3 or later. -->
