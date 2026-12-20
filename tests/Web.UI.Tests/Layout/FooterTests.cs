@@ -7,7 +7,6 @@
 // Project Name :  Web.UI.Tests
 // =============================================
 
-using System.Globalization;
 using System.Net;
 
 using Bunit;
@@ -25,6 +24,13 @@ namespace Web.UI.Tests.Layout;
 
 public sealed class FooterTests : BunitContext
 {
+	private readonly FakeClock _clock = new();
+
+	public FooterTests()
+	{
+		Services.AddSingleton<TimeProvider>(_clock);
+	}
+
 	[Fact]
 	public void RendersWithoutErrors()
 	{
@@ -40,18 +46,22 @@ public sealed class FooterTests : BunitContext
 		cut.Markup.Should().Contain("mpaulosky.org");
 	}
 
-	[Fact]
-	public void DisplaysCopyrightWithCurrentYear()
+	[Theory]
+	[InlineData(2026, 1, 1, "2026", "© 2026 Articles")]
+	[InlineData(2030, 6, 15, "2030", "© 2030 Articles")]
+	public void Render_WithAFixedClock_ShowsTheClocksUtcYear(int year, int month, int day, string expectedYear,
+		string expectedCopyright)
 	{
 		// Arrange
 		SetupHttpClientFactory();
+		_clock.Now = new DateTimeOffset(year, month, day, 0, 0, 0, TimeSpan.Zero);
 
 		// Act
 		var cut = Render<Footer>();
 
 		// Assert
-		var currentYear = DateTime.UtcNow.Year.ToString(CultureInfo.InvariantCulture);
-		cut.Markup.Should().Contain($"© {currentYear} Articles");
+		cut.Find("[data-copyright-year]").TextContent.Should().Be(expectedYear);
+		cut.Find("[data-copyright]").TextContent.Should().Be(expectedCopyright);
 	}
 
 	[Fact]
@@ -190,5 +200,12 @@ public sealed class FooterTests : BunitContext
 		{
 			return Task.FromResult(_response);
 		}
+	}
+
+	private sealed class FakeClock : TimeProvider
+	{
+		public DateTimeOffset Now { get; set; } = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+		public override DateTimeOffset GetUtcNow() => Now;
 	}
 }
