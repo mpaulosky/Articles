@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-20 | [chore(workshop): Reapply the Workshop v0.3.9](2026-12-20-pr-587-chore-workshop-reapply-the-workshop-v0-3-9.md) | release,automation |
 | 2026-12-18 | [chore(workshop): Reapply the Workshop v0.3.7](2026-12-18-pr-580-chore-workshop-reapply-the-workshop-v0-3-7.md) | release,automation |
 | 2026-12-17 | [fix(web): Stop one user's circuits from taking every Auth0 lookup slot](2026-12-17-pr-577-fix-web-stop-one-user-s-circuits-from-taking-every-auth0-lookup-slot.md) | release,automation |
 | 2026-12-17 | [test(workshop): Test CLAUDE.md's board line and sandbox note](2026-12-17-pr-575-test-workshop-test-claude-md-s-board-line-and-sandbox-note.md) | release,automation |
