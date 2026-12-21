@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-21 | [fix(preview): Narrow the WebSocket exception to the Blazor handshake](2026-12-21-pr-616-fix-preview-narrow-the-websocket-exception-to-the-blazor-handshake.md) | release,automation |
 | 2026-12-21 | [fix(preview): Match the Origin exactly in the preview host's made-up Admin](2026-12-21-pr-613-fix-preview-match-the-origin-exactly-in-the-preview-host-s-made-up-admin.md) | release,automation |
 | 2026-12-21 | [fix(preview): Refuse requests with no Sec-Fetch-Site in the preview host's made-up Admin](2026-12-21-pr-610-fix-preview-refuse-requests-with-no-sec-fetch-site-in-the-preview-host-s-made-up-admin.md) | release,automation |
 | 2026-12-21 | [fix(preview): Refuse a loopback Origin on another port in the preview host's made-up Admin](2026-12-21-pr-606-fix-preview-refuse-a-loopback-origin-on-another-port-in-the-preview-host-s-made-up-admin.md) | release,automation |
