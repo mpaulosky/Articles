@@ -20,10 +20,11 @@ namespace UI.Preview;
 
 /// <summary>
 ///     Signs a request in as the made-up Admin, <see cref="MadeUpTenant.AdminName" />, with no sign-in step, unless
-///     another site sent it: one whose <c>Sec-Fetch-Site</c> is <c>cross-site</c> or <c>same-site</c>, or whose
-///     <c>Origin</c> isn't a loopback origin on the request's own port, stays anonymous, so neither a site open in
-///     the person's browser nor a page served on another local port, which a browser calls same-site, acts as the
-///     Admin when the browser sends either header.
+///     another site may have sent it: one whose <c>Sec-Fetch-Site</c> is <c>cross-site</c> or <c>same-site</c>, or
+///     whose <c>Origin</c> isn't a loopback origin on the request's own port, stays anonymous, so neither a site open
+///     in the person's browser nor a page served on another local port, which a browser calls same-site, acts as the
+///     Admin. So does a request with no <c>Sec-Fetch-Site</c> at all, as a browser without Fetch Metadata sends
+///     another site's, unless it is a WebSocket handshake with an <c>Origin</c>, which a browser sends without one.
 ///     It lives only in the preview host, which listens on loopback only (<see cref="LoopbackUrls" />).
 /// </summary>
 internal sealed class MadeUpAdmin(
@@ -42,7 +43,7 @@ internal sealed class MadeUpAdmin(
 
 	protected override Task<AuthenticateResult> HandleAuthenticateAsync()
 	{
-		if (IsFromAnotherSite(Request))
+		if (MayBeFromAnotherSite(Request))
 		{
 			return Task.FromResult(AuthenticateResult.NoResult());
 		}
@@ -62,15 +63,19 @@ internal sealed class MadeUpAdmin(
 	}
 
 	/// <summary>
-	///     Whether the browser says another site sent the request. <c>Sec-Fetch-Site</c> is checked first, so a
-	///     loopback <c>Origin</c> never overrides <c>cross-site</c> or <c>same-site</c>; the host's own pages send
+	///     Whether another site may have sent the request. <c>Sec-Fetch-Site</c> is checked first, so a loopback
+	///     <c>Origin</c> never overrides <c>cross-site</c> or <c>same-site</c>; the host's own pages send
 	///     <c>same-origin</c>, and <c>same-site</c> is a page on another port, whose GET carries no <c>Origin</c>.
-	///     An <c>Origin</c> on another port than the request's own is another site's too. A request with neither
-	///     header, as a browser's own first load and a tool send, isn't from another site.
+	///     A request with no <c>Sec-Fetch-Site</c> may be another site's, since a browser without Fetch Metadata sends
+	///     none, and its GET may carry no <c>Origin</c> either. The one exception is a WebSocket handshake that carries
+	///     an <c>Origin</c>: a browser sends no <c>Sec-Fetch-Site</c> on it, always sends the <c>Origin</c> of the page
+	///     that opens the socket, and lets no page set <c>Upgrade</c> on any other request. An <c>Origin</c> on another
+	///     port than the request's own is another site's, on a handshake as on any other request.
 	/// </summary>
-	private static bool IsFromAnotherSite(HttpRequest request)
+	private static bool MayBeFromAnotherSite(HttpRequest request)
 	{
-		foreach (string? site in request.Headers["Sec-Fetch-Site"])
+		StringValues sites = request.Headers["Sec-Fetch-Site"];
+		foreach (string? site in sites)
 		{
 			if (_otherSites.Contains(site?.Trim(), StringComparer.OrdinalIgnoreCase))
 			{
@@ -79,12 +84,33 @@ internal sealed class MadeUpAdmin(
 		}
 
 		StringValues origins = request.Headers.Origin;
+		if (sites.Count == 0 && !(IsWebSocketUpgrade(request) && origins.Count > 0))
+		{
+			return true;
+		}
+
 		return origins.Count switch
 		{
 			0 => false,
 			1 => !IsLoopbackOrigin(origins[0], OwnPort(request)),
 			_ => true,
 		};
+	}
+
+	/// <summary>
+	///     Whether the request asks to become a WebSocket: its <c>Upgrade</c> header names <c>websocket</c>.
+	/// </summary>
+	private static bool IsWebSocketUpgrade(HttpRequest request)
+	{
+		foreach (string? upgrade in request.Headers.Upgrade)
+		{
+			if (string.Equals(upgrade?.Trim(), "websocket", StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>
