@@ -434,10 +434,11 @@ public sealed class PreviewHostTests
 	}
 
 	[Fact]
-	public async Task Get_AnAdminPageAsAWebSocketUpgradeFromItsOwnOrigin_AnswersOkWithItsTitle()
+	public async Task Get_AnAdminPageAsAWebSocketUpgradeFromItsOwnOrigin_AnswersUnauthorized()
 	{
 		// Arrange: Chromium sends no Sec-Fetch-Site on the Blazor circuit's WebSocket handshake, only the Origin of
-		// the page that opens it. The Admin page upgrades nothing, so it answers as the user the handshake is.
+		// the page that opens it. Only that handshake, a GET to the Blazor hub /_blazor, is let through without
+		// Sec-Fetch-Site, so an upgrade to an Admin page is refused, whatever its Origin.
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
 		using HttpClient client = ClientFor(host);
 		using HttpRequestMessage request = WebSocketUpgradeRequest(WithPortOf(client, "http://127.0.0.1:{port}"));
@@ -446,9 +447,7 @@ public sealed class PreviewHostTests
 		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
 		// Assert
-		response.StatusCode.Should().Be(HttpStatusCode.OK);
-		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-		HtmlTable.Titles(html).Should().Equal("Manage Roles");
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 	}
 
 	[Theory]
