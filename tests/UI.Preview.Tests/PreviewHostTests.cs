@@ -60,6 +60,15 @@ public sealed class PreviewHostTests
 		"http://127.0.0.1:{port}",
 	};
 
+	// Sec-Fetch-Site: same-site, as a navigation, a frame or a subresource from a page on another local port sends
+	// it: with no Origin, as a GET does, and beside the host's own origin, which would pass on its own. The test
+	// fills {port} with the host's port.
+	public static TheoryData<string?> OriginsSentSameSite => new()
+	{
+		(string?)null,
+		"http://127.0.0.1:{port}",
+	};
+
 	// Origins off loopback, the last two on the host's own port, so only the check of the Origin's host refuses them.
 	// The test fills {port} with the host's port.
 	public static TheoryData<string> OriginsOffLoopback => new()
@@ -200,6 +209,22 @@ public sealed class PreviewHostTests
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
 		using HttpClient client = ClientFor(host);
 		using HttpRequestMessage request = AdminPageRequest("cross-site", WithPortOf(client, origin));
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Theory]
+	[MemberData(nameof(OriginsSentSameSite))]
+	public async Task Get_AnAdminPageSameSite_AnswersUnauthorized(string? origin)
+	{
+		// Arrange: a page on another local port is same-site, not same-origin, and its GET carries no Origin.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest("same-site", WithPortOf(client, origin));
 
 		// Act
 		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
