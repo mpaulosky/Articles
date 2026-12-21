@@ -11,13 +11,17 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Primitives;
 
 namespace UI.Preview;
 
 /// <summary>
-///     Signs every request in as the made-up Admin, <see cref="MadeUpTenant.AdminName" />, with no sign-in step.
+///     Signs a request in as the made-up Admin, <see cref="MadeUpTenant.AdminName" />, with no sign-in step, unless
+///     another site sent it: one whose <c>Sec-Fetch-Site</c> is <c>cross-site</c>, or whose <c>Origin</c> isn't a
+///     loopback origin, stays anonymous, so a site open in the person's browser never acts as the Admin.
 ///     It lives only in the preview host, which listens on loopback only (<see cref="LoopbackUrls" />).
 /// </summary>
 internal sealed class MadeUpAdmin(
@@ -28,8 +32,16 @@ internal sealed class MadeUpAdmin(
 {
 	public const string SchemeName = "MadeUpAdmin";
 
+	// The names the host answers, as PreviewHost's HostFilteringOptions lists them and as Uri.Host spells them.
+	private static readonly string[] _loopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
+
 	protected override Task<AuthenticateResult> HandleAuthenticateAsync()
 	{
+		if (IsFromAnotherSite(Request))
+		{
+			return Task.FromResult(AuthenticateResult.NoResult());
+		}
+
 		ClaimsIdentity identity = new(
 		[
 			new Claim(ClaimTypes.NameIdentifier, MadeUpTenant.AdminId),
@@ -43,4 +55,38 @@ internal sealed class MadeUpAdmin(
 
 		return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));
 	}
+
+	/// <summary>
+	///     Whether the browser says another site sent the request. <c>Sec-Fetch-Site</c> is checked first, so a
+	///     loopback <c>Origin</c> never overrides <c>cross-site</c>. A request with neither header, as a browser's
+	///     own first load and a tool send, isn't from another site.
+	/// </summary>
+	private static bool IsFromAnotherSite(HttpRequest request)
+	{
+		foreach (string? site in request.Headers["Sec-Fetch-Site"])
+		{
+			if (string.Equals(site?.Trim(), "cross-site", StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+
+		StringValues origins = request.Headers.Origin;
+		return origins.Count switch
+		{
+			0 => false,
+			1 => !IsLoopbackOrigin(origins[0]),
+			_ => true,
+		};
+	}
+
+	/// <summary>
+	///     Whether <paramref name="origin" /> is an <c>http</c> or <c>https</c> origin whose host is exactly a
+	///     loopback name the host answers, on any port. <c>null</c>, a malformed value and any other host aren't.
+	/// </summary>
+	private static bool IsLoopbackOrigin(string? origin) =>
+		Uri.TryCreate(origin, UriKind.Absolute, out Uri? parsed)
+		&& (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps)
+		&& parsed.UserInfo.Length == 0
+		&& _loopbackHosts.Contains(parsed.Host, StringComparer.OrdinalIgnoreCase);
 }

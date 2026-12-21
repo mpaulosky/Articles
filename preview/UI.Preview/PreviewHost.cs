@@ -35,10 +35,11 @@ namespace UI.Preview;
 
 /// <summary>
 ///     The app's own <c>Program</c>, served by Kestrel on loopback, with three fakes swapped in after it has
-///     registered its services: the made-up Admin as the user on every request (<see cref="MadeUpAdmin" />), the
-///     made-up Auth0 Management API (<see cref="MadeUpTenant" />) and a seeded in-memory store
-///     (<see cref="MadeUpStore" />), with in-memory caches in place of Redis. They replace the app's own whatever its
-///     configuration or user-secrets hold, so nothing comes from, or goes to, a real Auth0 Tenant, MongoDB or Redis.
+///     registered its services: the made-up Admin as the user on every request no other site sent
+///     (<see cref="MadeUpAdmin" />), the made-up Auth0 Management API (<see cref="MadeUpTenant" />) and a seeded
+///     in-memory store (<see cref="MadeUpStore" />), with in-memory caches in place of Redis. They replace the
+///     app's own whatever its configuration or user-secrets hold, so nothing comes from, or goes to, a real Auth0
+///     Tenant, MongoDB or Redis.
 ///     It answers only requests that name a loopback host, refuses to start when its configuration names a Kestrel
 ///     endpoint off loopback, before anything binds, and never binds from configuration, even after it reloads.
 /// </summary>
@@ -121,8 +122,9 @@ internal sealed class PreviewHost : WebApplicationFactory<Program>
 
 		builder.ConfigureTestServices(services =>
 		{
-			// The made-up Admin is the user on every request: it's every default scheme, so nothing ever challenges
-			// with the app's cookie or Auth0 schemes.
+			// The made-up Admin is the user on every request but one another site sent, which stays anonymous. It's
+			// every default scheme, so nothing ever challenges with the app's cookie or Auth0 schemes: an anonymous
+			// request to a page that needs a user gets this scheme's challenge, a 401.
 			services.AddAuthentication(options =>
 				{
 					options.DefaultScheme = MadeUpAdmin.SchemeName;
