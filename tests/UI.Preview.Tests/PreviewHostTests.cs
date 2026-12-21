@@ -108,8 +108,10 @@ public sealed class PreviewHostTests
 	};
 
 	// The Origin a WebSocket handshake with no Sec-Fetch-Site must not be signed in with: none, as only a tool sends
-	// one, a loopback origin on another port and one off loopback on the host's own port. The test fills {port} with
-	// the host's port and {port+1} with the one after it.
+	// one, a loopback origin on another port, one off loopback on the host's own port, and another loopback name on
+	// the host's own port, where another local program may serve a page: the host is reached as 127.0.0.1, so
+	// localhost and [::1] aren't its origin. The test fills {port} with the host's port and {port+1} with the one
+	// after it.
 	public static TheoryData<string?> OriginsRefusedOnAWebSocketUpgrade => new()
 	{
 		(string?)null,
@@ -117,6 +119,8 @@ public sealed class PreviewHostTests
 		"http://localhost:5000",
 		"http://evil.example:{port}",
 		"null",
+		"http://localhost:{port}",
+		"http://[::1]:{port}",
 	};
 
 	[Theory]
@@ -274,8 +278,8 @@ public sealed class PreviewHostTests
 	[MemberData(nameof(LoopbackOriginsOnAnotherPort))]
 	public async Task Get_AnAdminPageFromLoopbackOnAnotherPort_AnswersUnauthorized(string origin)
 	{
-		// Arrange: a page served on another local port is same-site to the browser, so only its port tells it apart.
-		// Sec-Fetch-Site says same-origin, not same-site, so only the check of the Origin's port refuses the request.
+		// Arrange: a page served on another local port is same-site to the browser. Sec-Fetch-Site says same-origin,
+		// not same-site, so each case is refused only because its origin isn't the host's own.
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
 		using HttpClient client = ClientFor(host);
 		using HttpRequestMessage request = AdminPageRequest("same-origin", WithPortOf(client, origin));
@@ -285,6 +289,60 @@ public sealed class PreviewHostTests
 
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Theory]
+	[InlineData("http://localhost:{port}")]
+	[InlineData("http://[::1]:{port}")]
+	public async Task Get_AnAdminPageFromAnotherLoopbackNameOnItsOwnPort_AnswersUnauthorized(string origin)
+	{
+		// Arrange: the host listens on 127.0.0.1 and is reached by that name. Another local program can serve a page
+		// on the same port under another loopback name, which is another origin. Sec-Fetch-Site says same-origin, so
+		// only the check of the Origin's host refuses the request.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest("same-origin", WithPortOf(client, origin));
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Fact]
+	public async Task Get_AnAdminPageFromTheOtherSchemeOnItsOwnPort_AnswersUnauthorized()
+	{
+		// Arrange: the host answers http, so an https page on its name and port is another origin. Sec-Fetch-Site
+		// says same-origin, so only the check of the Origin's scheme refuses the request.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest("same-origin", WithPortOf(client, "https://127.0.0.1:{port}"));
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Fact]
+	public async Task Get_AnAdminPageForLocalhostFromLocalhostsOrigin_AnswersOkWithItsTitle()
+	{
+		// Arrange: the host listens on 127.0.0.1, and the request names it localhost in Host, as a browser does for
+		// a page it opened as localhost. The Origin is matched against that Host, not the address listened on.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest("same-origin", WithPortOf(client, "http://localhost:{port}"));
+		request.Headers.Host = WithPortOf(client, "localhost:{port}");
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+		HtmlTable.Titles(html).Should().Equal("Manage Roles");
 	}
 
 	[Fact]
