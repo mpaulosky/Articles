@@ -20,7 +20,7 @@ namespace UI.Preview.Tests;
 
 /// <summary>
 ///     Starts the preview host as its own entry starts it, on a free loopback port, and reads its pages as a browser's
-///     first request gets them: prerendered, with no sign-in step.
+///     first request gets them, with the <c>Sec-Fetch-Site</c> a browser sends: prerendered, with no sign-in step.
 /// </summary>
 public sealed class PreviewHostTests
 {
@@ -91,12 +91,32 @@ public sealed class PreviewHostTests
 		"http://127.0.0.1:{port+1}",
 	};
 
-	// Sec-Fetch-Site and Origin as a request the made-up Admin still answers sends them; null leaves the header out.
+	// Sec-Fetch-Site and Origin as a request the made-up Admin still answers sends them: a page of the host itself, and
+	// an address the person typed or a bookmark, which a browser marks none. A null Origin leaves that header out.
 	public static TheoryData<string?, string?> SameOriginOrNoOriginHeaders => new()
 	{
 		{ "same-origin", null },
 		{ "none", null },
-		{ null, null },
+	};
+
+	// The Origin beside no Sec-Fetch-Site at all, as a browser without Fetch Metadata or a tool sends a request: none,
+	// and the host's own, which would pass the Origin check. The test fills {port} with the host's port.
+	public static TheoryData<string?> OriginsSentWithoutSecFetchSite => new()
+	{
+		(string?)null,
+		"http://127.0.0.1:{port}",
+	};
+
+	// The Origin a WebSocket handshake with no Sec-Fetch-Site must not be signed in with: none, as only a tool sends
+	// one, a loopback origin on another port and one off loopback on the host's own port. The test fills {port} with
+	// the host's port and {port+1} with the one after it.
+	public static TheoryData<string?> OriginsRefusedOnAWebSocketUpgrade => new()
+	{
+		(string?)null,
+		"http://127.0.0.1:{port+1}",
+		"http://localhost:5000",
+		"http://evil.example:{port}",
+		"null",
 	};
 
 	[Theory]
@@ -108,8 +128,8 @@ public sealed class PreviewHostTests
 		using HttpClient client = ClientFor(host);
 
 		// Act
-		using HttpResponseMessage response =
-			await client.GetAsync(new Uri(route, UriKind.Relative), TestContext.Current.CancellationToken);
+		using HttpRequestMessage request = PageRequest(route);
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -127,8 +147,8 @@ public sealed class PreviewHostTests
 		using HttpClient client = ClientFor(host);
 
 		// Act
-		using HttpResponseMessage response =
-			await client.GetAsync(new Uri("/admin/users", UriKind.Relative), TestContext.Current.CancellationToken);
+		using HttpRequestMessage request = PageRequest("/admin/users");
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK, configuration);
@@ -147,8 +167,8 @@ public sealed class PreviewHostTests
 		using HttpClient client = ClientFor(host);
 
 		// Act
-		using HttpResponseMessage response =
-			await client.GetAsync(new Uri("/categories", UriKind.Relative), TestContext.Current.CancellationToken);
+		using HttpRequestMessage request = PageRequest("/categories");
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -171,8 +191,8 @@ public sealed class PreviewHostTests
 		using HttpClient client = ClientFor(host);
 
 		// Act
-		using HttpResponseMessage response =
-			await client.GetAsync(new Uri("/admin/users", UriKind.Relative), TestContext.Current.CancellationToken);
+		using HttpRequestMessage request = PageRequest("/admin/users");
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -237,10 +257,11 @@ public sealed class PreviewHostTests
 	[MemberData(nameof(OriginsOffLoopback))]
 	public async Task Get_AnAdminPageFromAnOriginOffLoopback_AnswersUnauthorized(string origin)
 	{
-		// Arrange: "null" is what a sandboxed frame or a local file sends as its Origin.
+		// Arrange: "null" is what a sandboxed frame or a local file sends as its Origin. Sec-Fetch-Site says
+		// same-origin, so only the check of the Origin refuses the request.
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
 		using HttpClient client = ClientFor(host);
-		using HttpRequestMessage request = AdminPageRequest(null, WithPortOf(client, origin));
+		using HttpRequestMessage request = AdminPageRequest("same-origin", WithPortOf(client, origin));
 
 		// Act
 		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -254,9 +275,10 @@ public sealed class PreviewHostTests
 	public async Task Get_AnAdminPageFromLoopbackOnAnotherPort_AnswersUnauthorized(string origin)
 	{
 		// Arrange: a page served on another local port is same-site to the browser, so only its port tells it apart.
+		// Sec-Fetch-Site says same-origin, not same-site, so only the check of the Origin's port refuses the request.
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
 		using HttpClient client = ClientFor(host);
-		using HttpRequestMessage request = AdminPageRequest(null, WithPortOf(client, origin));
+		using HttpRequestMessage request = AdminPageRequest("same-origin", WithPortOf(client, origin));
 
 		// Act
 		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -273,7 +295,7 @@ public sealed class PreviewHostTests
 		using HttpClient client = ClientFor(host);
 		Uri address = client.BaseAddress!;
 		string ownOrigin = $"{address.Scheme}://{address.Host}:{address.Port.ToString(CultureInfo.InvariantCulture)}";
-		using HttpRequestMessage request = AdminPageRequest(null, ownOrigin);
+		using HttpRequestMessage request = AdminPageRequest("same-origin", ownOrigin);
 
 		// Act
 		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -290,7 +312,7 @@ public sealed class PreviewHostTests
 		// Arrange: a Host with no port names the scheme's default port, 80 for http, as an Origin with none does.
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
 		using HttpClient client = ClientFor(host);
-		using HttpRequestMessage request = AdminPageRequest(null, "http://127.0.0.1");
+		using HttpRequestMessage request = AdminPageRequest("same-origin", "http://127.0.0.1");
 		request.Headers.Host = "127.0.0.1";
 
 		// Act
@@ -305,10 +327,10 @@ public sealed class PreviewHostTests
 	[Fact]
 	public async Task Get_AnAdminPageWithNoPortInHostFromAnotherPort_AnswersUnauthorized()
 	{
-		// Arrange
+		// Arrange: Sec-Fetch-Site says same-origin, so only the check of the Origin's port refuses the request.
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
 		using HttpClient client = ClientFor(host);
-		using HttpRequestMessage request = AdminPageRequest(null, "http://127.0.0.1:5173");
+		using HttpRequestMessage request = AdminPageRequest("same-origin", "http://127.0.0.1:5173");
 		request.Headers.Host = "127.0.0.1";
 
 		// Act
@@ -335,6 +357,56 @@ public sealed class PreviewHostTests
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
 		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 		HtmlTable.Titles(html).Should().Equal("Manage Roles");
+	}
+
+	[Theory]
+	[MemberData(nameof(OriginsSentWithoutSecFetchSite))]
+	public async Task Get_AnAdminPageWithoutSecFetchSite_AnswersUnauthorized(string? origin)
+	{
+		// Arrange: a browser without Fetch Metadata sends another site's top-level or no-cors GET this way.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest(null, WithPortOf(client, origin));
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Fact]
+	public async Task Get_AnAdminPageAsAWebSocketUpgradeFromItsOwnOrigin_AnswersOkWithItsTitle()
+	{
+		// Arrange: Chromium sends no Sec-Fetch-Site on the Blazor circuit's WebSocket handshake, only the Origin of
+		// the page that opens it. The Admin page upgrades nothing, so it answers as the user the handshake is.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = WebSocketUpgradeRequest(WithPortOf(client, "http://127.0.0.1:{port}"));
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+		HtmlTable.Titles(html).Should().Equal("Manage Roles");
+	}
+
+	[Theory]
+	[MemberData(nameof(OriginsRefusedOnAWebSocketUpgrade))]
+	public async Task Get_AnAdminPageAsAWebSocketUpgradeWithoutItsOwnOrigin_AnswersUnauthorized(string? origin)
+	{
+		// Arrange: a page on another site or port opens a WebSocket with its own Origin, and a tool with none.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = WebSocketUpgradeRequest(WithPortOf(client, origin));
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 	}
 
 	[Fact]
@@ -442,6 +514,26 @@ public sealed class PreviewHostTests
 			request.Headers.Add("Origin", origin);
 		}
 
+		return request;
+	}
+
+	// A GET of a page with the Sec-Fetch-Site a browser sends from a page of the host itself.
+	private static HttpRequestMessage PageRequest(string route)
+	{
+		HttpRequestMessage request = new(HttpMethod.Get, new Uri(route, UriKind.Relative));
+		request.Headers.Add("Sec-Fetch-Site", "same-origin");
+		return request;
+	}
+
+	// A GET of the Admin page /admin/users as a browser's WebSocket handshake sends its headers: Upgrade and
+	// Connection, no Sec-Fetch-Site, and the Origin of the page that opens the socket; null leaves the Origin out.
+	private static HttpRequestMessage WebSocketUpgradeRequest(string? origin)
+	{
+		HttpRequestMessage request = AdminPageRequest(null, origin);
+		request.Headers.Add("Upgrade", "websocket");
+		request.Headers.Add("Connection", "Upgrade");
+		request.Headers.Add("Sec-WebSocket-Version", "13");
+		request.Headers.Add("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==");
 		return request;
 	}
 
