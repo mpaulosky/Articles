@@ -31,6 +31,8 @@ public sealed class LoopbackUrlsTests
 		{ "http://127.0.0.1:5101;http://0.0.0.0:5102", false },
 		{ null, false },
 		{ "", false },
+		{ ";", false },
+		{ " ; ", false },
 	};
 
 	[Theory]
