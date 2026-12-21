@@ -51,6 +51,25 @@ public sealed class PreviewHostTests
 		},
 	};
 
+	// Sec-Fetch-Site: cross-site, alone and beside a loopback Origin, which must never override it.
+	public static TheoryData<string?> OriginsSentCrossSite => new()
+	{
+		(string?)null,
+		"http://127.0.0.1:5173",
+	};
+
+	// Sec-Fetch-Site and Origin as a request the made-up Admin still answers sends them; null leaves the header out.
+	// The ports are never the host's own, which Kestrel picks for port 0.
+	public static TheoryData<string?, string?> SameOriginOrLoopbackHeaders => new()
+	{
+		{ "same-origin", null },
+		{ "none", null },
+		{ null, "http://127.0.0.1:5173" },
+		{ null, "http://localhost:5000" },
+		{ null, "http://[::1]:1234" },
+		{ null, null },
+	};
+
 	[Theory]
 	[MemberData(nameof(PagesAndTitles))]
 	public async Task Get_APageAsTheMadeUpAdmin_AnswersOkWithItsTitle(string route, string title)
@@ -153,6 +172,59 @@ public sealed class PreviewHostTests
 		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 	}
 
+	[Theory]
+	[MemberData(nameof(OriginsSentCrossSite))]
+	public async Task Get_AnAdminPageCrossSite_AnswersUnauthorized(string? origin)
+	{
+		// Arrange: another site's page, open in the person's browser, asks the loopback host for an Admin page.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest("cross-site", origin);
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Theory]
+	[InlineData("https://evil.example")]
+	[InlineData("null")]
+	[InlineData("http://127.0.0.1.evil.example")]
+	[InlineData("http://localhost.evil.example")]
+	public async Task Get_AnAdminPageFromAnOriginOffLoopback_AnswersUnauthorized(string origin)
+	{
+		// Arrange: "null" is what a sandboxed frame or a local file sends as its Origin.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest(null, origin);
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Theory]
+	[MemberData(nameof(SameOriginOrLoopbackHeaders))]
+	public async Task Get_AnAdminPageSameOriginOrFromLoopback_AnswersOkWithItsTitle(string? secFetchSite, string? origin)
+	{
+		// Arrange
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest(secFetchSite, origin);
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+		HtmlTable.Titles(html).Should().Equal("Manage Roles");
+	}
+
 	[Fact]
 	public async Task Start_AConfiguredKestrelEndpointOffLoopback_RefusesBeforeBindingIt()
 	{
@@ -242,6 +314,23 @@ public sealed class PreviewHostTests
 		}
 
 		return false;
+	}
+
+	// A GET of the Admin page /admin/users with the headers a browser adds; null leaves one out.
+	private static HttpRequestMessage AdminPageRequest(string? secFetchSite, string? origin)
+	{
+		HttpRequestMessage request = new(HttpMethod.Get, new Uri("/admin/users", UriKind.Relative));
+		if (secFetchSite is not null)
+		{
+			request.Headers.Add("Sec-Fetch-Site", secFetchSite);
+		}
+
+		if (origin is not null)
+		{
+			request.Headers.Add("Origin", origin);
+		}
+
+		return request;
 	}
 
 	// The host's own entry starts it this way, on the address Kestrel bound, and redirects are left for the test to see.
