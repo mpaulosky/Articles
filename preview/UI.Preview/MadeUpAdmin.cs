@@ -25,8 +25,9 @@ namespace UI.Preview;
 ///     stays anonymous. So neither a site open in the person's browser, nor a page served on another local port, which
 ///     a browser calls same-site, nor one another local program serves on the same port under another loopback name
 ///     or scheme acts as the Admin. So does a request with no <c>Sec-Fetch-Site</c> at all, as a browser without Fetch
-///     Metadata sends another site's, unless it is a WebSocket handshake with an <c>Origin</c>, which a browser sends
-///     without one.
+///     Metadata sends another site's, unless it is the Blazor circuit's WebSocket handshake, a GET to
+///     <c>/_blazor</c> with <c>Upgrade: websocket</c> and an <c>Origin</c>, which a browser sends without one. A
+///     WebSocket upgrade to any other path, or with any other method, stays anonymous.
 ///     It lives only in the preview host, which listens on loopback only (<see cref="LoopbackUrls" />).
 /// </summary>
 internal sealed class MadeUpAdmin(
@@ -39,6 +40,9 @@ internal sealed class MadeUpAdmin(
 
 	// What Sec-Fetch-Site says of a request another origin sent: another site, or the host's own site on another port.
 	private static readonly string[] _otherSites = ["cross-site", "same-site"];
+
+	// The path of the Blazor circuit's hub, which the handshake names whole, with its connection id in the query.
+	private static readonly PathString _blazorHub = new("/_blazor");
 
 	protected override Task<AuthenticateResult> HandleAuthenticateAsync()
 	{
@@ -58,7 +62,8 @@ internal sealed class MadeUpAdmin(
 			new Claim(ClaimTypes.Role, "Author"),
 		], SchemeName);
 
-		return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));
+		AuthenticationTicket ticket = new(new ClaimsPrincipal(identity), SchemeName);
+		return Task.FromResult(AuthenticateResult.Success(ticket));
 	}
 
 	/// <summary>
@@ -66,11 +71,13 @@ internal sealed class MadeUpAdmin(
 	///     own <c>Origin</c> never overrides <c>cross-site</c> or <c>same-site</c>; the host's own pages send
 	///     <c>same-origin</c>, and <c>same-site</c> is a page on another port, whose GET carries no <c>Origin</c>.
 	///     A request with no <c>Sec-Fetch-Site</c> may be another site's, since a browser without Fetch Metadata sends
-	///     none, and its GET may carry no <c>Origin</c> either. The one exception is a WebSocket handshake that carries
-	///     an <c>Origin</c>: a browser sends no <c>Sec-Fetch-Site</c> on it, always sends the <c>Origin</c> of the page
-	///     that opens the socket, and lets no page set <c>Upgrade</c> on any other request. An <c>Origin</c> that isn't
-	///     exactly the request's own (<see cref="IsOwnOrigin" />), such as another loopback name, the other scheme or
-	///     another port, is another site's, on a handshake as on any other request.
+	///     none, and its GET may carry no <c>Origin</c> either. The one exception is the Blazor circuit's WebSocket
+	///     handshake (<see cref="IsBlazorHandshake" />) that carries an <c>Origin</c>: a browser sends no
+	///     <c>Sec-Fetch-Site</c> on it, always sends the <c>Origin</c> of the page that opens the socket, and lets no
+	///     page set <c>Upgrade</c> on any other request. A WebSocket upgrade to any other path, or with any other
+	///     method, isn't that handshake and may be another site's. An <c>Origin</c> that isn't exactly the request's
+	///     own (<see cref="IsOwnOrigin" />), such as another loopback name, the other scheme or another port, is
+	///     another site's, on the handshake as on any other request.
 	/// </summary>
 	private static bool MayBeFromAnotherSite(HttpRequest request)
 	{
@@ -84,7 +91,7 @@ internal sealed class MadeUpAdmin(
 		}
 
 		StringValues origins = request.Headers.Origin;
-		if (sites.Count == 0 && !(IsWebSocketUpgrade(request) && origins.Count > 0))
+		if (sites.Count == 0 && !(IsBlazorHandshake(request) && origins.Count > 0))
 		{
 			return true;
 		}
@@ -98,7 +105,19 @@ internal sealed class MadeUpAdmin(
 	}
 
 	/// <summary>
-	///     Whether the request asks to become a WebSocket: its <c>Upgrade</c> header names <c>websocket</c>.
+	///     Whether the request is the Blazor circuit's WebSocket handshake: a GET whose path is <c>/_blazor</c>, whole
+	///     and spelled as the Blazor client spells it, whatever its query, and that asks to become a WebSocket
+	///     (<see cref="IsWebSocketUpgrade" />). It reads only the request's method, path and headers, which are there
+	///     when authentication runs.
+	/// </summary>
+	private static bool IsBlazorHandshake(HttpRequest request) =>
+		HttpMethods.IsGet(request.Method)
+		&& request.Path.Equals(_blazorHub, StringComparison.Ordinal)
+		&& IsWebSocketUpgrade(request);
+
+	/// <summary>
+	///     Whether the request asks to become a WebSocket: its <c>Upgrade</c> header names <c>websocket</c>. Only the
+	///     Blazor circuit's handshake (<see cref="IsBlazorHandshake" />) is let through for it.
 	/// </summary>
 	private static bool IsWebSocketUpgrade(HttpRequest request)
 	{
