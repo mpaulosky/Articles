@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.214](https://github.com/mpaulosky/Articles/releases/tag/v0.1.214) | 2026-12-21 | chore(workshop): Reapply the Workshop v0.3.13 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-605-chore-workshop-reapply-the-workshop-v0-3-13.md) |
 | [v0.1.213](https://github.com/mpaulosky/Articles/releases/tag/v0.1.213) | 2026-12-21 | fix(preview): Refuse cross-site requests in the preview host's made-up Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-600-fix-preview-refuse-cross-site-requests-in-the-preview-host-s-made-up-admin.md) |
 | [v0.1.212](https://github.com/mpaulosky/Articles/releases/tag/v0.1.212) | 2026-12-21 | feat(workshop): Add a preview host so ui jobs get screenshots and a UX review | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-596-feat-workshop-add-a-preview-host-so-ui-jobs-get-screenshots-and-a-ux-review.md) |
 | [v0.1.211](https://github.com/mpaulosky/Articles/releases/tag/v0.1.211) | 2026-12-20 | docs(agents): Map the triage roles onto the Workshop's labels | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-594-docs-agents-map-the-triage-roles-onto-the-workshop-s-labels.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.207](https://github.com/mpaulosky/Articles/releases/tag/v0.1.207) | 2026-12-18 | chore(workshop): Reapply the Workshop v0.3.7 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-18-pr-580-chore-workshop-reapply-the-workshop-v0-3-7.md) |
 | [v0.1.206](https://github.com/mpaulosky/Articles/releases/tag/v0.1.206) | 2026-12-17 | fix(web): Stop one user's circuits from taking every Auth0 lookup slot | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-577-fix-web-stop-one-user-s-circuits-from-taking-every-auth0-lookup-slot.md) |
 | [v0.1.205](https://github.com/mpaulosky/Articles/releases/tag/v0.1.205) | 2026-12-17 | test(workshop): Test CLAUDE.md's board line and sandbox note | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-575-test-workshop-test-claude-md-s-board-line-and-sandbox-note.md) |
-| [v0.1.204](https://github.com/mpaulosky/Articles/releases/tag/v0.1.204) | 2026-12-17 | docs(workshop): Fix the board's port and note the sandbox in CLAUDE.md | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-572-docs-workshop-fix-the-board-s-port-and-note-the-sandbox-in-claude-md.md) |
 
 <!-- RELEASES_END -->
 
