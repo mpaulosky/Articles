@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.216](https://github.com/mpaulosky/Articles/releases/tag/v0.1.216) | 2026-12-21 | fix(preview): Refuse requests with no Sec-Fetch-Site in the preview host's made-up Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-610-fix-preview-refuse-requests-with-no-sec-fetch-site-in-the-preview-host-s-made-up-admin.md) |
 | [v0.1.215](https://github.com/mpaulosky/Articles/releases/tag/v0.1.215) | 2026-12-21 | fix(preview): Refuse a loopback Origin on another port in the preview host's made-up Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-606-fix-preview-refuse-a-loopback-origin-on-another-port-in-the-preview-host-s-made-up-admin.md) |
 | [v0.1.214](https://github.com/mpaulosky/Articles/releases/tag/v0.1.214) | 2026-12-21 | chore(workshop): Reapply the Workshop v0.3.13 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-605-chore-workshop-reapply-the-workshop-v0-3-13.md) |
 | [v0.1.213](https://github.com/mpaulosky/Articles/releases/tag/v0.1.213) | 2026-12-21 | fix(preview): Refuse cross-site requests in the preview host's made-up Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-600-fix-preview-refuse-cross-site-requests-in-the-preview-host-s-made-up-admin.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.209](https://github.com/mpaulosky/Articles/releases/tag/v0.1.209) | 2026-12-20 | refactor(web): Read Footer's copyright year from the injected TimeProvider | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-590-refactor-web-read-footer-s-copyright-year-from-the-injected-timeprovider.md) |
 | [v0.1.208](https://github.com/mpaulosky/Articles/releases/tag/v0.1.208) | 2026-12-20 | chore(workshop): Reapply the Workshop v0.3.9 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-587-chore-workshop-reapply-the-workshop-v0-3-9.md) |
 | [v0.1.207](https://github.com/mpaulosky/Articles/releases/tag/v0.1.207) | 2026-12-18 | chore(workshop): Reapply the Workshop v0.3.7 | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-18-pr-580-chore-workshop-reapply-the-workshop-v0-3-7.md) |
-| [v0.1.206](https://github.com/mpaulosky/Articles/releases/tag/v0.1.206) | 2026-12-17 | fix(web): Stop one user's circuits from taking every Auth0 lookup slot | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-577-fix-web-stop-one-user-s-circuits-from-taking-every-auth0-lookup-slot.md) |
 
 <!-- RELEASES_END -->
 

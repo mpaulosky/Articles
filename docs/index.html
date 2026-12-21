@@ -349,6 +349,14 @@
           <ul class="post-grid">
             <li class="post-card">
               <article>
+                <p class="post-meta"><time datetime="2026-12-21">21 Dec 2026</time><span class="post-tag">v0.1.216</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-610-fix-preview-refuse-requests-with-no-sec-fetch-site-in-the-preview-host-s-made-up-admin.md">fix(preview): Refuse requests with no Sec-Fetch-Site in the preview host&#x27;s made-up Admin</a></h3>
+                <p class="post-excerpt">The preview host&#x27;s made-up Admin now refuses a request with no Sec-Fetch-Site, as a browser without Fetch Metadata sends another site&#x27;s request. The one exception is a WebSocket handshake that…</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/610">PR #610</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
                 <p class="post-meta"><time datetime="2026-12-21">21 Dec 2026</time><span class="post-tag">v0.1.215</span></p>
                 <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-606-fix-preview-refuse-a-loopback-origin-on-another-port-in-the-preview-host-s-made-up-admin.md">fix(preview): Refuse a loopback Origin on another port in the preview host&#x27;s made-up Admin</a></h3>
                 <p class="post-excerpt">The preview host&#x27;s made-up Admin now accepts an Origin only on the request&#x27;s own port, and refuses Sec-Fetch-Site: same-site as well as cross-site. A page served on another local port is same-site…</p>
@@ -419,14 +427,6 @@
                 <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/580">PR #580</a></p>
               </article>
             </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.206</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-577-fix-web-stop-one-user-s-circuits-from-taking-every-auth0-lookup-slot.md">fix(web): Stop one user&#x27;s circuits from taking every Auth0 lookup slot</a></h3>
-                <p class="post-excerpt">Per user, at most one Auth0 lookup runs, with one pending follow-up shared by the revalidations that arrive after the running lookup was sent. A revalidation no longer takes a second slot for a user…</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/577">PR #577</a></p>
-              </article>
-            </li>
           </ul>
           <!-- BLOGS_HTML_END -->
         </section>
@@ -445,6 +445,12 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.216">v0.1.216</a></td>
+                  <td>2026-12-21</td>
+                  <td>fix(preview): Refuse requests with no Sec-Fetch-Site in the preview host&#x27;s made-up Admin</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-610-fix-preview-refuse-requests-with-no-sec-fetch-site-in-the-preview-host-s-made-up-admin.md">Post</a></td>
+                </tr>
                 <tr>
                   <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.215">v0.1.215</a></td>
                   <td>2026-12-21</td>
@@ -498,12 +504,6 @@
                   <td>2026-12-18</td>
                   <td>chore(workshop): Reapply the Workshop v0.3.7</td>
                   <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-18-pr-580-chore-workshop-reapply-the-workshop-v0-3-7.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.206">v0.1.206</a></td>
-                  <td>2026-12-17</td>
-                  <td>fix(web): Stop one user&#x27;s circuits from taking every Auth0 lookup slot</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-577-fix-web-stop-one-user-s-circuits-from-taking-every-auth0-lookup-slot.md">Post</a></td>
                 </tr>
               </tbody>
             </table>
