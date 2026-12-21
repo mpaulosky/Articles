@@ -29,8 +29,15 @@ empty rather than guess.
 
 ## Browser
 
-Articles has no preview host (the app with made-up users and data), so there's nothing for the UX or UI reviewer to
-open: intake doesn't flag the `ui` Surface, and a page's change is reviewed as code.
+`preview/UI.Preview` is the preview host (`browser.preview` in `factory/config.json`): the app's own `Program` with a
+made-up Admin, "Preview Admin", who is the user on every request, with no sign-in step; made-up Users and Roles from a
+made-up Auth0 Management API; and fixed, seeded Articles and Categories in an in-memory store. Nothing it shows comes
+from a real Auth0 Tenant or MongoDB, whatever the configuration or user-secrets hold. It starts only on a loopback
+`ASPNETCORE_URLS` and refuses any other. `shoot.cs` runs it for the UI reviewer's screenshots and `/workshop` for the
+UX reviewer. Intake still doesn't flag the `ui` Surface; a change to a `uiPaths` file adds both reviewers.
+
+The made-up Admin and every fake live only under `preview/`. A sign-in path added to `src/Web` for them, or a reference
+from the app or the AppHost to the preview host, is a `critical` finding.
 
 ## Styling
 

@@ -86,7 +86,12 @@
 		"portStride": 10,
 		"palettes": [
 			"blue"
-		]
+		],
+		"preview": {
+			"project": "preview/UI.Preview",
+			"pagesFolder": "src/Web/Components/",
+			"featuresFolder": "src/Web/Components/Features/"
+		}
 	},
 	"dashboard": {
 		"port": 5091
