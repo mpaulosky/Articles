@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.213](https://github.com/mpaulosky/Articles/releases/tag/v0.1.213) | 2026-12-21 | fix(preview): Refuse cross-site requests in the preview host's made-up Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-600-fix-preview-refuse-cross-site-requests-in-the-preview-host-s-made-up-admin.md) |
 | [v0.1.212](https://github.com/mpaulosky/Articles/releases/tag/v0.1.212) | 2026-12-21 | feat(workshop): Add a preview host so ui jobs get screenshots and a UX review | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-596-feat-workshop-add-a-preview-host-so-ui-jobs-get-screenshots-and-a-ux-review.md) |
 | [v0.1.211](https://github.com/mpaulosky/Articles/releases/tag/v0.1.211) | 2026-12-20 | docs(agents): Map the triage roles onto the Workshop's labels | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-594-docs-agents-map-the-triage-roles-onto-the-workshop-s-labels.md) |
 | [v0.1.210](https://github.com/mpaulosky/Articles/releases/tag/v0.1.210) | 2026-12-20 | chore(workshop): Work up to four jobs at once | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-593-chore-workshop-work-up-to-four-jobs-at-once.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.206](https://github.com/mpaulosky/Articles/releases/tag/v0.1.206) | 2026-12-17 | fix(web): Stop one user's circuits from taking every Auth0 lookup slot | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-577-fix-web-stop-one-user-s-circuits-from-taking-every-auth0-lookup-slot.md) |
 | [v0.1.205](https://github.com/mpaulosky/Articles/releases/tag/v0.1.205) | 2026-12-17 | test(workshop): Test CLAUDE.md's board line and sandbox note | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-575-test-workshop-test-claude-md-s-board-line-and-sandbox-note.md) |
 | [v0.1.204](https://github.com/mpaulosky/Articles/releases/tag/v0.1.204) | 2026-12-17 | docs(workshop): Fix the board's port and note the sandbox in CLAUDE.md | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-572-docs-workshop-fix-the-board-s-port-and-note-the-sandbox-in-claude-md.md) |
-| [v0.1.203](https://github.com/mpaulosky/Articles/releases/tag/v0.1.203) | 2026-12-17 | feat(web): Sign the circuit out at the third no-free-slot revalidation in a row | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-568-feat-web-sign-the-circuit-out-at-the-third-no-free-slot-revalidation-in-a-row.md) |
 
 <!-- RELEASES_END -->
 

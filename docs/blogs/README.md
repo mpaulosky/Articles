@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-21 | [fix(preview): Refuse cross-site requests in the preview host's made-up Admin](2026-12-21-pr-600-fix-preview-refuse-cross-site-requests-in-the-preview-host-s-made-up-admin.md) | release,automation |
 | 2026-12-21 | [feat(workshop): Add a preview host so ui jobs get screenshots and a UX review](2026-12-21-pr-596-feat-workshop-add-a-preview-host-so-ui-jobs-get-screenshots-and-a-ux-review.md) | release,automation |
 | 2026-12-20 | [docs(agents): Map the triage roles onto the Workshop's labels](2026-12-20-pr-594-docs-agents-map-the-triage-roles-onto-the-workshop-s-labels.md) | release,automation |
 | 2026-12-20 | [chore(workshop): Work up to four jobs at once](2026-12-20-pr-593-chore-workshop-work-up-to-four-jobs-at-once.md) | release,automation |

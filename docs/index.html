@@ -349,6 +349,14 @@
           <ul class="post-grid">
             <li class="post-card">
               <article>
+                <p class="post-meta"><time datetime="2026-12-21">21 Dec 2026</time><span class="post-tag">v0.1.213</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-600-fix-preview-refuse-cross-site-requests-in-the-preview-host-s-made-up-admin.md">fix(preview): Refuse cross-site requests in the preview host&#x27;s made-up Admin</a></h3>
+                <p class="post-excerpt">The preview host&#x27;s made-up Admin now signs a request in only when no other site sent it. A request whose Sec-Fetch-Site is cross-site, or whose Origin isn&#x27;t a loopback origin, stays anonymous…</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/600">PR #600</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
                 <p class="post-meta"><time datetime="2026-12-21">21 Dec 2026</time><span class="post-tag">v0.1.212</span></p>
                 <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-596-feat-workshop-add-a-preview-host-so-ui-jobs-get-screenshots-and-a-ux-review.md">feat(workshop): Add a preview host so ui jobs get screenshots and a UX review</a></h3>
                 <p class="post-excerpt">A preview host: the app&#x27;s own Program on a loopback port, with made-up stand-ins at its three edges, so shoot.cs and the UX reviewer can open the Admin pages without Auth0 or MongoDB.</p>
@@ -419,14 +427,6 @@
                 <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/572">PR #572</a></p>
               </article>
             </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-17">17 Dec 2026</time><span class="post-tag">v0.1.203</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-568-feat-web-sign-the-circuit-out-at-the-third-no-free-slot-revalidation-in-a-row.md">feat(web): Sign the circuit out at the third no-free-slot revalidation in a row</a></h3>
-                <p class="post-excerpt">Since #525, a revalidation that gets no free Auth0 lookup slot keeps the circuit, with no limit. This caps it: the third such revalidation in a row signs the circuit out, and a revalidation Auth0…</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/568">PR #568</a></p>
-              </article>
-            </li>
           </ul>
           <!-- BLOGS_HTML_END -->
         </section>
@@ -445,6 +445,12 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.213">v0.1.213</a></td>
+                  <td>2026-12-21</td>
+                  <td>fix(preview): Refuse cross-site requests in the preview host&#x27;s made-up Admin</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-600-fix-preview-refuse-cross-site-requests-in-the-preview-host-s-made-up-admin.md">Post</a></td>
+                </tr>
                 <tr>
                   <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.212">v0.1.212</a></td>
                   <td>2026-12-21</td>
@@ -498,12 +504,6 @@
                   <td>2026-12-17</td>
                   <td>docs(workshop): Fix the board&#x27;s port and note the sandbox in CLAUDE.md</td>
                   <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-572-docs-workshop-fix-the-board-s-port-and-note-the-sandbox-in-claude-md.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.203">v0.1.203</a></td>
-                  <td>2026-12-17</td>
-                  <td>feat(web): Sign the circuit out at the third no-free-slot revalidation in a row</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-17-pr-568-feat-web-sign-the-circuit-out-at-the-third-no-free-slot-revalidation-in-a-row.md">Post</a></td>
                 </tr>
               </tbody>
             </table>
