@@ -7,6 +7,7 @@
 // Project Name :  UI.Preview.Tests
 // =============================================
 
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 
@@ -51,22 +52,41 @@ public sealed class PreviewHostTests
 		},
 	};
 
-	// Sec-Fetch-Site: cross-site, alone and beside a loopback Origin, which must never override it.
+	// Sec-Fetch-Site: cross-site, alone and beside the host's own origin, which would pass on its own and must never
+	// override it. The test fills {port} with the host's port.
 	public static TheoryData<string?> OriginsSentCrossSite => new()
 	{
 		(string?)null,
+		"http://127.0.0.1:{port}",
+	};
+
+	// Origins off loopback, the last two on the host's own port, so only the check of the Origin's host refuses them.
+	// The test fills {port} with the host's port.
+	public static TheoryData<string> OriginsOffLoopback => new()
+	{
+		"https://evil.example",
+		"null",
+		"http://127.0.0.1.evil.example",
+		"http://localhost.evil.example",
+		"http://evil.example:{port}",
+		"http://127.0.0.1.evil.example:{port}",
+	};
+
+	// Loopback origins on a port that isn't the host's. Kestrel picks the host's port for port 0 from the ephemeral
+	// range, which the three literal ports are below; the test fills {port+1} with the port after the host's.
+	public static TheoryData<string> LoopbackOriginsOnAnotherPort => new()
+	{
 		"http://127.0.0.1:5173",
+		"http://localhost:5000",
+		"http://[::1]:1234",
+		"http://127.0.0.1:{port+1}",
 	};
 
 	// Sec-Fetch-Site and Origin as a request the made-up Admin still answers sends them; null leaves the header out.
-	// The ports are never the host's own, which Kestrel picks for port 0.
-	public static TheoryData<string?, string?> SameOriginOrLoopbackHeaders => new()
+	public static TheoryData<string?, string?> SameOriginOrNoOriginHeaders => new()
 	{
 		{ "same-origin", null },
 		{ "none", null },
-		{ null, "http://127.0.0.1:5173" },
-		{ null, "http://localhost:5000" },
-		{ null, "http://[::1]:1234" },
 		{ null, null },
 	};
 
@@ -179,7 +199,7 @@ public sealed class PreviewHostTests
 		// Arrange: another site's page, open in the person's browser, asks the loopback host for an Admin page.
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
 		using HttpClient client = ClientFor(host);
-		using HttpRequestMessage request = AdminPageRequest("cross-site", origin);
+		using HttpRequestMessage request = AdminPageRequest("cross-site", WithPortOf(client, origin));
 
 		// Act
 		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -189,16 +209,13 @@ public sealed class PreviewHostTests
 	}
 
 	[Theory]
-	[InlineData("https://evil.example")]
-	[InlineData("null")]
-	[InlineData("http://127.0.0.1.evil.example")]
-	[InlineData("http://localhost.evil.example")]
+	[MemberData(nameof(OriginsOffLoopback))]
 	public async Task Get_AnAdminPageFromAnOriginOffLoopback_AnswersUnauthorized(string origin)
 	{
 		// Arrange: "null" is what a sandboxed frame or a local file sends as its Origin.
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
 		using HttpClient client = ClientFor(host);
-		using HttpRequestMessage request = AdminPageRequest(null, origin);
+		using HttpRequestMessage request = AdminPageRequest(null, WithPortOf(client, origin));
 
 		// Act
 		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -208,8 +225,78 @@ public sealed class PreviewHostTests
 	}
 
 	[Theory]
-	[MemberData(nameof(SameOriginOrLoopbackHeaders))]
-	public async Task Get_AnAdminPageSameOriginOrFromLoopback_AnswersOkWithItsTitle(string? secFetchSite, string? origin)
+	[MemberData(nameof(LoopbackOriginsOnAnotherPort))]
+	public async Task Get_AnAdminPageFromLoopbackOnAnotherPort_AnswersUnauthorized(string origin)
+	{
+		// Arrange: a page served on another local port is same-site to the browser, so only its port tells it apart.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest(null, WithPortOf(client, origin));
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Fact]
+	public async Task Get_AnAdminPageFromItsOwnOrigin_AnswersOkWithItsTitle()
+	{
+		// Arrange: the origin a page of the host itself sends, as the address it listens on spells it.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		Uri address = client.BaseAddress!;
+		string ownOrigin = $"{address.Scheme}://{address.Host}:{address.Port.ToString(CultureInfo.InvariantCulture)}";
+		using HttpRequestMessage request = AdminPageRequest(null, ownOrigin);
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+		HtmlTable.Titles(html).Should().Equal("Manage Roles");
+	}
+
+	[Fact]
+	public async Task Get_AnAdminPageWithNoPortInHostFromTheDefaultPort_AnswersOkWithItsTitle()
+	{
+		// Arrange: a Host with no port names the scheme's default port, 80 for http, as an Origin with none does.
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest(null, "http://127.0.0.1");
+		request.Headers.Host = "127.0.0.1";
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+		HtmlTable.Titles(html).Should().Equal("Manage Roles");
+	}
+
+	[Fact]
+	public async Task Get_AnAdminPageWithNoPortInHostFromAnotherPort_AnswersUnauthorized()
+	{
+		// Arrange
+		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
+		using HttpClient client = ClientFor(host);
+		using HttpRequestMessage request = AdminPageRequest(null, "http://127.0.0.1:5173");
+		request.Headers.Host = "127.0.0.1";
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+	}
+
+	[Theory]
+	[MemberData(nameof(SameOriginOrNoOriginHeaders))]
+	public async Task Get_AnAdminPageSameOriginOrWithoutAnOrigin_AnswersOkWithItsTitle(
+		string? secFetchSite, string? origin)
 	{
 		// Arrange
 		await using PreviewHost host = PreviewHost.Create(AnyFreeLoopbackPort);
@@ -331,6 +418,15 @@ public sealed class PreviewHostTests
 		}
 
 		return request;
+	}
+
+	// Fills an Origin's {port} with the port the client's host listens on, and {port+1} with the one after it.
+	private static string? WithPortOf(HttpClient client, string? origin)
+	{
+		int port = client.BaseAddress!.Port;
+		return origin?
+			.Replace("{port+1}", (port + 1).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+			.Replace("{port}", port.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
 	}
 
 	// The host's own entry starts it this way, on the address Kestrel bound, and redirects are left for the test to see.
