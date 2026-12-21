@@ -21,7 +21,9 @@ internal static class LoopbackUrls
 	///     Returns each URL of <paramref name="aspNetCoreUrls" />, separated by <c>;</c>, when every one names
 	///     <c>localhost</c> or a loopback address and a port.
 	/// </summary>
-	/// <exception cref="ArgumentException">The value is unset or empty, or any URL in it isn't loopback.</exception>
+	/// <exception cref="ArgumentException">
+	///     The value is unset, empty or names no URL, or any URL in it isn't loopback.
+	/// </exception>
 	public static IReadOnlyList<Uri> Parse(string? aspNetCoreUrls)
 	{
 		if (string.IsNullOrWhiteSpace(aspNetCoreUrls))
@@ -46,6 +48,15 @@ internal static class LoopbackUrls
 			}
 
 			urls.Add(url);
+		}
+
+		// With no URL at all the host would add no endpoint of its own, and Kestrel would fall back to the urls
+		// setting, wherever it points: so a value that names none is refused like an unset one.
+		if (urls.Count == 0)
+		{
+			throw new ArgumentException(
+				$"ASPNETCORE_URLS names no URL, {aspNetCoreUrls}: the preview host listens only on a loopback URL it's given.",
+				nameof(aspNetCoreUrls));
 		}
 
 		return urls;
