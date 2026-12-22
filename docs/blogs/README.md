@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-22 | [fix(deps): Pin YamlDotNet 18.1.2 past GHSA-r5w3-c3gf-w53h](2026-12-22-pr-619-fix-deps-pin-yamldotnet-18-1-2-past-ghsa-r5w3-c3gf-w53h.md) | release,automation |
 | 2026-12-21 | [fix(preview): Narrow the WebSocket exception to the Blazor handshake](2026-12-21-pr-616-fix-preview-narrow-the-websocket-exception-to-the-blazor-handshake.md) | release,automation |
 | 2026-12-21 | [fix(preview): Match the Origin exactly in the preview host's made-up Admin](2026-12-21-pr-613-fix-preview-match-the-origin-exactly-in-the-preview-host-s-made-up-admin.md) | release,automation |
 | 2026-12-21 | [fix(preview): Refuse requests with no Sec-Fetch-Site in the preview host's made-up Admin](2026-12-21-pr-610-fix-preview-refuse-requests-with-no-sec-fetch-site-in-the-preview-host-s-made-up-admin.md) | release,automation |
