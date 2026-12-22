@@ -21,6 +21,8 @@
 		<PackageReference Include="MongoDB.Driver" />
 		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
 		<PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+		<!-- Lifts the YamlDotNet that Aspire brings in past GHSA-r5w3-c3gf-w53h -->
+		<PackageReference Include="YamlDotNet" />
 	</ItemGroup>
 
 	<ItemGroup>
