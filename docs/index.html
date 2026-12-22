@@ -349,6 +349,14 @@
           <ul class="post-grid">
             <li class="post-card">
               <article>
+                <p class="post-meta"><time datetime="2026-12-22">22 Dec 2026</time><span class="post-tag">v0.1.219</span></p>
+                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-22-pr-619-fix-deps-pin-yamldotnet-18-1-2-past-ghsa-r5w3-c3gf-w53h.md">fix(deps): Pin YamlDotNet 18.1.2 past GHSA-r5w3-c3gf-w53h</a></h3>
+                <p class="post-excerpt">Restore fails: NuGet&#x27;s audit flags YamlDotNet 18.1.0 (GHSA-r5w3-c3gf-w53h, high: recursive node hashing can exhaust the stack) with NU1903, and TreatWarningsAsErrors turns that into an error. The…</p>
+                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/619">PR #619</a></p>
+              </article>
+            </li>
+            <li class="post-card">
+              <article>
                 <p class="post-meta"><time datetime="2026-12-21">21 Dec 2026</time><span class="post-tag">v0.1.218</span></p>
                 <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-616-fix-preview-narrow-the-websocket-exception-to-the-blazor-handshake.md">fix(preview): Narrow the WebSocket exception to the Blazor handshake</a></h3>
                 <p class="post-excerpt">The preview host&#x27;s made-up Admin let any request with no Sec-Fetch-Site through when it carried Upgrade: websocket and an Origin, whatever its method or path. It now lets through only the request…</p>
@@ -419,14 +427,6 @@
                 <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/593">PR #593</a></p>
               </article>
             </li>
-            <li class="post-card">
-              <article>
-                <p class="post-meta"><time datetime="2026-12-20">20 Dec 2026</time><span class="post-tag">v0.1.209</span></p>
-                <h3 class="post-title"><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-590-refactor-web-read-footer-s-copyright-year-from-the-injected-timeprovider.md">refactor(web): Read Footer&#x27;s copyright year from the injected TimeProvider</a></h3>
-                <p class="post-excerpt">Footer gets its year from the injected TimeProvider now, not from DateTime.UtcNow, so a test can fix the clock.</p>
-                <p class="post-source"><a href="https://github.com/mpaulosky/Articles/pull/590">PR #590</a></p>
-              </article>
-            </li>
           </ul>
           <!-- BLOGS_HTML_END -->
         </section>
@@ -445,6 +445,12 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.219">v0.1.219</a></td>
+                  <td>2026-12-22</td>
+                  <td>fix(deps): Pin YamlDotNet 18.1.2 past GHSA-r5w3-c3gf-w53h</td>
+                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-22-pr-619-fix-deps-pin-yamldotnet-18-1-2-past-ghsa-r5w3-c3gf-w53h.md">Post</a></td>
+                </tr>
                 <tr>
                   <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.218">v0.1.218</a></td>
                   <td>2026-12-21</td>
@@ -498,12 +504,6 @@
                   <td>2026-12-20</td>
                   <td>chore(workshop): Work up to four jobs at once</td>
                   <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-593-chore-workshop-work-up-to-four-jobs-at-once.md">Post</a></td>
-                </tr>
-                <tr>
-                  <td><a href="https://github.com/mpaulosky/Articles/releases/tag/v0.1.209">v0.1.209</a></td>
-                  <td>2026-12-20</td>
-                  <td>refactor(web): Read Footer&#x27;s copyright year from the injected TimeProvider</td>
-                  <td><a href="https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-590-refactor-web-read-footer-s-copyright-year-from-the-injected-timeprovider.md">Post</a></td>
                 </tr>
               </tbody>
             </table>
