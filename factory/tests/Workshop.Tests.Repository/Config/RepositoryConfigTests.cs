@@ -84,9 +84,9 @@ public sealed class RepositoryConfigTests
 			[new SpecOverride("test-fix", "low", "sonnet"), new SpecOverride("refactor", "low", "sonnet")]));
 	}
 
-	// Articles states no line limit, so the Gate doesn't hold its lines to 120 columns (factory/ADOPTING.md).
+	// The Gate and the Checks hold the C# and Razor lines a branch adds to 120 columns.
 	[Fact]
-	public void Load_TheRepositorysConfig_TurnsTheLineRuleOff()
+	public void Load_TheRepositorysConfig_HoldsLinesTo120Columns()
 	{
 		// Arrange
 		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
@@ -95,7 +95,7 @@ public sealed class RepositoryConfigTests
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 0));
+		outcome.Value!.GateRules.Should().Be(new GateSettings(MaxLineWidth: 120));
 	}
 
 	// An issue still waiting on triage isn't ready for the Workshop.
