@@ -52,6 +52,7 @@ dotnet test --solution Articles.slnx
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.220](https://github.com/mpaulosky/Articles/releases/tag/v0.1.220) | 2026-12-23 | chore(workshop): Turn on the Gate's 120-column line rule | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-23-pr-621-chore-workshop-turn-on-the-gate-s-120-column-line-rule.md) |
 | [v0.1.219](https://github.com/mpaulosky/Articles/releases/tag/v0.1.219) | 2026-12-22 | fix(deps): Pin YamlDotNet 18.1.2 past GHSA-r5w3-c3gf-w53h | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-22-pr-619-fix-deps-pin-yamldotnet-18-1-2-past-ghsa-r5w3-c3gf-w53h.md) |
 | [v0.1.218](https://github.com/mpaulosky/Articles/releases/tag/v0.1.218) | 2026-12-21 | fix(preview): Narrow the WebSocket exception to the Blazor handshake | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-616-fix-preview-narrow-the-websocket-exception-to-the-blazor-handshake.md) |
 | [v0.1.217](https://github.com/mpaulosky/Articles/releases/tag/v0.1.217) | 2026-12-21 | fix(preview): Match the Origin exactly in the preview host's made-up Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-613-fix-preview-match-the-origin-exactly-in-the-preview-host-s-made-up-admin.md) |
@@ -61,7 +62,6 @@ dotnet test --solution Articles.slnx
 | [v0.1.213](https://github.com/mpaulosky/Articles/releases/tag/v0.1.213) | 2026-12-21 | fix(preview): Refuse cross-site requests in the preview host's made-up Admin | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-600-fix-preview-refuse-cross-site-requests-in-the-preview-host-s-made-up-admin.md) |
 | [v0.1.212](https://github.com/mpaulosky/Articles/releases/tag/v0.1.212) | 2026-12-21 | feat(workshop): Add a preview host so ui jobs get screenshots and a UX review | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-21-pr-596-feat-workshop-add-a-preview-host-so-ui-jobs-get-screenshots-and-a-ux-review.md) |
 | [v0.1.211](https://github.com/mpaulosky/Articles/releases/tag/v0.1.211) | 2026-12-20 | docs(agents): Map the triage roles onto the Workshop's labels | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-594-docs-agents-map-the-triage-roles-onto-the-workshop-s-labels.md) |
-| [v0.1.210](https://github.com/mpaulosky/Articles/releases/tag/v0.1.210) | 2026-12-20 | chore(workshop): Work up to four jobs at once | [Post](https://github.com/mpaulosky/Articles/blob/main/docs/blogs/2026-12-20-pr-593-chore-workshop-work-up-to-four-jobs-at-once.md) |
 
 <!-- RELEASES_END -->
 
