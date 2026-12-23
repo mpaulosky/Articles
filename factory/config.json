@@ -79,7 +79,7 @@
 		}
 	},
 	"gate": {
-		"maxLineWidth": 0
+		"maxLineWidth": 120
 	},
 	"browser": {
 		"portBase": 5100,
